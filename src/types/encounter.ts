@@ -52,4 +52,18 @@ export interface BattleState {
   visualEventType: BattleVisualEventType;
   battleLog: string[];
   rewardItemId: string | null;
+  rewardSummary: BattleRewardSummary | null;
+}
+
+export interface BattleRewardSummary {
+  enemyName: string;
+  expGained: number;
+  friendshipGained: number;
+  codexDiscovered: boolean;
+  itemRewardId: string | null;
+  dailyWinProgress: {
+    currentCount: number;
+    targetCount: number;
+    completed: boolean;
+  } | null;
 }

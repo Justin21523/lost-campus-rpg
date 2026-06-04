@@ -9,6 +9,7 @@ import {
 } from '../types/encounter';
 import { SEED_ENEMIES } from '../data/enemies';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
+import { SEED_DAILY_QUESTS } from '../data/dailyQuests';
 import { useCodexStore } from './codexStore';
 import { useInventoryStore } from './inventoryStore';
 import { useProgressionStore } from './progressionStore';
@@ -81,6 +82,7 @@ const EMPTY_BATTLE: BattleState = {
   visualEventType: 'None',
   battleLog: [],
   rewardItemId: null,
+  rewardSummary: null,
 };
 
 interface EncounterState extends BattleState {
@@ -127,6 +129,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
           : `A hostile ${stats.displayName} stepped forward.`,
       ],
       rewardItemId: null,
+      rewardSummary: null,
     });
   },
 
@@ -241,7 +244,8 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
 
     if (newEnemyHp <= 0) {
       // Victory — unlock codex, grant loot, award EXP + friendship
-      if (!useCodexStore.getState().isUnlocked(currentEnemyId)) {
+      const codexDiscovered = !useCodexStore.getState().isUnlocked(currentEnemyId);
+      if (codexDiscovered) {
         useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
       }
       useCodexStore.getState().unlockYokai(currentEnemyId);
@@ -252,6 +256,10 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       useProgressionStore.getState().addExp(enemyStats.expReward);
       useProgressionStore.getState().addFriendshipExp(currentEnemyId, 15);
       useDailyQuestStore.getState().recordTaskProgress('winBattle');
+      const dailyWinQuest = SEED_DAILY_QUESTS.find((quest) => quest.taskType === 'winBattle');
+      const dailyWinProgress = dailyWinQuest
+        ? useDailyQuestStore.getState().progressByQuestId[dailyWinQuest.id]
+        : null;
       const boss = getBossEncounter(currentEnemyId);
       if (boss) {
         useQuestStore.getState().updateObjective(
@@ -273,6 +281,20 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
         battlePhase: 'Victory',
         bossPhase: nextBossPhase,
         rewardItemId: loot,
+        rewardSummary: {
+          enemyName,
+          expGained: enemyStats.expReward,
+          friendshipGained: 15,
+          codexDiscovered,
+          itemRewardId: loot,
+          dailyWinProgress: dailyWinQuest && dailyWinProgress
+            ? {
+                currentCount: dailyWinProgress.currentCount,
+                targetCount: dailyWinQuest.targetCount,
+                completed: dailyWinProgress.currentCount >= dailyWinQuest.targetCount,
+              }
+            : null,
+        },
         battleLog: victoryLog,
         defeatedEnemyIds: state.defeatedEnemyIds.includes(currentEnemyId)
           ? state.defeatedEnemyIds

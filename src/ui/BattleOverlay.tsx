@@ -1,4 +1,16 @@
-import { HeartPulse, Search, Shield, Sparkles, Swords, Wind } from 'lucide-react';
+import {
+  BookOpen,
+  Gift,
+  Heart,
+  HeartPulse,
+  Search,
+  Shield,
+  Sparkles,
+  Swords,
+  Target,
+  TrendingUp,
+  Wind,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
 import { SEED_ENEMIES } from '../data/enemies';
@@ -84,6 +96,36 @@ const getBossPhaseLabel = (phase: BossPhase | null): string => {
   return '';
 };
 
+const RewardLine = ({
+  icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  tone: 'cyan' | 'yellow' | 'green' | 'rose' | 'purple';
+}) => {
+  const toneClass = {
+    cyan: 'border-cyan-700/50 bg-cyan-950/30 text-cyan-200',
+    yellow: 'border-yellow-700/50 bg-yellow-950/30 text-yellow-200',
+    green: 'border-green-700/50 bg-green-950/30 text-green-200',
+    rose: 'border-rose-700/50 bg-rose-950/30 text-rose-200',
+    purple: 'border-purple-700/50 bg-purple-950/30 text-purple-200',
+  }[tone];
+
+  return (
+    <div className={`flex items-center gap-3 rounded-md border px-3 py-2 ${toneClass}`}>
+      <span className="shrink-0">{icon}</span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-wide opacity-70">{label}</p>
+        <p className="truncate text-sm font-black">{value}</p>
+      </div>
+    </div>
+  );
+};
+
 export const BattleOverlay = () => {
   const {
     isInEncounter,
@@ -96,6 +138,7 @@ export const BattleOverlay = () => {
     bossPhase,
     battleLog,
     rewardItemId,
+    rewardSummary,
     performPlayerAction,
     endEncounter,
   } = useEncounterStore();
@@ -108,6 +151,9 @@ export const BattleOverlay = () => {
   const boss = SEED_BOSS_ENCOUNTERS.find((entry) => entry.enemyYokaiId === currentEnemyId);
   const rewardItem = rewardItemId
     ? SEED_ITEMS.find((item) => item.id === rewardItemId)
+    : null;
+  const summaryItem = rewardSummary?.itemRewardId
+    ? SEED_ITEMS.find((item) => item.id === rewardSummary.itemRewardId)
     : null;
   const isPlayerTurn = battlePhase === 'PlayerTurn';
   const isResolving = battlePhase === 'Resolving';
@@ -266,9 +312,9 @@ export const BattleOverlay = () => {
           )}
 
           {isOver && (
-            <div className="flex min-h-32 flex-col items-center justify-center gap-3 text-center">
+            <div className="flex min-h-32 flex-col gap-3">
               <h3
-                className={`text-3xl font-black ${
+                className={`text-center text-3xl font-black ${
                   battlePhase === 'Victory'
                     ? 'text-yellow-300'
                     : battlePhase === 'Fled'
@@ -280,11 +326,63 @@ export const BattleOverlay = () => {
                   ? 'Victory!'
                   : battlePhase === 'Fled'
                     ? 'Escaped safely.'
-                    : 'Defeat...'}
+                  : 'Defeat...'}
               </h3>
 
-              {battlePhase === 'Victory' && (
-                <div className="space-y-1 text-sm">
+              {battlePhase === 'Victory' && rewardSummary && (
+                <div className="space-y-3">
+                  <div className="rounded-md border border-yellow-600/50 bg-yellow-950/20 p-3 text-center">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-yellow-500">
+                      Encounter Cleared
+                    </p>
+                    <p className="mt-1 text-lg font-black text-yellow-200">
+                      {rewardSummary.enemyName}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <RewardLine
+                      icon={<TrendingUp className="h-4 w-4" />}
+                      label="Player EXP"
+                      value={`+${rewardSummary.expGained} EXP`}
+                      tone="yellow"
+                    />
+                    <RewardLine
+                      icon={<Heart className="h-4 w-4" />}
+                      label="Friendship"
+                      value={`+${rewardSummary.friendshipGained} partner points`}
+                      tone="rose"
+                    />
+                    <RewardLine
+                      icon={<BookOpen className="h-4 w-4" />}
+                      label="Codex"
+                      value={rewardSummary.codexDiscovered ? 'New discovery recorded' : 'Existing entry updated'}
+                      tone="cyan"
+                    />
+                    <RewardLine
+                      icon={<Gift className="h-4 w-4" />}
+                      label="Drop"
+                      value={summaryItem?.name ?? rewardSummary.itemRewardId ?? 'No item drop'}
+                      tone={rewardSummary.itemRewardId ? 'green' : 'purple'}
+                    />
+                    <RewardLine
+                      icon={<Target className="h-4 w-4" />}
+                      label="Daily Progress"
+                      value={
+                        rewardSummary.dailyWinProgress
+                          ? `${rewardSummary.dailyWinProgress.currentCount}/${rewardSummary.dailyWinProgress.targetCount} battle wins${
+                              rewardSummary.dailyWinProgress.completed ? ' complete' : ''
+                            }`
+                          : 'No daily battle task active'
+                      }
+                      tone="purple"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {battlePhase === 'Victory' && !rewardSummary && (
+                <div className="space-y-1 text-center text-sm">
                   <p className="text-cyan-300">Codex discovery recorded.</p>
                   {rewardItemId && (
                     <p className="text-yellow-300">
@@ -296,7 +394,7 @@ export const BattleOverlay = () => {
 
               <button
                 onClick={endEncounter}
-                className="rounded-md bg-cyan-700 px-8 py-2 font-bold text-white shadow-lg transition-colors hover:bg-cyan-600"
+                className="mt-1 rounded-md bg-cyan-700 px-8 py-2 font-bold text-white shadow-lg transition-colors hover:bg-cyan-600"
               >
                 Return to Overworld
               </button>
