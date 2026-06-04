@@ -400,9 +400,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_old_classroom_floor_1',
     floorColor: '#e7e5e4',
     rooms: [
+      { id: 'room_f1_corridor',  label: 'Main Corridor', position: [0,  1.5,  0], size: [2, 3, 14], color: '#cbd5e1' },
       { id: 'room_reception',    label: 'Reception',    position: [-6, 1.5, -4], size: [5, 3, 4], color: '#bfdbfe' },
-      { id: 'room_classroom_1a', label: 'Classroom 1A', position: [2,  1.5, -4], size: [6, 3, 5], color: '#d1fae5' },
-      { id: 'room_classroom_1b', label: 'Classroom 1B', position: [2,  1.5,  4], size: [6, 3, 5], color: '#d1fae5' },
+      { id: 'room_classroom_1a', label: 'Classroom 1A', position: [6,  1.5, -4], size: [6, 3, 5], color: '#d1fae5' },
+      { id: 'room_classroom_1b', label: 'Classroom 1B', position: [6,  1.5,  4], size: [6, 3, 5], color: '#d1fae5' },
     ],
     npcs: [
       { npcId: 'npc_teacher_kato', position: [-5, 1, -2], color: '#6366f1' },
@@ -411,6 +412,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_f1_crate_1',  type: 'crate', position: [-8, 0.4, 0], color: '#a16207' },
       { id: 'deco_f1_crate_2',  type: 'crate', position: [-8, 0.4, 2], color: '#a16207' },
       { id: 'deco_f1_sign_rec', type: 'sign',  position: [-6, 1.2, 0], color: '#1e40af', label: 'Reception' },
+      { id: 'deco_f1_locker_1', type: 'locker', position: [-1.5, 0, -3], color: '#94a3b8' },
+      { id: 'deco_f1_locker_2', type: 'locker', position: [-1.5, 0, -1], color: '#94a3b8' },
+      { id: 'deco_f1_desk_1', type: 'desk', position: [5, 0, -5], color: '#92400e' },
+      { id: 'deco_f1_chair_1', type: 'chair', position: [5, 0, -3.5], color: '#92400e' },
     ],
     explorationPoints: [
       {
@@ -419,6 +424,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [8, 1, -8],
         discoveryText: 'An old bulletin board with faded class schedules and student notices. The dates are from years ago.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_floor1_bulletin_board' }],
+      },
+      {
+        id: 'explored_floor1_chalkboard',
+        label: 'Inspect Dusty Chalkboard',
+        position: [9, 1.2, -4],
+        discoveryText: 'Calculus equations are still visible under a thick layer of dust. One corner has a doodle of a cat-like spirit.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_floor1_chalkboard' },
+          { type: 'addItem', itemId: 'item_old_chalk' },
+        ],
       },
     ],
     gates: [
@@ -1473,6 +1488,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         discoveryText: 'The grass bends in a perfect circle. Small footprints leave the ring toward the farmland path.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_wild_meadow_grass_ring' }],
       },
+      {
+        id: 'explored_wild_meadow_flowers',
+        label: 'Search Wildflowers',
+        position: [6, 0.5, 7],
+        discoveryText: 'A patch of yellow flowers grows thicker here. Hidden at their base is a shiny glass marble.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_wild_meadow_flowers' },
+          { type: 'addItem', itemId: 'item_glass_marble' },
+        ],
+      },
     ],
     randomEvents: [
       {
@@ -1483,6 +1508,15 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         cooldownFlag: 'event_meadow_tall_grass_fired',
         effectOnTrigger: { type: 'setWorldFlag', flag: 'event_meadow_tall_grass_fired' },
         label: 'Tall Grass Movement',
+      },
+      {
+        id: 'event_meadow_rustle',
+        position: [-10, 1, 10],
+        radius: 4,
+        probability: 0.4,
+        cooldownFlag: 'event_meadow_rustle_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_meadow_rustle_fired' },
+        label: 'Meadow Rustle',
       },
     ],
     gates: [
@@ -1661,6 +1695,8 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_high_pass_ridge_3', type: 'mountain_ridge', position: [-11, 0, 9], color: '#71717a', scale: 1.35 },
       { id: 'deco_high_pass_sign', type: 'sign', position: [0, 1, -12], color: '#334155', label: 'Sea View Pass' },
       { id: 'deco_high_pass_lamp', type: 'street_lamp', position: [6, 0, -8], color: '#fef08a', scale: 0.65 },
+      { id: 'deco_high_pass_rock_1', type: 'rock', position: [-8, 0.2, 5], color: '#57534e', scale: 1.4 },
+      { id: 'deco_high_pass_torii_1', type: 'torii', position: [12, 0, 8], color: '#dc2626', scale: 0.8 },
     ],
     encounters: [
       { enemyId: 'yokai_moss_pebble_placeholder', position: [-6, 1, -8], label: 'Ridge Moss Pebble [E]' },
@@ -1674,6 +1710,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         onDiscoverEffects: [
           { type: 'setWorldFlag', flag: 'explored_high_pass_sea_view' },
           { type: 'addItem', itemId: 'item_mountain_stone_shard' },
+        ],
+      },
+      {
+        id: 'explored_high_pass_ancient_pillar',
+        label: 'Investigate Ancient Stone',
+        position: [12, 1, 8],
+        discoveryText: 'A weathered stone pillar stands near the torii gate. Faint inscriptions hint at a mountain protector.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_high_pass_ancient_pillar' },
+          { type: 'addItem', itemId: 'item_old_scroll' },
         ],
       },
     ],
@@ -1709,6 +1755,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_residential_lamp_1', type: 'street_lamp', position: [-4, 0, 9], color: '#fde68a', scale: 0.7 },
       { id: 'deco_residential_lamp_2', type: 'street_lamp', position: [4, 0, -9], color: '#fde68a', scale: 0.7 },
       { id: 'deco_residential_sign', type: 'trail_marker', position: [0, 0, -13], color: '#1e40af', label: 'Shops' },
+      { id: 'deco_residential_notice_board', type: 'sign', position: [-2, 0, 11], color: '#7c2d12', label: 'Notices', scale: 0.8 },
     ],
     yokai: [
       { yokaiId: 'yokai_gate_rattle_placeholder', name: 'Gate Rattle', position: [5, 0.5, 4], color: '#fb7185' },
@@ -1720,6 +1767,27 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [-6, 1, 8],
         discoveryText: 'Several mailboxes carry tiny chalk marks. They repeat the same symbol seen near campus.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_residential_mailbox_row' }],
+      },
+      {
+        id: 'explored_residential_notice_board',
+        label: 'Read Neighborhood Notice Board',
+        position: [-2, 1, 11],
+        discoveryText: 'A notice warns about strange shadows appearing after dusk. A handwritten note mentions the old classroom block.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_residential_notice_board' },
+          { type: 'addItem', itemId: 'item_scrap_of_paper' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_residential_cat_meow',
+        position: [-10, 1, 0],
+        radius: 4,
+        probability: 0.3,
+        cooldownFlag: 'event_residential_cat_meow_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_residential_cat_meow_fired' },
+        label: 'Faint Meowing',
       },
     ],
     gates: [
@@ -1783,6 +1851,19 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
           { type: 'addItem', itemId: 'item_roadside_flare' },
         ],
       },
+      {
+        id: 'explored_roadside_vending_check',
+        label: 'Check Empty Vending Machine',
+        position: [-10, 1, 3],
+        discoveryText: 'The machine is dented and empty. You find a discarded lottery ticket stuck in the coin slot.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_roadside_vending_check' },
+          { type: 'addItem', itemId: 'item_old_ticket' },
+        ],
+      },
+    ],
+    encounters: [
+      { enemyId: 'yokai_highway_shade_placeholder', position: [0, 1, -5], label: 'Highway Shade [E]' },
     ],
     randomEvents: [
       {
@@ -1866,6 +1947,8 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_beachfront_grass_1', type: 'grass_patch', position: [-10, 0, 6], color: '#65a30d', scale: 1.2 },
       { id: 'deco_beachfront_sign', type: 'highway_sign', position: [-6, 0, -11], color: '#0ea5e9', label: 'Beach', scale: 0.8 },
       { id: 'deco_beachfront_guardrail', type: 'guardrail', position: [-8, 0, 8], color: '#cbd5e1', scale: 1.1 },
+      { id: 'deco_beachfront_driftwood_1', type: 'stump', position: [14, 0, -3], color: '#a16207', rotation: [0.2, 1.1, 0] as [number, number, number], scale: 0.9 },
+      { id: 'deco_beachfront_reef_1', type: 'rock', position: [18, 0, 4], color: '#78716c', scale: 1.4 },
     ],
     encounters: [
       { enemyId: 'yokai_puddle_peeper_placeholder', position: [14, 1, 2], label: 'Coastal Puddle Peeper [E]' },
@@ -1881,6 +1964,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
           { type: 'addItem', itemId: 'item_drift_bottle_note' },
         ],
       },
+      {
+        id: 'explored_beachfront_sand_search',
+        label: 'Search Wet Sand',
+        position: [15, 0.5, 3],
+        discoveryText: 'Digging through the wet sand, you find a small, peculiar coin with a hole in the middle.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_beachfront_sand_search' },
+          { type: 'addItem', itemId: 'item_lucky_coin' },
+        ],
+      },
     ],
     randomEvents: [
       {
@@ -1891,6 +1984,15 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         cooldownFlag: 'event_beachfront_wave_glint_fired',
         effectOnTrigger: { type: 'setWorldFlag', flag: 'event_beachfront_wave_glint_fired' },
         label: 'Wave Glint',
+      },
+      {
+        id: 'event_beachfront_mist',
+        position: [5, 1, 0],
+        radius: 6,
+        probability: 0.3,
+        cooldownFlag: 'event_beachfront_mist_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_beachfront_mist_fired' },
+        label: 'Ocean Mist',
       },
     ],
     gates: [

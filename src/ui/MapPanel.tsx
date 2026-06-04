@@ -9,7 +9,9 @@ import {
   Mountain,
   Navigation,
   Route,
+  Search,
   ShoppingBag,
+  Sparkles,
   Swords,
   Trees,
   Waves,
@@ -21,6 +23,7 @@ import { useQuestStore } from '../stores/questStore';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { SEED_AREAS } from '../data/areas';
 import { SEED_MAP_MARKERS } from '../data/mapMarkers';
+import { AREA_CONTENT_DEFS } from '../data/areaDefs';
 import { DEBUG_EXPLORATION_ENABLED } from '../game/debug/debugMode';
 
 interface MapPanelProps {
@@ -248,6 +251,35 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
             <p className="mt-3 text-sm leading-relaxed text-slate-400">
               {selectedDiscovered ? selectedArea.description : 'This location has not been recorded yet.'}
             </p>
+
+            {selectedDiscovered && (
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                <div className="border border-slate-800 bg-slate-900/40 p-2 text-center">
+                  <Search className="mx-auto mb-1 h-4 w-4 text-sky-400" />
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Explore</div>
+                  <div className="text-lg font-bold text-slate-200">
+                    {AREA_CONTENT_DEFS.find((d) => d.areaId === selectedArea.id)?.explorationPoints?.length ?? 0}
+                  </div>
+                </div>
+                <div className="border border-slate-800 bg-slate-900/40 p-2 text-center">
+                  <Sparkles className="mx-auto mb-1 h-4 w-4 text-amber-400" />
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Events</div>
+                  <div className="text-lg font-bold text-slate-200">
+                    {AREA_CONTENT_DEFS.find((d) => d.areaId === selectedArea.id)?.randomEvents?.length ?? 0}
+                  </div>
+                </div>
+                <div className="border border-slate-800 bg-slate-900/40 p-2 text-center">
+                  <Swords className="mx-auto mb-1 h-4 w-4 text-red-400" />
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Combat</div>
+                  <div className="text-lg font-bold text-slate-200">
+                    {(() => {
+                      const def = AREA_CONTENT_DEFS.find((d) => d.areaId === selectedArea.id);
+                      return (def?.encounters?.length ?? 0) + (def?.bossEncounters?.length ?? 0);
+                    })()}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="mt-5 space-y-3 text-sm">
               <div className="border border-slate-800 bg-slate-900/70 p-3">
