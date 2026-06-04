@@ -12,7 +12,6 @@ import {
   LockedDoor,
   OutdoorBackdrop,
 } from './WorldPrimitives';
-import type { OutdoorBackdropKind } from './WorldPrimitives';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
@@ -28,55 +27,18 @@ import { RegionalSetPieceLayer } from './RegionalSetPieceLayer';
 import { evaluateCondition } from '../evaluateCondition';
 import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
 import { YokaiSpawnSystem } from '../yokai/YokaiSpawnSystem';
+import { getOutdoorKind, isNaturalOutdoorArea } from './outdoorAreaInfo';
 
 interface AreaRendererProps {
   def: AreaContentDef;
   areaName: string;
 }
 
-const NATURAL_OUTDOOR_AREA_IDS = new Set([
-  'area_shrine_path',
-  'area_forest_edge',
-  'area_sports_field',
-  'area_shrine_grounds',
-  'area_deep_forest_trail',
-  'area_ancient_grove',
-  'area_campus_garden',
-  'area_riverside_walk',
-  'area_bamboo_slope',
-  'area_observation_hill',
-  'area_wild_meadow',
-  'area_farmland_path',
-  'area_small_hill',
-  'area_mountain_foot',
-  'area_high_mountain_pass',
-  'area_beachfront',
-  'area_sandy_beach',
-  'area_harbor_dock',
-  'area_offshore_water',
-  'area_roadside_district',
-  'area_highway_interchange',
-  'area_commercial_block',
-  'area_residential_lane',
-]);
-
-function getOutdoorBackdropKind(areaId: string): OutdoorBackdropKind {
-  if (areaId.includes('beach') || areaId.includes('sand') || areaId.includes('harbor')) return 'beach';
-  if (areaId.includes('offshore') || areaId.includes('river')) return 'water';
-  if (areaId.includes('road') || areaId.includes('highway')) return 'road';
-  if (areaId.includes('commercial') || areaId.includes('residential')) return 'urban';
-  if (areaId.includes('mountain') || areaId.includes('hill')) return 'mountain';
-  if (areaId.includes('farm') || areaId.includes('meadow')) return 'farm';
-  if (areaId.includes('shrine')) return 'shrine';
-  if (areaId.includes('forest') || areaId.includes('bamboo') || areaId.includes('grove')) return 'forest';
-  return 'campus';
-}
-
 export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
   const quests = useQuestStore((s) => s.quests);
   const items = useInventoryStore((s) => s.items);
-  const isNaturalOutdoor = NATURAL_OUTDOOR_AREA_IDS.has(def.areaId);
-  const outdoorKind = getOutdoorBackdropKind(def.areaId);
+  const isNaturalOutdoor = isNaturalOutdoorArea(def.areaId);
+  const outdoorKind = getOutdoorKind(def.areaId);
 
   function isGateLocked(targetAreaId: string): boolean {
     if (DEBUG_EXPLORATION_ENABLED) return false;

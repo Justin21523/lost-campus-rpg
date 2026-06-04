@@ -7,13 +7,22 @@ import { useKeyboard } from '../../hooks/useKeyboard';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
 import { useEncounterStore } from '../../stores/encounterStore';
+import { getOutdoorKind, isNaturalOutdoorArea } from '../world/outdoorAreaInfo';
+import { getOutdoorTerrainHeight } from '../world/terrainModel';
 
 const SPEED = 5;
+const TERRAIN_PLAYER_Y_OFFSET = 1.05;
+
+function getWalkablePlayerY(areaId: string, x: number, z: number): number | null {
+  if (!isNaturalOutdoorArea(areaId)) return null;
+  return getOutdoorTerrainHeight(x, z, getOutdoorKind(areaId), areaId) + TERRAIN_PLAYER_Y_OFFSET;
+}
 
 export const Player = () => {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
   const keys = useKeyboard();
   const setPlayerPosition = usePlayerStore((state) => state.setPosition);
+  const currentAreaId = usePlayerStore((state) => state.currentAreaId);
   const spawnRequest = usePlayerStore((state) => state.spawnRequest);
   const clearSpawnRequest = usePlayerStore((state) => state.clearSpawnRequest);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
@@ -26,8 +35,15 @@ export const Player = () => {
 
     // Apply pending teleport (zone travel or save-load spawn)
     if (spawnRequest) {
-      rigidBodyRef.current.setTranslation(spawnRequest, true);
+      const walkableY = getWalkablePlayerY(currentAreaId, spawnRequest.x, spawnRequest.z);
+      const nextSpawn = {
+        x: spawnRequest.x,
+        y: walkableY ?? spawnRequest.y,
+        z: spawnRequest.z,
+      };
+      rigidBodyRef.current.setTranslation(nextSpawn, true);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      setPlayerPosition(nextSpawn);
       clearSpawnRequest();
       return;
     }
@@ -60,7 +76,7 @@ export const Player = () => {
     
     if (moveDirection.length() > 0) {
       moveDirection.normalize();
-      
+
       rigidBodyRef.current.setLinvel(
         { x: moveDirection.x * SPEED, y: currentVelocity.y, z: moveDirection.z * SPEED },
         true
@@ -76,7 +92,15 @@ export const Player = () => {
 
     // 3. Update Zustand Store for UI/Debug
     const pos = rigidBodyRef.current.translation();
-    setPlayerPosition({ x: pos.x, y: pos.y, z: pos.z });
+    const walkableY = getWalkablePlayerY(currentAreaId, pos.x, pos.z);
+    if (walkableY !== null) {
+      const nextPosition = { x: pos.x, y: walkableY, z: pos.z };
+      rigidBodyRef.current.setTranslation(nextPosition, true);
+      rigidBodyRef.current.setLinvel({ x: rigidBodyRef.current.linvel().x, y: 0, z: rigidBodyRef.current.linvel().z }, true);
+      setPlayerPosition(nextPosition);
+    } else {
+      setPlayerPosition({ x: pos.x, y: pos.y, z: pos.z });
+    }
   });
 
   return (

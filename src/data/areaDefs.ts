@@ -1513,13 +1513,40 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     yokai: [
       { yokaiId: 'yokai_petal_skimmer_placeholder', name: 'Petal Skimmer', position: [-6, 0.5, 4], color: '#f472b6' },
     ],
+    encounters: [
+      { enemyId: 'yokai_root_murmur_placeholder', position: [8, 1, -6], label: 'Irrigation Root Murmur [E]' },
+    ],
     explorationPoints: [
       {
         id: 'explored_farm_irrigation_gate',
         label: 'Check Irrigation Gate',
         position: [5, 1, -9],
         discoveryText: 'A small irrigation gate clicks in rhythm. The water line points toward the neighborhood.',
-        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_farm_irrigation_gate' }],
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_farm_irrigation_gate' },
+          { type: 'addItem', itemId: 'item_field_herb_bundle' },
+        ],
+      },
+      {
+        id: 'explored_farm_crop_rows',
+        label: 'Inspect Crop Rows',
+        position: [-9, 1, 7],
+        discoveryText: 'The crop rows are raised above the path, with narrow walking channels between them. A small herb bundle was left near a marker stake.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_farm_crop_rows' },
+          { type: 'addItem', itemId: 'item_field_herb_bundle' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_farm_scarecrow_turn',
+        position: [-11, 1, -6],
+        radius: 3.1,
+        probability: 0.45,
+        cooldownFlag: 'event_farm_scarecrow_turn_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_farm_scarecrow_turn_fired' },
+        label: 'Scarecrow Watch',
       },
     ],
     gates: [
@@ -1587,7 +1614,31 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         label: 'Study Switchback Marker',
         position: [0, 1, -12],
         discoveryText: 'A painted marker shows three routes crossing above. The highest one points toward the sea.',
-        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_mountain_foot_switchback' }],
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_mountain_foot_switchback' },
+          { type: 'addItem', itemId: 'item_mountain_stone_shard' },
+        ],
+      },
+      {
+        id: 'explored_mountain_foot_cave_mouth',
+        label: 'Check Cave Mouth',
+        position: [-10, 1, -8],
+        discoveryText: 'A shallow cave cuts into the lower ridge. The air is cooler inside, and broken stones scatter across the entrance.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_mountain_foot_cave_mouth' },
+          { type: 'addItem', itemId: 'item_mountain_stone_shard' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_mountain_loose_rocks',
+        position: [8, 1, 6],
+        radius: 3.2,
+        probability: 0.55,
+        cooldownFlag: 'event_mountain_loose_rocks_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_mountain_loose_rocks_fired' },
+        label: 'Loose Rocks',
       },
     ],
     gates: [
@@ -1611,13 +1662,30 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_high_pass_sign', type: 'sign', position: [0, 1, -12], color: '#334155', label: 'Sea View Pass' },
       { id: 'deco_high_pass_lamp', type: 'street_lamp', position: [6, 0, -8], color: '#fef08a', scale: 0.65 },
     ],
+    encounters: [
+      { enemyId: 'yokai_moss_pebble_placeholder', position: [-6, 1, -8], label: 'Ridge Moss Pebble [E]' },
+    ],
     explorationPoints: [
       {
         id: 'explored_high_pass_sea_view',
         label: 'Look Toward Coast',
         position: [0, 1, -11],
         discoveryText: 'The coastline is visible far below: road, shops, beach, harbor, and a small offshore route.',
-        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_high_pass_sea_view' }],
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_high_pass_sea_view' },
+          { type: 'addItem', itemId: 'item_mountain_stone_shard' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_high_pass_gust',
+        position: [6, 1, -8],
+        radius: 3.4,
+        probability: 0.5,
+        cooldownFlag: 'event_high_pass_gust_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_high_pass_gust_fired' },
+        label: 'Cold Ridge Gust',
       },
     ],
     gates: [
@@ -1704,6 +1772,29 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_roadside_lamp_1', type: 'street_lamp', position: [-10, 0, 3], color: '#fde68a', scale: 0.75 },
       { id: 'deco_roadside_lamp_2', type: 'street_lamp', position: [10, 0, -3], color: '#fde68a', scale: 0.75 },
     ],
+    explorationPoints: [
+      {
+        id: 'explored_roadside_blocked_lane',
+        label: 'Inspect Blocked Lane',
+        position: [-8, 1, -11],
+        discoveryText: 'A service cone and old flare mark a blocked lane. The road surface dips toward the coast road.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_roadside_blocked_lane' },
+          { type: 'addItem', itemId: 'item_roadside_flare' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_roadside_warning_blink',
+        position: [-8, 1, -11],
+        radius: 3,
+        probability: 0.5,
+        cooldownFlag: 'event_roadside_warning_blink_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_roadside_warning_blink_fired' },
+        label: 'Warning Light Blink',
+      },
+    ],
     gates: [
       { targetAreaId: 'area_commercial_block', label: 'Commercial Block', position: [0, 2, 18] },
       { targetAreaId: 'area_highway_interchange', label: 'Highway Interchange', position: [0, 2, -18] },
@@ -1729,13 +1820,30 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_highway_lamp_1', type: 'street_lamp', position: [-12, 0, -8], color: '#fde68a', scale: 0.85 },
       { id: 'deco_highway_lamp_2', type: 'street_lamp', position: [12, 0, 8], color: '#fde68a', scale: 0.85 },
     ],
+    encounters: [
+      { enemyId: 'yokai_gate_lurker_placeholder', position: [0, 1, -12], label: 'Highway Gate Lurker [E]' },
+    ],
     explorationPoints: [
       {
         id: 'explored_highway_service_marker',
         label: 'Read Service Marker',
         position: [-5, 1, -13],
         discoveryText: 'The service marker lists town, coast, and mountain routes. Someone scratched a hidden trail symbol into the post.',
-        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_highway_service_marker' }],
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_highway_service_marker' },
+          { type: 'addItem', itemId: 'item_roadside_flare' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_highway_night_warning',
+        position: [0, 1, -15],
+        radius: 3.5,
+        probability: 0.5,
+        cooldownFlag: 'event_highway_night_warning_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_highway_night_warning_fired' },
+        label: 'Highway Warning Zone',
       },
     ],
     gates: [
@@ -1758,6 +1866,32 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_beachfront_grass_1', type: 'grass_patch', position: [-10, 0, 6], color: '#65a30d', scale: 1.2 },
       { id: 'deco_beachfront_sign', type: 'highway_sign', position: [-6, 0, -11], color: '#0ea5e9', label: 'Beach', scale: 0.8 },
       { id: 'deco_beachfront_guardrail', type: 'guardrail', position: [-8, 0, 8], color: '#cbd5e1', scale: 1.1 },
+    ],
+    encounters: [
+      { enemyId: 'yokai_puddle_peeper_placeholder', position: [14, 1, 2], label: 'Coastal Puddle Peeper [E]' },
+    ],
+    explorationPoints: [
+      {
+        id: 'explored_beachfront_drift_bottle',
+        label: 'Pick Up Drift Bottle',
+        position: [10, 1, 8],
+        discoveryText: 'A bottle half-buried in the sand contains a folded note. The seal points toward the harbor dock.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_beachfront_drift_bottle' },
+          { type: 'addItem', itemId: 'item_drift_bottle_note' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_beachfront_wave_glint',
+        position: [14, 1, 2],
+        radius: 3.2,
+        probability: 0.5,
+        cooldownFlag: 'event_beachfront_wave_glint_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_beachfront_wave_glint_fired' },
+        label: 'Wave Glint',
+      },
     ],
     gates: [
       { targetAreaId: 'area_roadside_district', label: 'Roadside District', position: [0, 2, 18] },
@@ -1790,7 +1924,31 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         label: 'Check Tide Pool',
         position: [12, 1, 5],
         discoveryText: 'A tide pool reflects the sky even when clouds pass overhead. Something small ripples under the surface.',
-        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_sandy_beach_tide_pool' }],
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_sandy_beach_tide_pool' },
+          { type: 'addItem', itemId: 'item_smooth_shell' },
+        ],
+      },
+      {
+        id: 'explored_sandy_beach_shell_line',
+        label: 'Gather Shell Line',
+        position: [-8, 1, 8],
+        discoveryText: 'A curved line of shells follows the dune edge. One shell is unusually smooth and cool.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_sandy_beach_shell_line' },
+          { type: 'addItem', itemId: 'item_smooth_shell' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_sandy_beach_foam_tracks',
+        position: [12, 1, 5],
+        radius: 3,
+        probability: 0.45,
+        cooldownFlag: 'event_sandy_beach_foam_tracks_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_sandy_beach_foam_tracks_fired' },
+        label: 'Foam Tracks',
       },
     ],
     gates: [
@@ -1817,6 +1975,31 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_harbor_crate_2', type: 'crate', position: [-8, 0.3, -4], color: '#78350f' },
       { id: 'deco_harbor_sign', type: 'sign', position: [-4, 1, -11], color: '#0f766e', label: 'Dock 1' },
     ],
+    encounters: [
+      { enemyId: 'yokai_stream_tap_placeholder', position: [10, 1, -5], label: 'Dock Stream Tap [E]' },
+    ],
+    explorationPoints: [
+      {
+        id: 'explored_harbor_cargo_stack',
+        label: 'Check Cargo Stack',
+        position: [-7, 1, -4],
+        discoveryText: 'The cargo stack is tagged by loading route. One rope tag has fallen loose beside the crate.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_harbor_cargo_stack' },
+          { type: 'addItem', itemId: 'item_harbor_rope_tag' },
+        ],
+      },
+      {
+        id: 'explored_harbor_small_boat',
+        label: 'Inspect Small Boat',
+        position: [12, 1, -7],
+        discoveryText: 'The boat hull is scratched from shallow rocks. A route tag is tied under the bow line.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_harbor_small_boat' },
+          { type: 'addItem', itemId: 'item_harbor_rope_tag' },
+        ],
+      },
+    ],
     randomEvents: [
       {
         id: 'event_harbor_rope_creak',
@@ -1826,6 +2009,15 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         cooldownFlag: 'event_harbor_rope_creak_fired',
         effectOnTrigger: { type: 'setWorldFlag', flag: 'event_harbor_rope_creak_fired' },
         label: 'Rope Creak Zone',
+      },
+      {
+        id: 'event_harbor_cargo_knock',
+        position: [-7, 1, -4],
+        radius: 3,
+        probability: 0.45,
+        cooldownFlag: 'event_harbor_cargo_knock_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_harbor_cargo_knock_fired' },
+        label: 'Cargo Knock',
       },
     ],
     gates: [
@@ -1860,7 +2052,21 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         label: 'Inspect Route Buoy',
         position: [0, 1, -8],
         discoveryText: 'The buoy map marks a safe loop around shallow water. A tiny charm is tied under the rope.',
-        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_offshore_marker_buoy' }],
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_offshore_marker_buoy' },
+          { type: 'addItem', itemId: 'item_harbor_rope_tag' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_offshore_surface_shadow',
+        position: [6, 1, -5],
+        radius: 3.2,
+        probability: 0.5,
+        cooldownFlag: 'event_offshore_surface_shadow_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_offshore_surface_shadow_fired' },
+        label: 'Surface Shadow',
       },
     ],
     gates: [

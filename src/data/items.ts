@@ -102,5 +102,53 @@ export const SEED_ITEMS: Item[] = [
     description: 'Notes about unusual movement at the edge of the campus forest.',
     consumable: false,
     battleUsable: false
+  },
+  {
+    id: 'item_smooth_shell',
+    name: 'Smooth Shell',
+    type: 'Material',
+    description: 'A pale shell found near the shoreline. It is used as a simple coast exploration reward.',
+    consumable: false,
+    battleUsable: false
+  },
+  {
+    id: 'item_drift_bottle_note',
+    name: 'Drift Bottle Note',
+    type: 'QuestItem',
+    description: 'A small note sealed in a bottle. The handwriting mentions the harbor route.',
+    consumable: false,
+    battleUsable: false
+  },
+  {
+    id: 'item_harbor_rope_tag',
+    name: 'Harbor Rope Tag',
+    type: 'Material',
+    description: 'A colored tag tied to old dock rope. It marks a safe loading route.',
+    consumable: false,
+    battleUsable: false
+  },
+  {
+    id: 'item_mountain_stone_shard',
+    name: 'Mountain Stone Shard',
+    type: 'Material',
+    description: 'A cold stone shard from a ridge marker. It hums faintly near high ground.',
+    consumable: false,
+    battleUsable: false
+  },
+  {
+    id: 'item_field_herb_bundle',
+    name: 'Field Herb Bundle',
+    type: 'Material',
+    description: 'A small bundle of field herbs gathered beside an irrigation channel.',
+    consumable: false,
+    battleUsable: false
+  },
+  {
+    id: 'item_roadside_flare',
+    name: 'Roadside Flare',
+    type: 'Material',
+    description: 'A used safety flare found near a blocked roadside marker.',
+    consumable: false,
+    battleUsable: false
   }
 ];
