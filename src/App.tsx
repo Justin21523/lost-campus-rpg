@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
+import { BattleScene } from './game/core/BattleScene';
 import { usePlayerStore } from './stores/playerStore';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { DialogueBox } from './ui/DialogueBox';
@@ -122,7 +123,7 @@ const App: React.FC = () => {
       <BattleOverlay />
 
       <Canvas shadows camera={{ position: [0, 5, 10], fov: 50 }}>
-        <Scene />
+        {isInEncounter ? <BattleScene /> : <Scene />}
       </Canvas>
     </div>
   );
