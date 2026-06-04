@@ -50,6 +50,11 @@ export function validateSaveData(raw: unknown): SaveData | null {
     discoveredAreaIds: Array.isArray(raw.discoveredAreaIds)
       ? (raw.discoveredAreaIds as string[])
       : ['area_central_courtyard'],
+    playerLevel: typeof raw.playerLevel === 'number' ? raw.playerLevel : 1,
+    playerExp: typeof raw.playerExp === 'number' ? raw.playerExp : 0,
+    yokaiFriendship: isRecord(raw.yokaiFriendship)
+      ? (raw.yokaiFriendship as Record<string, number>)
+      : {},
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

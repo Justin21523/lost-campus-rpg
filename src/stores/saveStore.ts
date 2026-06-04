@@ -5,6 +5,7 @@ import { useQuestStore } from './questStore';
 import { useCodexStore } from './codexStore';
 import { useDoorStore } from './doorStore';
 import { useWorldStore } from './worldStore';
+import { useProgressionStore } from './progressionStore';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
 
@@ -41,6 +42,9 @@ export const useSaveStore = create<SaveState>((set) => ({
       codexProgress: useCodexStore.getState().unlockedYokaiIds,
       unlockedDoorIds: useDoorStore.getState().unlockedDoorIds,
       discoveredAreaIds: useWorldStore.getState().discoveredAreaIds,
+      playerLevel: useProgressionStore.getState().level,
+      playerExp: useProgressionStore.getState().exp,
+      yokaiFriendship: useProgressionStore.getState().yokaiFriendship,
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -94,6 +98,12 @@ export const useSaveStore = create<SaveState>((set) => ({
         .getState()
         .setDiscoveredAreaIds(data.discoveredAreaIds ?? ['area_central_courtyard']);
 
+      useProgressionStore.getState().setProgressionData({
+        level: data.playerLevel ?? 1,
+        exp: data.playerExp ?? 0,
+        yokaiFriendship: data.yokaiFriendship ?? {},
+      });
+
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
       return true;
@@ -113,6 +123,7 @@ export const useSaveStore = create<SaveState>((set) => ({
     useCodexStore.getState().reset();
     useDoorStore.getState().reset();
     useWorldStore.getState().reset();
+    useProgressionStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

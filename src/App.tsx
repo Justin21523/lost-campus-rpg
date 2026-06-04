@@ -14,6 +14,8 @@ import { useEncounterStore } from './stores/encounterStore';
 import { InventoryPanel } from './ui/InventoryPanel'; // [NEW]
 import { QuestPanel } from './ui/QuestPanel';
 import { MapPanel } from './ui/MapPanel';
+import { StatsPanel } from './ui/StatsPanel';
+import { LevelUpNotification } from './ui/LevelUpNotification';
 import { useDialogueStore } from './stores/dialogueStore';
 
 const DebugHUD = () => {
@@ -46,6 +48,7 @@ const App: React.FC = () => {
   const [isInventoryOpen, setIsInventoryOpen] = useState(false); // [NEW]
   const [isQuestPanelOpen, setIsQuestPanelOpen] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
+  const [isStatsPanelOpen, setIsStatsPanelOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
 
@@ -64,6 +67,9 @@ const App: React.FC = () => {
       if (e.code === 'KeyM' && !e.repeat && !isInEncounter) {
         setIsMapOpen(prev => !prev);
       }
+      if (e.code === 'KeyP' && !e.repeat && !isInEncounter) {
+        setIsStatsPanelOpen(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -78,13 +84,13 @@ const App: React.FC = () => {
       <InteractionHandler />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isMapOpen && (
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
-            <p className="text-xs text-yellow-400 mt-1">[E] Interact · [C] Codex · [I] Inventory · [J] Quests · [M] Map</p>
+            <p className="text-xs text-yellow-400 mt-1">[E] Interact · [C] Codex · [I] Items · [J] Quests · [M] Map · [P] Stats</p>
           </div>
           <InteractionPrompt />
           <QuestTracker />
@@ -97,6 +103,8 @@ const App: React.FC = () => {
       <CodexPanel isOpen={isCodexOpen} onClose={() => setIsCodexOpen(false)} />
       <QuestPanel isOpen={isQuestPanelOpen} onClose={() => setIsQuestPanelOpen(false)} />
       <MapPanel isOpen={isMapOpen} onClose={() => setIsMapOpen(false)} />
+      <StatsPanel isOpen={isStatsPanelOpen} onClose={() => setIsStatsPanelOpen(false)} />
+      <LevelUpNotification />
       
       {/* [NEW] 全域 Inventory Panel */}
       <InventoryPanel 

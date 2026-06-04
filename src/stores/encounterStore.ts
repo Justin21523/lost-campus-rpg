@@ -4,11 +4,10 @@ import { SEED_ENEMIES } from '../data/enemies';
 import { SEED_YOKAI } from '../data/yokai';
 import { useCodexStore } from './codexStore';
 import { useInventoryStore } from './inventoryStore';
+import { useProgressionStore } from './progressionStore';
 import { autoSave } from '../game/save/autoSave';
 
-const PLAYER_MAX_HP = 50;
-const PLAYER_ATTACK = 10;
-const PLAYER_DEFENSE = 4;
+const PLAYER_MAX_HP = 50; // base HP used for EMPTY_BATTLE reset state
 const MAX_LOG_LINES = 6;
 
 function calcDamage(attack: number, defense: number): number {
@@ -53,12 +52,13 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     }
     const name =
       SEED_YOKAI.find((y) => y.id === enemyId)?.officialEnglishName ?? enemyId;
+    const playerStats = useProgressionStore.getState().getPlayerStats();
     set({
       isInEncounter: true,
       currentEnemyId: enemyId,
       battlePhase: 'PlayerTurn',
-      playerHp: PLAYER_MAX_HP,
-      playerMaxHp: PLAYER_MAX_HP,
+      playerHp: playerStats.maxHp,
+      playerMaxHp: playerStats.maxHp,
       playerDefending: false,
       enemyHp: stats.maxHp,
       enemyMaxHp: stats.maxHp,
@@ -109,20 +109,23 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
 
     // ── Attack / Skill ──
     const isSkill = action === 'Skill';
-    const rawAttack = isSkill ? PLAYER_ATTACK * 1.5 : PLAYER_ATTACK;
+    const scaledAttack = useProgressionStore.getState().getPlayerStats().attack;
+    const rawAttack = isSkill ? scaledAttack * 1.5 : scaledAttack;
     const damage = calcDamage(rawAttack, enemyStats.defense);
     const actionLabel = isSkill ? 'Yokai Pulse' : 'Attack';
     const newEnemyHp = Math.max(0, enemyHp - damage);
     const log = appendLog(battleLog, `You used ${actionLabel}! Dealt ${damage} damage.`);
 
     if (newEnemyHp <= 0) {
-      // Victory
+      // Victory — unlock codex, grant loot, award EXP + friendship
       useCodexStore.getState().unlockYokai(currentEnemyId);
       const loot = enemyStats.lootItemId ?? null;
       if (loot) {
         useInventoryStore.getState().addItem(loot, 1);
       }
-      const victoryLog = appendLog(log, `${enemyName} was defeated!`);
+      useProgressionStore.getState().addExp(enemyStats.expReward);
+      useProgressionStore.getState().addFriendshipExp(currentEnemyId, 15);
+      const victoryLog = appendLog(log, `${enemyName} was defeated! +${enemyStats.expReward} EXP`);
       set({
         enemyHp: 0,
         battlePhase: 'Victory',
@@ -146,7 +149,8 @@ function _scheduleEnemyTurn(
   setTimeout(() => {
     const { playerHp, playerDefending, battleLog } = useEncounterStore.getState();
 
-    const effectiveDefense = playerDefending ? PLAYER_DEFENSE * 2 : PLAYER_DEFENSE;
+    const scaledDefense = useProgressionStore.getState().getPlayerStats().defense;
+    const effectiveDefense = playerDefending ? scaledDefense * 2 : scaledDefense;
     const damage = calcDamage(enemyStats.attack, effectiveDefense);
     const newPlayerHp = Math.max(0, playerHp - damage);
 

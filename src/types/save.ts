@@ -12,5 +12,8 @@ export interface SaveData {
   codexProgress: string[];
   unlockedDoorIds?: string[];
   discoveredAreaIds?: string[];
+  playerLevel?: number;
+  playerExp?: number;
+  yokaiFriendship?: Record<string, number>;
   lastSavedAt: string;
 }

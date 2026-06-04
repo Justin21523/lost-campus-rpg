@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { Quest } from '../types/quest';
 import { SEED_QUESTS } from '../data/quests';
-import { useInventoryStore } from './inventoryStore'; // [NEW] 引入 inventory
+import { useInventoryStore } from './inventoryStore';
+import { useProgressionStore } from './progressionStore';
 
 interface QuestState {
   quests: Record<string, Quest>;
@@ -53,12 +54,12 @@ export const useQuestStore = create<QuestState>((set, get) => ({
     const quest = state.quests[questId];
     if (!quest || quest.status === 'Completed') return state;
     
-    // [NEW] 發放獎勵
     if (quest.rewards && quest.rewards.length > 0) {
       quest.rewards.forEach(itemId => {
         useInventoryStore.getState().addItem(itemId, 1);
       });
     }
+    useProgressionStore.getState().addQuestExp(questId);
 
     return {
       quests: {

@@ -8,6 +8,7 @@ import { useCodexStore } from '../../stores/codexStore';
 import { useEncounterStore } from '../../stores/encounterStore';
 import { useDoorStore } from '../../stores/doorStore';
 import { useWorldStore } from '../../stores/worldStore';
+import { useProgressionStore } from '../../stores/progressionStore';
 import { autoSave } from '../save/autoSave';
 import { SEED_NPCS } from '../../data/npcs';
 import { SEED_AREAS } from '../../data/areas';
@@ -55,6 +56,7 @@ export const InteractionHandler = () => {
           }
         } else if (targetType === 'yokai') {
           unlockYokai(currentTargetId);
+          useProgressionStore.getState().addFriendshipExp(currentTargetId, 10);
           clearTarget(currentTargetId);
           autoSave();
         } else if (targetType === 'item') {
