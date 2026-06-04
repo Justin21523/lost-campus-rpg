@@ -1,4 +1,4 @@
-import type { Yokai } from '../types/yokai';
+import { Yokai } from '../types/yokai';
 
 export const SEED_YOKAI: Yokai[] = [
   {
@@ -9,14 +9,17 @@ export const SEED_YOKAI: Yokai[] = [
     commonEnglishName: 'Jibanyan',
     chineseNameTW: '吉胖喵',
     chineseNameHK: '吉胖喵',
-    chineseNameCN: '吉胖喵',
-    researchAliasZH: '地缚猫',
+    chineseNameCN: '地縛貓',
+    researchAliasZH: '吉胖喵/地縛貓',
     tribeByGame: { mainline: 'Charming', punipuni: 'Charming' },
     rankByGame: { mainline: 'B', punipuni: 'A' },
-    sourceRefs: [{ sourceId: 'src-001', url: 'https://www.youkai-watch.jp', sourceType: 'Official', reliabilityLevel: 'A' }],
+    sourceRefs: [
+      { sourceId: 'src-001', url: 'https://www.youkai-watch.jp/yw/game/game08.html', sourceType: 'Official', reliabilityLevel: 'A' },
+      { sourceId: 'src-002', url: 'https://en.wikipedia.org/wiki/List_of_Yo-kai_Watch_characters', sourceType: 'Wiki', reliabilityLevel: 'C' }
+    ],
     verificationStatus: 'Confirmed',
-    canonNotes: 'Formerly a pet cat, now a Yo-kai of the Charming tribe.',
-    adaptationNotes: 'Will serve as the primary combat partner in the prototype.',
+    canonNotes: 'Formerly a pet cat, now a Yo-kai of the Charming tribe. Died saving his owner from a truck.',
+    adaptationNotes: 'Will serve as the primary combat partner and tutorial guide in the prototype.',
     placeholderModelType: 'sphere'
   },
   {
@@ -27,14 +30,16 @@ export const SEED_YOKAI: Yokai[] = [
     commonEnglishName: 'Komasan',
     chineseNameTW: '小石獅',
     chineseNameHK: '小石獅',
-    chineseNameCN: '小石獅',
+    chineseNameCN: '小石狮',
     researchAliasZH: '小石狮',
     tribeByGame: { mainline: 'Charming', punipuni: 'Charming' },
     rankByGame: { mainline: 'C', punipuni: 'B' },
-    sourceRefs: [{ sourceId: 'src-001', url: 'https://www.youkai-watch.jp', sourceType: 'Official', reliabilityLevel: 'A' }],
+    sourceRefs: [
+      { sourceId: 'src-001', url: 'https://www.youkai-watch.jp/yw/game/game08.html', sourceType: 'Official', reliabilityLevel: 'A' }
+    ],
     verificationStatus: 'Confirmed',
-    canonNotes: 'A Komainu (guardian dog) Yo-kai from the countryside.',
-    adaptationNotes: 'Will act as a guide or support NPC in early zones.',
+    canonNotes: 'A Komainu (guardian dog) Yo-kai from the countryside, currently adapting to city life.',
+    adaptationNotes: 'Will act as a support NPC or secondary partner.',
     placeholderModelType: 'capsule'
   },
   {
@@ -45,13 +50,15 @@ export const SEED_YOKAI: Yokai[] = [
     commonEnglishName: 'Whisper',
     chineseNameTW: '威斯帕',
     chineseNameHK: '威斯帕',
-    chineseNameCN: '威斯帕',
-    researchAliasZH: '维斯帕',
-    tribeByGame: { mainline: 'Slippery', punipuni: 'Slippery' },
+    chineseNameCN: '维斯帕',
+    researchAliasZH: '威斯帕',
+    tribeByGame: { mainline: 'Slippery', punipuni: 'Slippery' }, // Corrected based on research doc G-Alpha
     rankByGame: { mainline: 'Unknown', punipuni: 'Unknown' },
-    sourceRefs: [{ sourceId: 'src-002', url: 'https://en.wikipedia.org/wiki/List_of_Yo-kai_Watch_characters', sourceType: 'Wiki', reliabilityLevel: 'C' }],
+    sourceRefs: [
+      { sourceId: 'src-003', url: 'https://www.tv-tokyo.co.jp/anime/youkai-watch/sp/story/', sourceType: 'Official', reliabilityLevel: 'A' }
+    ],
     verificationStatus: 'Confirmed',
-    canonNotes: 'Self-proclaimed butler Yo-kai. Note: Tribe is Slippery, not Mysterious.',
+    canonNotes: 'Self-proclaimed butler Yo-kai. Note: Tribe is Slippery (ニョロロン族), not Mysterious (フシギ族).',
     adaptationNotes: 'Tutorial NPC and codex manager.',
     placeholderModelType: 'capsule'
   }

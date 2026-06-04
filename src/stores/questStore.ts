@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Quest } from '../types/quest';
 import { SEED_QUESTS } from '../data/quests';
+import { useInventoryStore } from './inventoryStore'; // [NEW] 引入 inventory
 
 interface QuestState {
   quests: Record<string, Quest>;
@@ -44,9 +45,15 @@ export const useQuestStore = create<QuestState>((set, get) => ({
 
   completeQuest: (questId) => set((state) => {
     const quest = state.quests[questId];
-    if (!quest) return state;
+    if (!quest || quest.status === 'Completed') return state;
     
-    // TODO: Phase 4+ can trigger reward distribution here via InventoryStore
+    // [NEW] 發放獎勵
+    if (quest.rewards && quest.rewards.length > 0) {
+      quest.rewards.forEach(itemId => {
+        useInventoryStore.getState().addItem(itemId, 1);
+      });
+    }
+
     return {
       quests: {
         ...state.quests,

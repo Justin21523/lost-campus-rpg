@@ -4,6 +4,7 @@ import { SEED_NPCS } from '../../data/npcs';
 import { SEED_ITEMS } from '../../data/items';
 import { Interactable } from '../interaction/Interactable';
 import { useInventoryStore } from '../../stores/inventoryStore';
+import { EncounterTrigger } from '../interaction/EncounterTrigger';
 
 export const Environment = () => {
     const isPickedUp = useInventoryStore((state) => state.isPickedUp);
@@ -99,6 +100,14 @@ export const Environment = () => {
           Locked Library Door
         </Text>
       </Interactable>
+
+      {/* Encounter Trigger Placeholder (e.g., edge of the courtyard) */}
+      <EncounterTrigger 
+        id="trigger_courtyard_test"
+        enemyId="yokai_komasan_placeholder"
+        position={[0, 1, 10]} // Placed at the edge of the map
+        label="Strange Energy (Press E)"
+      />
     </>
   );
 };

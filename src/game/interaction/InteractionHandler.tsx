@@ -3,6 +3,7 @@ import { useInteractionStore } from '../../stores/interactionStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
 import { useQuestStore } from '../../stores/questStore';
+import { useCodexStore } from '../../stores/codexStore';
 import { SEED_NPCS } from '../../data/npcs';
 
 export const InteractionHandler = () => {
@@ -10,6 +11,7 @@ export const InteractionHandler = () => {
   const { startDialogue } = useDialogueStore();
   const { addItem, hasItem } = useInventoryStore();
   const { startQuest, updateObjective, completeQuest } = useQuestStore();
+  const { unlockYokai } = useCodexStore();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -32,16 +34,19 @@ export const InteractionHandler = () => {
           // Data-driven quest progression: Picking up specific item updates objective
           if (currentTargetId === 'item_rusty_key') {
             updateObjective('quest_unlock_old_library', 'obj_find_key', true);
-          }
+            // Unlock Jibanyan codex entry as a reward for finding the key
+            unlockYokai('yokai_jibanyan_placeholder'); 
+        }
         } 
         else if (targetType === 'door') {
           if (hasItem('item_rusty_key')) {
             startDialogue('dialogue_door_unlocked');
-            updateObjective('quest_unlock_old_library', 'obj_unlock_door', true);
-            
+            updateObjective('quest_unlock_old_library', 'obj_unlock_door', true); 
             // Check if all objectives are met to complete the quest
             // (Simplified check for this prototype phase)
             completeQuest('quest_unlock_old_library');
+            // Unlock Komasan codex entry upon completing the quest
+            unlockYokai('yokai_komasan_placeholder');
           } else {
             startDialogue('dialogue_door_locked');
           }
@@ -60,7 +65,8 @@ export const InteractionHandler = () => {
     clearTarget, 
     startQuest, 
     updateObjective, 
-    completeQuest
+    completeQuest,
+    unlockYokai
   ]);
 
   return null;

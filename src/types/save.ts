@@ -4,7 +4,7 @@ export interface SaveData {
   playerName: string;
   currentAreaId: string;
   playerPosition: { x: number; y: number; z: number };
-  inventory: string[]; // Item IDs
+  inventory: Record<string, number>; // Item IDs
   questProgress: Record<string, QuestStatus>;
   codexProgress: string[]; // Yokai IDs
   lastSavedAt: string;

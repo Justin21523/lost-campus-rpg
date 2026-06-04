@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
+import { useEncounterStore } from '../../stores/encounterStore';
 
 const SPEED = 5;
 
@@ -14,15 +15,15 @@ export const Player = () => {
   const keys = useKeyboard();
   const setPlayerPosition = usePlayerStore((state) => state.setPosition);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
-  
+  const isInEncounter = useEncounterStore((state) => state.isInEncounter); 
   // Visual rotation state (separated from physics to prevent rolling)
   const [rotation, setRotation] = useState(0);
 
   useFrame((state) => {
     if (!rigidBodyRef.current) return;
 
-    // 暫停移動當對話進行中
-    if (isDialogueActive) {
+    // Pause movement during dialogue OR encounter
+    if (isDialogueActive || isInEncounter) {
       const currentVelocity = rigidBodyRef.current.linvel();
       rigidBodyRef.current.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
       return;

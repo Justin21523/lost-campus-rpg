@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
@@ -6,8 +6,12 @@ import { usePlayerStore } from './stores/playerStore';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { DialogueBox } from './ui/DialogueBox';
 import { QuestTracker } from './ui/QuestTracker'
+import { CodexPanel } from './ui/CodexPanel';
+import { SaveLoadHUD } from './ui/SaveLoadHUD';
 import { InteractionHandler } from './game/interaction/InteractionHandler';
-
+import { BattleOverlay } from './ui/BattleOverlay';
+import { useEncounterStore } from './stores/encounterStore';
+import { InventoryPanel } from '../ui/InventoryPanel'; // [NEW]
 
 const DebugHUD = () => {
   const position = usePlayerStore((state) => state.position);
@@ -37,6 +41,24 @@ const DebugHUD = () => {
 };
 
 const App: React.FC = () => {
+  const [isCodexOpen, setIsCodexOpen] = useState(false);
+  const [isInventoryOpen, setIsInventoryOpen] = useState(false); // [NEW]
+  const isInEncounter = useEncounterStore((state) => state.isInEncounter);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'KeyC' && !e.repeat) {
+        setIsCodexOpen(prev => !prev);
+      }
+      // [NEW] 'I' 鍵打開背包
+      if (e.code === 'KeyI' && !e.repeat && !isInEncounter) {
+        setIsInventoryOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+  
   return (
     <div className="w-full h-full relative bg-gray-900">
       <Leva collapsed title="Lost Yokai Debug" />
@@ -45,17 +67,33 @@ const App: React.FC = () => {
       {/* Global Logic Handlers */}
       <InteractionHandler />
       
-      {/* UI Overlay */}
-      <div className="absolute top-4 left-4 z-10 pointer-events-none">
-        <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
-        <p className="text-sm text-gray-300">Phase 3: Quest System & Objective Tracker</p>
-        <p className="text-xs text-yellow-400 mt-1">Talk to the NPC to start the quest.</p>
-      </div>
+      {/* Hide Overworld UI during encounter */}
+      {!isInEncounter && !isCodexOpen && !isInventoryOpen &&(
+        <>
+          {/* Battle Overlay (conditionally rendered) */}
+          <div className="absolute top-4 left-4 z-10 pointer-events-none">
+            <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
+            <p className="text-sm text-gray-300">Phase 5: Battle Encounter & Research Data UI</p>
+            <p className="text-xs text-yellow-400 mt-1">Walk to the purple portal at the map edge and press [E].</p>
+          </div>
+          <InteractionPrompt />
+          <QuestTracker />
+          <SaveLoadHUD />
+        </>
+      )}
 
 
-      <InteractionPrompt />
       <DialogueBox />
-      <QuestTracker />
+      <CodexPanel isOpen={isCodexOpen} onClose={() => setIsCodexOpen(false)} />
+      
+      {/* [NEW] 全域 Inventory Panel */}
+      <InventoryPanel 
+        isOpen={isInventoryOpen} 
+        onClose={() => setIsInventoryOpen(false)} 
+      />
+      
+      {/* Battle UI takes full precedence when active */}
+      <BattleOverlay />
 
       <Canvas shadows camera={{ position: [0, 5, 10], fov: 50 }}>
         <Scene />
