@@ -1,5 +1,12 @@
 import { create } from 'zustand';
-import { BattlePhase, BattleAction, BattleState, BossEncounter, BossPhase } from '../types/encounter';
+import {
+  BattlePhase,
+  BattleAction,
+  BattleState,
+  BattleVisualEventType,
+  BossEncounter,
+  BossPhase,
+} from '../types/encounter';
 import { SEED_ENEMIES } from '../data/enemies';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
 import { useCodexStore } from './codexStore';
@@ -24,6 +31,16 @@ function calcDamage(attack: number, defense: number): number {
 
 function appendLog(current: string[], ...lines: string[]): string[] {
   return [...current, ...lines].slice(-MAX_LOG_LINES);
+}
+
+function nextVisualEvent(
+  currentId: number,
+  type: BattleVisualEventType
+): Pick<BattleState, 'visualEventId' | 'visualEventType'> {
+  return {
+    visualEventId: currentId + 1,
+    visualEventType: type,
+  };
 }
 
 function getBossEncounter(enemyId: string): BossEncounter | undefined {
@@ -60,6 +77,8 @@ const EMPTY_BATTLE: BattleState = {
   enemyHp: 0,
   enemyMaxHp: 0,
   bossPhase: null,
+  visualEventId: 0,
+  visualEventType: 'None',
   battleLog: [],
   rewardItemId: null,
 };
@@ -129,6 +148,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       enemyHp,
       enemyMaxHp,
       bossPhase,
+      visualEventId,
       battleLog,
     } = get();
 
@@ -141,6 +161,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     if (action === 'Analyze') {
       const phaseLabel = bossPhase ? ` · ${getBossPhaseLabel(bossPhase)}` : '';
       set({
+        ...nextVisualEvent(visualEventId, 'Analyze'),
         battleLog: appendLog(
           battleLog,
           `${enemyStats.displayName}: HP ${enemyHp}/${enemyMaxHp}, ATK ${enemyStats.attack}, DEF ${enemyStats.defense}${phaseLabel}.`
@@ -176,6 +197,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       const newPlayerHp = Math.min(playerMaxHp, playerHp + BATTLE_HEAL_AMOUNT);
       const restored = newPlayerHp - playerHp;
       set({
+        ...nextVisualEvent(visualEventId, 'PlayerItem'),
         playerHp: newPlayerHp,
         battlePhase: 'Resolving',
         battleLog: appendLog(
@@ -190,6 +212,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     // ── Defend ──
     if (action === 'Defend') {
       set({
+        ...nextVisualEvent(visualEventId, 'PlayerDefend'),
         playerDefending: true,
         battlePhase: 'Resolving',
         battleLog: appendLog(
@@ -245,6 +268,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
         ...(boss ? [`${boss.displayName} no longer blocks ${boss.unlockAreaId}.`] : [])
       );
       set((state) => ({
+        ...nextVisualEvent(state.visualEventId, isSkill ? 'PlayerSkill' : 'PlayerAttack'),
         enemyHp: 0,
         battlePhase: 'Victory',
         bossPhase: nextBossPhase,
@@ -258,7 +282,13 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       return;
     }
 
-    set({ enemyHp: newEnemyHp, bossPhase: nextBossPhase, battleLog: log, battlePhase: 'Resolving' });
+    set({
+      ...nextVisualEvent(visualEventId, isSkill ? 'PlayerSkill' : 'PlayerAttack'),
+      enemyHp: newEnemyHp,
+      bossPhase: nextBossPhase,
+      battleLog: log,
+      battlePhase: 'Resolving',
+    });
     _scheduleEnemyTurnStart(enemyStats, enemyName);
   },
 
@@ -302,6 +332,7 @@ function _scheduleEnemyTurnResolution(
 
     if (newPlayerHp <= 0) {
       useEncounterStore.setState({
+        ...nextVisualEvent(useEncounterStore.getState().visualEventId, 'EnemyAttack'),
         playerHp: 0,
         battlePhase: 'Defeat',
         playerDefending: false,
@@ -309,6 +340,7 @@ function _scheduleEnemyTurnResolution(
       });
     } else {
       useEncounterStore.setState({
+        ...nextVisualEvent(useEncounterStore.getState().visualEventId, 'EnemyAttack'),
         playerHp: newPlayerHp,
         battlePhase: 'PlayerTurn',
         playerDefending: false,

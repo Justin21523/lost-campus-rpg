@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { SEED_BOSS_ENCOUNTERS } from '../../data/encounters';
 import { SEED_ENEMIES } from '../../data/enemies';
 import { useEncounterStore } from '../../stores/encounterStore';
+import type { BattleVisualEventType } from '../../types/encounter';
 
 const playerPosition = new THREE.Vector3(-3.2, 1.15, 0);
 const enemyPosition = new THREE.Vector3(3.2, 1.15, 0);
@@ -45,14 +46,20 @@ const CombatantModel = ({
   name,
   side,
   active,
+  visualEventId,
+  visualEventType,
   isBoss,
 }: {
   name: string;
   side: 'player' | 'enemy';
   active: boolean;
+  visualEventId: number;
+  visualEventType: BattleVisualEventType;
   isBoss?: boolean;
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const lastEventIdRef = useRef(0);
+  const eventStartRef = useRef(-10);
   const position = side === 'player' ? playerPosition : enemyPosition;
   const color = side === 'player' ? '#22d3ee' : isBoss ? '#c026d3' : '#ef4444';
   const emissive = side === 'player' ? '#0e7490' : isBoss ? '#7e22ce' : '#991b1b';
@@ -60,9 +67,62 @@ const CombatantModel = ({
 
   useFrame(({ clock }) => {
     if (!groupRef.current) return;
+    if (lastEventIdRef.current !== visualEventId) {
+      lastEventIdRef.current = visualEventId;
+      eventStartRef.current = clock.elapsedTime;
+    }
+
+    const eventAge = clock.elapsedTime - eventStartRef.current;
+    const eventActive = eventAge >= 0 && eventAge < 0.55;
+    const eventProgress = eventActive ? eventAge / 0.55 : 1;
+    const attackArc = eventActive ? Math.sin(eventProgress * Math.PI) : 0;
+
+    const isPlayerAction =
+      visualEventType === 'PlayerAttack' ||
+      visualEventType === 'PlayerSkill' ||
+      visualEventType === 'PlayerDefend' ||
+      visualEventType === 'PlayerItem' ||
+      visualEventType === 'Analyze';
+    const isEnemyAction = visualEventType === 'EnemyAttack';
+    const isActor =
+      (side === 'player' && isPlayerAction) || (side === 'enemy' && isEnemyAction);
+    const isTarget =
+      (side === 'enemy' &&
+        (visualEventType === 'PlayerAttack' || visualEventType === 'PlayerSkill')) ||
+      (side === 'player' && isEnemyAction);
+
+    let xOffset = 0;
+    let zOffset = 0;
+    let scaleBoost = 0;
+
+    if (eventActive && isActor) {
+      const direction = side === 'player' ? 1 : -1;
+      const lungeDistance =
+        visualEventType === 'PlayerDefend' ||
+        visualEventType === 'PlayerItem' ||
+        visualEventType === 'Analyze'
+          ? 0.1
+          : 0.58;
+      xOffset += direction * attackArc * lungeDistance;
+      scaleBoost +=
+        visualEventType === 'PlayerSkill' || visualEventType === 'PlayerItem'
+          ? attackArc * 0.18
+          : attackArc * 0.08;
+    }
+
+    if (eventActive && isTarget) {
+      xOffset += Math.sin(eventAge * 46) * 0.08;
+      zOffset += Math.cos(eventAge * 38) * 0.05;
+      scaleBoost += attackArc * 0.05;
+    }
+
     const pulse = active ? Math.sin(clock.elapsedTime * 6) * 0.06 : 0;
-    groupRef.current.position.y = position.y + Math.sin(clock.elapsedTime * 2) * 0.04;
-    groupRef.current.scale.setScalar(scale + pulse);
+    groupRef.current.position.set(
+      position.x + xOffset,
+      position.y + Math.sin(clock.elapsedTime * 2) * 0.04,
+      position.z + zOffset
+    );
+    groupRef.current.scale.setScalar(scale + pulse + scaleBoost);
   });
 
   return (
@@ -106,6 +166,8 @@ const CombatantModel = ({
 export const BattleScene = () => {
   const currentEnemyId = useEncounterStore((state) => state.currentEnemyId);
   const battlePhase = useEncounterStore((state) => state.battlePhase);
+  const visualEventId = useEncounterStore((state) => state.visualEventId);
+  const visualEventType = useEncounterStore((state) => state.visualEventType);
 
   const enemyStats = currentEnemyId ? SEED_ENEMIES[currentEnemyId] : null;
   const isBoss = useMemo(
@@ -126,11 +188,19 @@ export const BattleScene = () => {
 
       <BattleCamera />
       <ArenaRing />
-      <CombatantModel name="You" side="player" active={battlePhase === 'PlayerTurn'} />
+      <CombatantModel
+        name="You"
+        side="player"
+        active={battlePhase === 'PlayerTurn'}
+        visualEventId={visualEventId}
+        visualEventType={visualEventType}
+      />
       <CombatantModel
         name={enemyStats.displayName}
         side="enemy"
         active={battlePhase === 'EnemyTurn' || battlePhase === 'Resolving'}
+        visualEventId={visualEventId}
+        visualEventType={visualEventType}
         isBoss={isBoss}
       />
     </>

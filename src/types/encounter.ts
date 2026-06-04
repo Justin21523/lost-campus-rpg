@@ -9,6 +9,15 @@ export type BattlePhase =
 
 export type BattleAction = 'Attack' | 'Skill' | 'Defend' | 'Item' | 'Analyze' | 'Run';
 
+export type BattleVisualEventType =
+  | 'None'
+  | 'PlayerAttack'
+  | 'PlayerSkill'
+  | 'PlayerDefend'
+  | 'PlayerItem'
+  | 'EnemyAttack'
+  | 'Analyze';
+
 export interface EncounterRule {
   id: string;
   triggerAreaId: string;
@@ -39,6 +48,8 @@ export interface BattleState {
   enemyHp: number;
   enemyMaxHp: number;
   bossPhase: BossPhase | null;
+  visualEventId: number;
+  visualEventType: BattleVisualEventType;
   battleLog: string[];
   rewardItemId: string | null;
 }
