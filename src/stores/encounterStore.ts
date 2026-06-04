@@ -14,6 +14,8 @@ const PLAYER_MAX_HP = 50; // base HP used for EMPTY_BATTLE reset state
 const MAX_LOG_LINES = 6;
 const PLAYER_RESOLVE_DELAY_MS = 650;
 const ENEMY_RESOLVE_DELAY_MS = 850;
+const BATTLE_HEAL_ITEM_ID = 'item_chocolate_bar';
+const BATTLE_HEAL_AMOUNT = 30;
 
 function calcDamage(attack: number, defense: number): number {
   const variance = Math.floor(Math.random() * 5) - 2; // -2 to +2
@@ -122,6 +124,8 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     const {
       battlePhase,
       currentEnemyId,
+      playerHp,
+      playerMaxHp,
       enemyHp,
       enemyMaxHp,
       bossPhase,
@@ -153,6 +157,33 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
         battlePhase: 'None',
         ...EMPTY_BATTLE,
       });
+      return;
+    }
+
+    // ── Item ──
+    if (action === 'Item') {
+      const inventory = useInventoryStore.getState();
+      if (!inventory.hasItem(BATTLE_HEAL_ITEM_ID)) {
+        set({
+          battleLog: appendLog(battleLog, 'No battle snack is available.'),
+        });
+        return;
+      }
+
+      const used = inventory.useItem(BATTLE_HEAL_ITEM_ID);
+      if (!used) return;
+
+      const newPlayerHp = Math.min(playerMaxHp, playerHp + BATTLE_HEAL_AMOUNT);
+      const restored = newPlayerHp - playerHp;
+      set({
+        playerHp: newPlayerHp,
+        battlePhase: 'Resolving',
+        battleLog: appendLog(
+          battleLog,
+          `You used Chocolate Bar. Restored ${restored} HP.`
+        ),
+      });
+      _scheduleEnemyTurnStart(enemyStats, enemyName);
       return;
     }
 

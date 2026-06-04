@@ -1,4 +1,4 @@
-import { Search, Shield, Sparkles, Swords, Wind } from 'lucide-react';
+import { HeartPulse, Search, Shield, Sparkles, Swords, Wind } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SEED_ENEMIES } from '../data/enemies';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
@@ -306,6 +306,12 @@ export const BattleOverlay = () => {
                     label="Defend"
                     icon={<Shield className="h-6 w-6" />}
                     onClick={act('Defend')}
+                  />
+                  <ActionButton
+                    label="Item"
+                    sub="Chocolate Bar"
+                    icon={<HeartPulse className="h-6 w-6" />}
+                    onClick={act('Item')}
                   />
                   <ActionButton
                     label="Analyze"

@@ -7,7 +7,7 @@ export type BattlePhase =
   | 'Defeat'
   | 'Fled';
 
-export type BattleAction = 'Attack' | 'Skill' | 'Defend' | 'Analyze' | 'Run';
+export type BattleAction = 'Attack' | 'Skill' | 'Defend' | 'Item' | 'Analyze' | 'Run';
 
 export interface EncounterRule {
   id: string;
