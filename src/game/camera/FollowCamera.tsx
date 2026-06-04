@@ -1,29 +1,29 @@
 import { OrbitControls } from '@react-three/drei';
-import { usePlayerStore } from '../../stores/playerStore';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { usePlayerStore } from '../../stores/playerStore';
 
 export const FollowCamera = () => {
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<OrbitControlsImpl>(null);
   const playerPosition = usePlayerStore((state) => state.position);
 
   useFrame(() => {
-    if (controlsRef.current && playerPosition) {
-      // Lock camera target to player's upper body
-      controlsRef.current.target.set(playerPosition.x, playerPosition.y + 1, playerPosition.z);
-      controlsRef.current.update();
-    }
+    if (!controlsRef.current || !playerPosition) return;
+
+    controlsRef.current.target.set(playerPosition.x, playerPosition.y + 1, playerPosition.z);
+    controlsRef.current.update();
   });
 
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      minPolarAngle={0.2} // Prevent camera from going completely top-down
-      maxPolarAngle={Math.PI / 2.2} // Prevent camera from going under the floor
+      minPolarAngle={0.2}
+      maxPolarAngle={Math.PI / 2.2}
       minDistance={3}
       maxDistance={15}
-      enablePan={false} // Disable panning, keep focus on player
+      enablePan={false}
       enableDamping
       dampingFactor={0.1}
     />

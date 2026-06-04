@@ -5,6 +5,7 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import { usePlayerStore } from '../../stores/playerStore';
+import { useDialogueStore } from '../../stores/dialogueStore';
 
 const SPEED = 5;
 
@@ -12,12 +13,20 @@ export const Player = () => {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
   const keys = useKeyboard();
   const setPlayerPosition = usePlayerStore((state) => state.setPosition);
+  const isDialogueActive = useDialogueStore((state) => state.isActive);
   
   // Visual rotation state (separated from physics to prevent rolling)
   const [rotation, setRotation] = useState(0);
 
   useFrame((state) => {
     if (!rigidBodyRef.current) return;
+
+    // 暫停移動當對話進行中
+    if (isDialogueActive) {
+      const currentVelocity = rigidBodyRef.current.linvel();
+      rigidBodyRef.current.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
+      return;
+    }
 
     // 1. Calculate Camera-Relative Movement Direction
     const camera = state.camera;

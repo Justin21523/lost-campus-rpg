@@ -1,4 +1,4 @@
-import type { DialogueTree } from '../types/dialogue';
+import { DialogueTree } from '../types/dialogue';
 
 export const SEED_DIALOGUES: DialogueTree[] = [
   {
@@ -15,6 +15,30 @@ export const SEED_DIALOGUES: DialogueTree[] = [
         id: 'node_2',
         speaker: 'Researcher Mina',
         text: 'If you find a rusty key nearby, please bring it to me. I will reward you.',
+        nextNodeId: null
+      }
+    }
+  },
+  {
+    id: 'dialogue_door_locked',
+    rootNodeId: 'node_1',
+    nodes: {
+      node_1: {
+        id: 'node_1',
+        speaker: 'System',
+        text: 'The door is locked. You need a key to open it.',
+        nextNodeId: null
+      }
+    }
+  },
+  {
+    id: 'dialogue_door_unlocked',
+    rootNodeId: 'node_1',
+    nodes: {
+      node_1: {
+        id: 'node_1',
+        speaker: 'System',
+        text: 'You used the Rusty Key. The door is now open! (Feature coming in Phase 3)',
         nextNodeId: null
       }
     }

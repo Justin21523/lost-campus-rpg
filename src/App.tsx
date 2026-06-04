@@ -3,12 +3,16 @@ import { Canvas } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
 import { usePlayerStore } from './stores/playerStore';
+import { InteractionPrompt } from './ui/InteractionPrompt';
+import { DialogueBox } from './ui/DialogueBox';
+import { QuestTracker } from './ui/QuestTracker'
+import { InteractionHandler } from './game/interaction/InteractionHandler';
+
 
 const DebugHUD = () => {
   const position = usePlayerStore((state) => state.position);
   const areaId = usePlayerStore((state) => state.currentAreaId);
 
-  // Initialize Leva controls
   const [, setControls] = useControls(() => ({
     'Player Status': {
       X: { value: 0, editable: false },
@@ -18,7 +22,6 @@ const DebugHUD = () => {
     }
   }), []);
 
-  // Update Leva controls when store changes
   useEffect(() => {
     if (position) {
       setControls({
@@ -39,11 +42,20 @@ const App: React.FC = () => {
       <Leva collapsed title="Lost Yokai Debug" />
       <DebugHUD />
       
+      {/* Global Logic Handlers */}
+      <InteractionHandler />
+      
+      {/* UI Overlay */}
       <div className="absolute top-4 left-4 z-10 pointer-events-none">
         <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
-        <p className="text-sm text-gray-300">Phase 1: Player Movement & Camera System</p>
-        <p className="text-xs text-yellow-400 mt-1">Use WASD to move. Left-click drag to rotate camera.</p>
+        <p className="text-sm text-gray-300">Phase 3: Quest System & Objective Tracker</p>
+        <p className="text-xs text-yellow-400 mt-1">Talk to the NPC to start the quest.</p>
       </div>
+
+
+      <InteractionPrompt />
+      <DialogueBox />
+      <QuestTracker />
 
       <Canvas shadows camera={{ position: [0, 5, 10], fov: 50 }}>
         <Scene />
