@@ -2,12 +2,16 @@ import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import { SEED_NPCS } from '../../data/npcs';
 import { SEED_ITEMS } from '../../data/items';
+import { SEED_DOORS } from '../../data/doors';
 import { Interactable } from '../interaction/Interactable';
 import { useInventoryStore } from '../../stores/inventoryStore';
+import { useDoorStore } from '../../stores/doorStore';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
+import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
 
 export const Environment = () => {
     const isPickedUp = useInventoryStore((state) => state.isPickedUp);
+    const isDoorUnlocked = useDoorStore((state) => state.isUnlocked);
 
     return (
     <>
@@ -56,16 +60,7 @@ export const Environment = () => {
         </Text>
       </Interactable>
 
-      {/* Pickup Item Placeholder (No collision for now, walk-through) */}
-      <mesh position={[-5, 0.5, -5]} castShadow>
-        <sphereGeometry args={[0.3, 16, 16]} />
-        <meshStandardMaterial color="#f97316" emissive="#f97316" emissiveIntensity={0.8} />
-        <Text position={[0, 0.6, 0]} fontSize={0.25} color="#fdba74" anchorX="center" anchorY="middle">
-          Rusty Key
-        </Text>
-      </mesh>
-      
-      {/* Pickup Item Placeholder */}
+      {/* Pickup Item */}
       {!isPickedUp(SEED_ITEMS[0].id) && (
         <Interactable 
           id={SEED_ITEMS[0].id} 
@@ -83,27 +78,53 @@ export const Environment = () => {
         </Interactable>
       )}
 
-      {/* Locked Door Placeholder */}
-      <Interactable 
-        id="door_library" 
-        type="door" 
-        label="Open Library Door" 
-        position={[0, 2, -10]} 
-        isSolid 
-        colliderArgs={[1, 2, 0.1]}
-      >
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[2, 4, 0.2]} />
-          <meshStandardMaterial color="#78350f" />
-        </mesh>
-        <Text position={[0, 2.5, 0]} fontSize={0.3} color="#fca5a5" anchorX="center" anchorY="middle">
-          Locked Library Door
-        </Text>
-      </Interactable>
+      {/* Library Door — locked or open based on doorStore */}
+      {!isDoorUnlocked('door_old_library') ? (
+        <Interactable
+          id="door_old_library"
+          type="door"
+          label="Locked Library Door"
+          position={SEED_DOORS[0].position}
+          isSolid
+          colliderArgs={[1, 2, 0.1]}
+        >
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[2, 4, 0.2]} />
+            <meshStandardMaterial color="#78350f" />
+          </mesh>
+          <Text position={[0, 2.5, 0]} fontSize={0.3} color="#fca5a5" anchorX="center" anchorY="middle">
+            Locked Library Door
+          </Text>
+        </Interactable>
+      ) : (
+        <RigidBody type="fixed" position={SEED_DOORS[0].position} colliders={false}>
+          <CuboidCollider args={[1, 2, 0.1]} />
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[2, 4, 0.2]} />
+            <meshStandardMaterial color="#4ade80" />
+          </mesh>
+          <Text position={[0, 2.5, 0]} fontSize={0.3} color="#86efac" anchorX="center" anchorY="middle">
+            Old Library Entrance (Open)
+          </Text>
+        </RigidBody>
+      )}
+
+      {/* Discoverable Yokai Placeholders */}
+      <YokaiPlaceholder
+        yokaiId="yokai_noko_placeholder"
+        name="Noko"
+        position={[8, 0.5, 3]}
+        color="#a3e635"
+      />
+      <YokaiPlaceholder
+        yokaiId="yokai_roughraff_placeholder"
+        name="Roughraff"
+        position={[-8, 0.5, 3]}
+        color="#f87171"
+      />
 
       {/* Encounter Trigger Placeholder (e.g., edge of the courtyard) */}
       <EncounterTrigger 
-        id="trigger_courtyard_test"
         enemyId="yokai_komasan_placeholder"
         position={[0, 1, 10]} // Placed at the edge of the map
         label="Strange Energy (Press E)"

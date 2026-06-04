@@ -61,5 +61,45 @@ export const SEED_YOKAI: Yokai[] = [
     canonNotes: 'Self-proclaimed butler Yo-kai. Note: Tribe is Slippery (ニョロロン族), not Mysterious (フシギ族).',
     adaptationNotes: 'Tutorial NPC and codex manager.',
     placeholderModelType: 'capsule'
+  },
+  {
+    id: 'yokai_noko_placeholder',
+    japaneseName: 'ノコ',
+    romajiName: 'Noko',
+    officialEnglishName: 'Noko',
+    commonEnglishName: 'Noko',
+    chineseNameTW: '諾可',
+    chineseNameHK: '諾可',
+    chineseNameCN: '诺可',
+    researchAliasZH: '諾可',
+    tribeByGame: { mainline: 'Slippery', punipuni: 'Slippery' },
+    rankByGame: { mainline: 'E', punipuni: 'E' },
+    sourceRefs: [
+      { sourceId: 'src-001', url: 'https://www.youkai-watch.jp/yw/game/game08.html', sourceType: 'Official', reliabilityLevel: 'A' }
+    ],
+    verificationStatus: 'Confirmed',
+    canonNotes: 'A gentle fortune-boosting Yo-kai of the Slippery tribe. Befriending one is said to bring good luck.',
+    adaptationNotes: 'Placed as a discoverable friendly Yo-kai in the central courtyard for early codex discovery.',
+    placeholderModelType: 'sphere'
+  },
+  {
+    id: 'yokai_roughraff_placeholder',
+    japaneseName: 'ガラ悪キ',
+    romajiName: 'Garawaruki',
+    officialEnglishName: 'Roughraff',
+    commonEnglishName: 'Roughraff',
+    chineseNameTW: '粗暴君',
+    chineseNameHK: '粗暴君',
+    chineseNameCN: '粗暴君',
+    researchAliasZH: '粗暴君',
+    tribeByGame: { mainline: 'Shady' },
+    rankByGame: { mainline: 'D' },
+    sourceRefs: [
+      { sourceId: 'src-002', url: 'https://en.wikipedia.org/wiki/List_of_Yo-kai_Watch_characters', sourceType: 'Wiki', reliabilityLevel: 'C' }
+    ],
+    verificationStatus: 'Likely',
+    canonNotes: 'A mischievous delinquent Yo-kai of the Shady tribe. Often found picking fights near campus boundaries.',
+    adaptationNotes: 'Intended as a minor encounter-type antagonist in future combat phases.',
+    placeholderModelType: 'box'
   }
 ];
