@@ -47,7 +47,7 @@ const ActionButton = ({
 }) => (
   <button
     onClick={onClick}
-    className="group flex min-h-16 flex-col items-center justify-center rounded-lg border border-gray-700 bg-gray-950/90 px-3 py-2 text-white shadow-lg backdrop-blur transition-all hover:border-cyan-400 hover:bg-gray-900 active:scale-95"
+    className="group flex min-h-16 flex-col items-center justify-center rounded-md border border-slate-700 bg-slate-950/90 px-3 py-2 text-white shadow-lg backdrop-blur transition-all hover:border-cyan-400 hover:bg-slate-900 active:scale-95"
   >
     <span className="mb-1 text-cyan-300 transition-colors group-hover:text-cyan-100">{icon}</span>
     <span className="text-xs font-black uppercase tracking-wide">{label}</span>
@@ -126,71 +126,83 @@ export const BattleOverlay = () => {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-50 text-white">
-      <header className="pointer-events-auto absolute left-4 right-4 top-4 grid gap-3 lg:grid-cols-[1fr_auto_1fr]">
-        <div className="rounded-lg border border-cyan-700/50 bg-gray-950/80 p-3 shadow-2xl backdrop-blur">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-black text-cyan-200">You</span>
-            <span className="text-xs uppercase tracking-wide text-gray-500">Researcher</span>
-          </div>
-          <HpBar current={playerHp} max={playerMaxHp} color="bg-cyan-400" />
-        </div>
-
-        <div className="flex flex-col items-center justify-center rounded-lg border border-white/10 bg-black/55 px-5 py-3 shadow-2xl backdrop-blur">
-          <p className="text-xs font-bold uppercase tracking-[0.28em] text-cyan-300">Battle Stage</p>
-          <p className="text-xl font-black text-yellow-300">{turnLabel}</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <TimelineStep
-              label="Command"
-              active={battlePhase === 'PlayerTurn'}
-              done={battlePhase !== 'PlayerTurn' && battlePhase !== 'None'}
-            />
-            <TimelineStep
-              label="Resolve"
-              active={battlePhase === 'Resolving'}
-              done={battlePhase === 'EnemyTurn' || isOver}
-            />
-            <TimelineStep label="Enemy" active={battlePhase === 'EnemyTurn'} done={isOver} />
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-red-700/50 bg-gray-950/80 p-3 shadow-2xl backdrop-blur">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <span className="text-sm font-black text-red-200">{enemyStats.displayName}</span>
-            <span className="text-xs uppercase tracking-wide text-gray-500">
-              {boss ? 'Boss' : 'Hostile'}
-            </span>
-          </div>
-          <HpBar current={enemyHp} max={enemyMaxHp} color="bg-red-500" />
-          {boss && bossPhase && (
-            <div className="mt-2 rounded border border-purple-500/40 bg-purple-950/60 px-2 py-1 text-xs text-purple-200">
-              {getBossPhaseLabel(bossPhase)} · HP thresholds 50% / 20%
+      <header className="pointer-events-auto absolute left-4 right-4 top-4">
+        <div className="grid gap-3 rounded-lg border border-white/10 bg-slate-950/72 p-3 shadow-2xl backdrop-blur-md lg:grid-cols-[1fr_auto_1fr]">
+          <div className="rounded-md border border-cyan-700/50 bg-cyan-950/20 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-black text-cyan-100">Player Unit</span>
+              <span className="text-xs uppercase tracking-wide text-cyan-500">Researcher</span>
             </div>
-          )}
+            <HpBar current={playerHp} max={playerMaxHp} color="bg-cyan-400" />
+          </div>
+
+          <div className="flex flex-col items-center justify-center px-4 py-2">
+            <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-cyan-300">
+              Tactical Battle Stage
+            </p>
+            <p className="mt-0.5 text-2xl font-black text-yellow-300">{turnLabel}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <TimelineStep
+                label="Command"
+                active={battlePhase === 'PlayerTurn'}
+                done={battlePhase !== 'PlayerTurn' && battlePhase !== 'None'}
+              />
+              <TimelineStep
+                label="Resolve"
+                active={battlePhase === 'Resolving'}
+                done={battlePhase === 'EnemyTurn' || isOver}
+              />
+              <TimelineStep label="Enemy" active={battlePhase === 'EnemyTurn'} done={isOver} />
+            </div>
+          </div>
+
+          <div className="rounded-md border border-red-700/50 bg-red-950/20 p-3">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-sm font-black text-red-100">{enemyStats.displayName}</span>
+              <span className="text-xs uppercase tracking-wide text-red-400">
+                {boss ? 'Boss Target' : 'Hostile Target'}
+              </span>
+            </div>
+            <HpBar current={enemyHp} max={enemyMaxHp} color="bg-red-500" />
+            {boss && bossPhase && (
+              <div className="mt-2 rounded border border-purple-500/40 bg-purple-950/60 px-2 py-1 text-xs text-purple-200">
+                {getBossPhaseLabel(bossPhase)} / HP thresholds 50% and 20%
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      <section className="pointer-events-auto absolute bottom-4 left-4 right-4 grid gap-3 lg:grid-cols-[1fr_26rem]">
-        <div className="rounded-lg border border-gray-700/80 bg-gray-950/85 p-4 shadow-2xl backdrop-blur">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <section className="pointer-events-auto absolute bottom-4 left-4 right-4 grid gap-3 lg:grid-cols-[1fr_27rem]">
+        <div className="rounded-lg border border-slate-700/80 bg-slate-950/82 p-4 shadow-2xl backdrop-blur-md">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div>
-              <h2 className="text-lg font-black text-white">
-                {boss ? 'Boss Encounter' : 'Campus Encounter'}
+              <h2 className="text-sm font-black uppercase tracking-[0.22em] text-slate-200">
+                Battle Console
               </h2>
-              <p className="text-xs text-gray-400">
-                {enemyStats.displayName} · ATK {enemyStats.attack} · DEF {enemyStats.defense}
+              <p className="mt-1 text-xs text-slate-400">
+                {boss ? 'Boss engagement' : 'Campus encounter'} against {enemyStats.displayName}
               </p>
+            </div>
+            <div className="flex gap-2 text-xs">
+              <span className="rounded border border-red-500/40 bg-red-950/40 px-2 py-1 text-red-200">
+                ATK {enemyStats.attack}
+              </span>
+              <span className="rounded border border-blue-500/40 bg-blue-950/40 px-2 py-1 text-blue-200">
+                DEF {enemyStats.defense}
+              </span>
             </div>
           </div>
 
-          <div className="min-h-24 rounded-md border border-gray-800 bg-black/35 p-3">
+          <div className="min-h-24 rounded-md border border-slate-800 bg-black/35 p-3">
             {battleLog.length === 0 ? (
-              <p className="text-sm italic text-gray-600">Encounter started.</p>
+              <p className="text-sm italic text-slate-600">Encounter started.</p>
             ) : (
               battleLog.slice(-4).map((line, i, arr) => (
                 <p
                   key={`${line}-${i}`}
                   className={`text-sm leading-6 ${
-                    i === arr.length - 1 ? 'text-white' : 'text-gray-500'
+                    i === arr.length - 1 ? 'text-white' : 'text-slate-500'
                   }`}
                 >
                   {line}
@@ -200,7 +212,16 @@ export const BattleOverlay = () => {
           </div>
         </div>
 
-        <div className="rounded-lg border border-cyan-700/50 bg-gray-950/90 p-4 shadow-2xl backdrop-blur">
+        <div className="rounded-lg border border-cyan-700/50 bg-slate-950/90 p-4 shadow-2xl backdrop-blur-md">
+          <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-[0.22em] text-cyan-200">
+                Command Deck
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">Choose one battle action.</p>
+            </div>
+          </div>
+
           {isPlayerTurn && (
             <div className="grid grid-cols-3 gap-3">
               <ActionButton label="Attack" icon={<Swords className="h-5 w-5" />} onClick={act('Attack')} />

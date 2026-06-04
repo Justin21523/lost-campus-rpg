@@ -39,8 +39,93 @@ const ArenaRing = () => (
       <planeGeometry args={[18, 18]} />
       <meshStandardMaterial color="#050816" roughness={0.9} />
     </mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
+      <ringGeometry args={[1.55, 1.62, 64]} />
+      <meshStandardMaterial color="#facc15" emissive="#ca8a04" emissiveIntensity={0.22} />
+    </mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+      <planeGeometry args={[0.08, 9.4]} />
+      <meshStandardMaterial color="#64748b" emissive="#334155" emissiveIntensity={0.2} />
+    </mesh>
   </group>
 );
+
+const CombatantPlatform = ({
+  side,
+  isBoss,
+}: {
+  side: 'player' | 'enemy';
+  isBoss?: boolean;
+}) => {
+  const position = side === 'player' ? [-3.2, 0.08, 0] : [3.2, 0.08, 0];
+  const color = side === 'player' ? '#0e7490' : isBoss ? '#86198f' : '#991b1b';
+
+  return (
+    <group position={position as [number, number, number]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <cylinderGeometry args={[1.55, 1.8, 0.16, 40]} />
+        <meshStandardMaterial color="#111827" roughness={0.62} metalness={0.18} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.11, 0]}>
+        <ringGeometry args={[1.28, 1.45, 40]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.45} />
+      </mesh>
+    </group>
+  );
+};
+
+const ArenaBackdrop = ({ isBoss }: { isBoss: boolean }) => {
+  const accent = isBoss ? '#a21caf' : '#0e7490';
+
+  return (
+    <group position={[0, 2.4, -3.6]}>
+      <mesh>
+        <boxGeometry args={[9.5, 3.2, 0.12]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.7} metalness={0.12} />
+      </mesh>
+      <mesh position={[0, 0, 0.08]}>
+        <boxGeometry args={[8.6, 2.35, 0.08]} />
+        <meshStandardMaterial
+          color="#111827"
+          emissive={accent}
+          emissiveIntensity={0.08}
+          roughness={0.55}
+        />
+      </mesh>
+      {[-3.8, -1.9, 1.9, 3.8].map((x) => (
+        <mesh key={x} position={[x, 0, 0.16]}>
+          <boxGeometry args={[0.08, 2.8, 0.08]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.55} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+const RotatingArenaAccents = ({ isBoss }: { isBoss: boolean }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const color = isBoss ? '#d946ef' : '#38bdf8';
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    groupRef.current.rotation.y = clock.elapsedTime * 0.22;
+  });
+
+  return (
+    <group ref={groupRef}>
+      {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle) => (
+        <mesh
+          key={angle}
+          rotation={[0, angle, 0]}
+          position={[Math.cos(angle) * 4.35, 0.55, Math.sin(angle) * 4.35]}
+        >
+          <boxGeometry args={[0.16, 1.05, 0.16]} />
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
 
 const CombatantModel = ({
   name,
@@ -187,7 +272,11 @@ export const BattleScene = () => {
       <pointLight position={[3, 2.8, 2.5]} intensity={2.5} color={isBoss ? '#d946ef' : '#ef4444'} />
 
       <BattleCamera />
+      <ArenaBackdrop isBoss={isBoss} />
       <ArenaRing />
+      <CombatantPlatform side="player" />
+      <CombatantPlatform side="enemy" isBoss={isBoss} />
+      <RotatingArenaAccents isBoss={isBoss} />
       <CombatantModel
         name="You"
         side="player"
