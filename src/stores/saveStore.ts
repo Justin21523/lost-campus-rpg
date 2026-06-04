@@ -6,6 +6,7 @@ import { useCodexStore } from './codexStore';
 import { useDoorStore } from './doorStore';
 import { useWorldStore } from './worldStore';
 import { useProgressionStore } from './progressionStore';
+import { useDailyQuestStore } from './dailyQuestStore';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
 
@@ -45,6 +46,8 @@ export const useSaveStore = create<SaveState>((set) => ({
       playerLevel: useProgressionStore.getState().level,
       playerExp: useProgressionStore.getState().exp,
       yokaiFriendship: useProgressionStore.getState().yokaiFriendship,
+      dailyQuestState: useDailyQuestStore.getState().getSaveData(),
+      lastDailyResetDate: useDailyQuestStore.getState().lastDailyResetDate,
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -103,6 +106,11 @@ export const useSaveStore = create<SaveState>((set) => ({
         exp: data.playerExp ?? 0,
         yokaiFriendship: data.yokaiFriendship ?? {},
       });
+      if (data.dailyQuestState) {
+        useDailyQuestStore.getState().setDailyQuestData(data.dailyQuestState);
+      } else {
+        useDailyQuestStore.getState().reset();
+      }
 
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
@@ -124,6 +132,7 @@ export const useSaveStore = create<SaveState>((set) => ({
     useDoorStore.getState().reset();
     useWorldStore.getState().reset();
     useProgressionStore.getState().reset();
+    useDailyQuestStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

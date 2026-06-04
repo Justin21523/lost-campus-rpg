@@ -10,12 +10,28 @@ export interface EncounterRule {
   isBoss: boolean;
 }
 
+export type BossPhase = 1 | 2 | 3;
+
+export interface BossEncounter {
+  id: string;
+  enemyYokaiId: string;
+  displayName: string;
+  triggerAreaId: string;
+  prerequisiteQuestId: string;
+  completionQuestId: string;
+  completionObjectiveId: string;
+  unlockAreaId: string;
+  phaseTwoHpPercent: number;
+  phaseThreeHpPercent: number;
+}
+
 export interface BattleState {
   playerHp: number;
   playerMaxHp: number;
   playerDefending: boolean;
   enemyHp: number;
   enemyMaxHp: number;
+  bossPhase: BossPhase | null;
   battleLog: string[];
   rewardItemId: string | null;
 }

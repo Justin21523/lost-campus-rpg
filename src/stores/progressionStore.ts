@@ -1,19 +1,42 @@
 import { create } from 'zustand';
-import type { PlayerStats, FriendshipLevel } from '../types/progression';
+import type {
+  ExperienceReward,
+  FriendshipLevel,
+  LevelCurve,
+  PlayerStats,
+  YokaiStats,
+} from '../types/progression';
 
 // ── Level curve ──────────────────────────────────────────────────────────────
 // EXP required to go from level N to N+1 = N * 100
 // Total EXP to reach level N = N*(N-1)/2 * 100
+export const LEVEL_CURVE: LevelCurve = {
+  baseExpToNextLevel: 100,
+  expPerLevelMultiplier: 1,
+  baseMaxHp: 50,
+  maxHpPerLevel: 5,
+  baseAttack: 10,
+  attackPerLevel: 1,
+  baseDefense: 4,
+  defensePerTwoLevels: 1,
+};
+
 export function expToNextLevel(level: number): number {
-  return level * 100;
+  return Math.max(
+    LEVEL_CURVE.baseExpToNextLevel,
+    level * LEVEL_CURVE.baseExpToNextLevel * LEVEL_CURVE.expPerLevelMultiplier
+  );
 }
 
 // ── Stat scaling per level ────────────────────────────────────────────────────
 export function computePlayerStats(level: number): PlayerStats {
+  const levelOffset = Math.max(0, level - 1);
   return {
-    maxHp: 50 + (level - 1) * 5,
-    attack: 10 + (level - 1),
-    defense: 4 + Math.floor((level - 1) * 0.5),
+    maxHp: LEVEL_CURVE.baseMaxHp + levelOffset * LEVEL_CURVE.maxHpPerLevel,
+    attack: LEVEL_CURVE.baseAttack + levelOffset * LEVEL_CURVE.attackPerLevel,
+    defense:
+      LEVEL_CURVE.baseDefense +
+      Math.floor(levelOffset / 2) * LEVEL_CURVE.defensePerTwoLevels,
   };
 }
 
@@ -26,9 +49,14 @@ export function getFriendshipLevel(exp: number): FriendshipLevel {
 }
 
 // ── Quest EXP rewards ─────────────────────────────────────────────────────────
-const QUEST_EXP: Record<string, number> = {
-  quest_unlock_old_library: 150,
-};
+export const QUEST_EXP_REWARDS: ExperienceReward[] = [
+  { sourceId: 'quest_unlock_old_library', sourceType: 'quest', amount: 150 },
+  { sourceId: 'quest_clear_old_library_warden', sourceType: 'quest', amount: 200 },
+];
+
+const QUEST_EXP: Record<string, number> = Object.fromEntries(
+  QUEST_EXP_REWARDS.map((reward) => [reward.sourceId, reward.amount])
+);
 
 interface ProgressionState {
   level: number;
@@ -41,6 +69,7 @@ interface ProgressionState {
   addFriendshipExp: (yokaiId: string, amount: number) => void;
   getPlayerStats: () => PlayerStats;
   getFriendshipLevel: (yokaiId: string) => FriendshipLevel;
+  getYokaiStats: (yokaiId: string) => YokaiStats;
   dismissLevelUp: () => void;
   setProgressionData: (data: {
     level: number;
@@ -58,20 +87,20 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
 
   addExp: (amount) => {
     if (amount <= 0) return;
-    let { level, exp } = get();
-    exp += amount;
+    const { level, exp } = get();
+    let nextExp = exp + amount;
 
     let leveledUp = false;
     let newLevel = level;
-    while (exp >= expToNextLevel(newLevel)) {
-      exp -= expToNextLevel(newLevel);
+    while (nextExp >= expToNextLevel(newLevel)) {
+      nextExp -= expToNextLevel(newLevel);
       newLevel++;
       leveledUp = true;
     }
 
     set({
       level: newLevel,
-      exp,
+      exp: nextExp,
       pendingLevelUp: leveledUp ? newLevel : null,
     });
   },
@@ -95,6 +124,16 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
 
   getFriendshipLevel: (yokaiId) =>
     getFriendshipLevel(get().yokaiFriendship[yokaiId] ?? 0),
+
+  getYokaiStats: (yokaiId) => {
+    const friendshipExp = get().yokaiFriendship[yokaiId] ?? 0;
+    return {
+      yokaiId,
+      friendshipExp,
+      friendshipLevel: getFriendshipLevel(friendshipExp),
+      partnerExp: friendshipExp,
+    };
+  },
 
   dismissLevelUp: () => set({ pendingLevelUp: null }),
 

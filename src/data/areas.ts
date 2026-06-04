@@ -37,6 +37,10 @@ export const SEED_AREAS: Area[] = [
     description: 'A stone-paved path leading to an old campus shrine. Strange sounds drift from the trees.',
     connectedAreas: ['area_central_courtyard'],
     spawnPoint: { x: 0, y: 1, z: 0 },
+    unlockCondition: {
+      type: 'questCompleted',
+      targetId: 'quest_clear_old_library_warden',
+    },
   },
   {
     id: 'area_shopping_street',

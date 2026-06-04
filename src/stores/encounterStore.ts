@@ -1,10 +1,13 @@
 import { create } from 'zustand';
-import { BattlePhase, BattleAction, BattleState } from '../types/encounter';
+import { BattlePhase, BattleAction, BattleState, BossEncounter, BossPhase } from '../types/encounter';
 import { SEED_ENEMIES } from '../data/enemies';
-import { SEED_YOKAI } from '../data/yokai';
+import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
 import { useCodexStore } from './codexStore';
 import { useInventoryStore } from './inventoryStore';
 import { useProgressionStore } from './progressionStore';
+import { useQuestStore } from './questStore';
+import { useWorldStore } from './worldStore';
+import { useDailyQuestStore } from './dailyQuestStore';
 import { autoSave } from '../game/save/autoSave';
 
 const PLAYER_MAX_HP = 50; // base HP used for EMPTY_BATTLE reset state
@@ -19,12 +22,40 @@ function appendLog(current: string[], ...lines: string[]): string[] {
   return [...current, ...lines].slice(-MAX_LOG_LINES);
 }
 
+function getBossEncounter(enemyId: string): BossEncounter | undefined {
+  return SEED_BOSS_ENCOUNTERS.find((boss) => boss.enemyYokaiId === enemyId);
+}
+
+function getBossPhase(enemyId: string, enemyHp: number, enemyMaxHp: number): BossPhase | null {
+  const boss = getBossEncounter(enemyId);
+  if (!boss || enemyMaxHp <= 0) return null;
+
+  const hpPercent = enemyHp / enemyMaxHp;
+  if (hpPercent <= boss.phaseThreeHpPercent) return 3;
+  if (hpPercent <= boss.phaseTwoHpPercent) return 2;
+  return 1;
+}
+
+function getBossAttackMultiplier(phase: BossPhase | null): number {
+  if (phase === 3) return 1.8;
+  if (phase === 2) return 1.35;
+  return 1;
+}
+
+function getBossPhaseLabel(phase: BossPhase | null): string {
+  if (phase === 3) return 'Phase 3: Final Burst';
+  if (phase === 2) return 'Phase 2: Pressure';
+  if (phase === 1) return 'Phase 1: Guarded';
+  return '';
+}
+
 const EMPTY_BATTLE: BattleState = {
   playerHp: PLAYER_MAX_HP,
   playerMaxHp: PLAYER_MAX_HP,
   playerDefending: false,
   enemyHp: 0,
   enemyMaxHp: 0,
+  bossPhase: null,
   battleLog: [],
   rewardItemId: null,
 };
@@ -33,15 +64,18 @@ interface EncounterState extends BattleState {
   isInEncounter: boolean;
   currentEnemyId: string | null;
   battlePhase: BattlePhase;
+  defeatedEnemyIds: string[];
   startEncounter: (enemyId: string) => void;
   endEncounter: () => void;
   performPlayerAction: (action: BattleAction) => void;
+  isEnemyDefeated: (enemyId: string) => boolean;
 }
 
 export const useEncounterStore = create<EncounterState>((set, get) => ({
   isInEncounter: false,
   currentEnemyId: null,
   battlePhase: 'None',
+  defeatedEnemyIds: [],
   ...EMPTY_BATTLE,
 
   startEncounter: (enemyId) => {
@@ -50,8 +84,9 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       console.warn(`[EncounterStore] No stats for enemy: ${enemyId}`);
       return;
     }
-    const name =
-      SEED_YOKAI.find((y) => y.id === enemyId)?.officialEnglishName ?? enemyId;
+    if (get().isInEncounter || get().defeatedEnemyIds.includes(enemyId)) return;
+
+    const boss = getBossEncounter(enemyId);
     const playerStats = useProgressionStore.getState().getPlayerStats();
     set({
       isInEncounter: true,
@@ -62,7 +97,12 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       playerDefending: false,
       enemyHp: stats.maxHp,
       enemyMaxHp: stats.maxHp,
-      battleLog: [`A wild ${name} appeared!`],
+      bossPhase: boss ? 1 : null,
+      battleLog: [
+        boss
+          ? `${boss.displayName} blocks the old library route.`
+          : `A hostile ${stats.displayName} stepped forward.`,
+      ],
       rewardItemId: null,
     });
   },
@@ -81,18 +121,24 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       battlePhase,
       currentEnemyId,
       enemyHp,
+      enemyMaxHp,
+      bossPhase,
       battleLog,
     } = get();
 
     if (battlePhase !== 'PlayerTurn' || !currentEnemyId) return;
 
     const enemyStats = SEED_ENEMIES[currentEnemyId];
-    const enemyName =
-      SEED_YOKAI.find((y) => y.id === currentEnemyId)?.officialEnglishName ?? currentEnemyId;
+    const enemyName = enemyStats.displayName;
 
     // ── Run ──
     if (action === 'Run') {
-      set({ battlePhase: 'Fled', battleLog: appendLog(battleLog, 'You fled from battle!') });
+      set({
+        isInEncounter: false,
+        currentEnemyId: null,
+        battlePhase: 'None',
+        ...EMPTY_BATTLE,
+      });
       return;
     }
 
@@ -112,12 +158,21 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     const scaledAttack = useProgressionStore.getState().getPlayerStats().attack;
     const rawAttack = isSkill ? scaledAttack * 1.5 : scaledAttack;
     const damage = calcDamage(rawAttack, enemyStats.defense);
-    const actionLabel = isSkill ? 'Yokai Pulse' : 'Attack';
+    const actionLabel = isSkill ? enemyStats.playerSkillName : 'Attack';
     const newEnemyHp = Math.max(0, enemyHp - damage);
-    const log = appendLog(battleLog, `You used ${actionLabel}! Dealt ${damage} damage.`);
+    const nextBossPhase = getBossPhase(currentEnemyId, newEnemyHp, enemyMaxHp);
+    const phaseChanged = nextBossPhase !== null && nextBossPhase !== bossPhase;
+    const log = appendLog(
+      battleLog,
+      `You used ${actionLabel}! Dealt ${damage} damage.`,
+      ...(phaseChanged ? [`${enemyStats.displayName} shifts to ${getBossPhaseLabel(nextBossPhase)}.`] : [])
+    );
 
     if (newEnemyHp <= 0) {
       // Victory — unlock codex, grant loot, award EXP + friendship
+      if (!useCodexStore.getState().isUnlocked(currentEnemyId)) {
+        useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+      }
       useCodexStore.getState().unlockYokai(currentEnemyId);
       const loot = enemyStats.lootItemId ?? null;
       if (loot) {
@@ -125,20 +180,41 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       }
       useProgressionStore.getState().addExp(enemyStats.expReward);
       useProgressionStore.getState().addFriendshipExp(currentEnemyId, 15);
-      const victoryLog = appendLog(log, `${enemyName} was defeated! +${enemyStats.expReward} EXP`);
-      set({
+      useDailyQuestStore.getState().recordTaskProgress('winBattle');
+      const boss = getBossEncounter(currentEnemyId);
+      if (boss) {
+        useQuestStore.getState().updateObjective(
+          boss.completionQuestId,
+          boss.completionObjectiveId,
+          true
+        );
+        useQuestStore.getState().completeQuest(boss.completionQuestId);
+        useWorldStore.getState().discoverArea(boss.unlockAreaId);
+      }
+      const victoryLog = appendLog(
+        log,
+        `${enemyName} was defeated! +${enemyStats.expReward} EXP`,
+        ...(boss ? [`${boss.displayName} no longer blocks ${boss.unlockAreaId}.`] : [])
+      );
+      set((state) => ({
         enemyHp: 0,
         battlePhase: 'Victory',
+        bossPhase: nextBossPhase,
         rewardItemId: loot,
         battleLog: victoryLog,
-      });
+        defeatedEnemyIds: state.defeatedEnemyIds.includes(currentEnemyId)
+          ? state.defeatedEnemyIds
+          : [...state.defeatedEnemyIds, currentEnemyId],
+      }));
       autoSave();
       return;
     }
 
-    set({ enemyHp: newEnemyHp, battleLog: log, battlePhase: 'EnemyTurn' });
+    set({ enemyHp: newEnemyHp, bossPhase: nextBossPhase, battleLog: log, battlePhase: 'EnemyTurn' });
     _scheduleEnemyTurn(enemyStats, enemyName);
   },
+
+  isEnemyDefeated: (enemyId) => get().defeatedEnemyIds.includes(enemyId),
 }));
 
 // Separated to avoid closure issues with setTimeout
@@ -147,16 +223,17 @@ function _scheduleEnemyTurn(
   enemyName: string
 ): void {
   setTimeout(() => {
-    const { playerHp, playerDefending, battleLog } = useEncounterStore.getState();
+    const { playerHp, playerDefending, bossPhase, battleLog } = useEncounterStore.getState();
 
     const scaledDefense = useProgressionStore.getState().getPlayerStats().defense;
     const effectiveDefense = playerDefending ? scaledDefense * 2 : scaledDefense;
-    const damage = calcDamage(enemyStats.attack, effectiveDefense);
+    const bossMultiplier = getBossAttackMultiplier(bossPhase);
+    const damage = calcDamage(enemyStats.attack * bossMultiplier, effectiveDefense);
     const newPlayerHp = Math.max(0, playerHp - damage);
 
     const log = appendLog(
       battleLog,
-      `${enemyName} attacks! You took ${damage} damage.${playerDefending ? ' (Reduced!)' : ''}`
+      `${enemyName} attacks${bossPhase ? ` in ${getBossPhaseLabel(bossPhase)}` : ''}! You took ${damage} damage.${playerDefending ? ' (Reduced!)' : ''}`
     );
 
     if (newPlayerHp <= 0) {

@@ -1,6 +1,7 @@
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import { useInteractionStore } from '../../stores/interactionStore';
+import { useEncounterStore } from '../../stores/encounterStore';
 
 interface EncounterTriggerProps {
   enemyId: string;
@@ -11,23 +12,47 @@ interface EncounterTriggerProps {
 export const EncounterTrigger = ({ enemyId, position, label }: EncounterTriggerProps) => {
   const setTarget = useInteractionStore((state) => state.setTarget);
   const clearTarget = useInteractionStore((state) => state.clearTarget);
+  const startEncounter = useEncounterStore((state) => state.startEncounter);
+  const isInEncounter = useEncounterStore((state) => state.isInEncounter);
+  const isDefeated = useEncounterStore((state) => state.isEnemyDefeated(enemyId));
+
+  if (isDefeated) return null;
+
+  const startTouchEncounter = () => {
+    if (isInEncounter) return;
+    clearTarget(enemyId);
+    startEncounter(enemyId);
+  };
 
   return (
     <RigidBody type="fixed" position={position} colliders={false}>
-      {/* Sensor for proximity */}
+      {/* Proximity sensor for keyboard interaction */}
       <CuboidCollider 
         args={[1.5, 1.5, 1.5]} 
         sensor 
         onIntersectionEnter={() => setTarget(enemyId, 'encounter', label)}
         onIntersectionExit={() => clearTarget(enemyId)}
       />
+
+      {/* Contact sensor starts battle when the player touches the hostile placeholder. */}
+      <CuboidCollider
+        args={[0.55, 0.75, 0.55]}
+        sensor
+        onIntersectionEnter={startTouchEncounter}
+      />
       
-      {/* Visual Placeholder: A swirling purple portal-like box */}
+      {/* Hostile yokai placeholder */}
       <mesh castShadow>
-        <boxGeometry args={[1, 2, 0.2]} />
-        <meshStandardMaterial color="#7c3aed" emissive="#7c3aed" emissiveIntensity={0.5} transparent opacity={0.8} />
+        <coneGeometry args={[0.65, 1.25, 5]} />
+        <meshStandardMaterial
+          color="#dc2626"
+          emissive="#7f1d1d"
+          emissiveIntensity={0.45}
+          transparent
+          opacity={0.9}
+        />
       </mesh>
-      <Text position={[0, 1.5, 0]} fontSize={0.3} color="#c4b5fd" anchorX="center" anchorY="middle">
+      <Text position={[0, 1.1, 0]} fontSize={0.25} color="#fecaca" anchorX="center" anchorY="middle">
         {label}
       </Text>
     </RigidBody>

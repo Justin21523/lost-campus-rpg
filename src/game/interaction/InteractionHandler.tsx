@@ -9,6 +9,7 @@ import { useEncounterStore } from '../../stores/encounterStore';
 import { useDoorStore } from '../../stores/doorStore';
 import { useWorldStore } from '../../stores/worldStore';
 import { useProgressionStore } from '../../stores/progressionStore';
+import { useDailyQuestStore } from '../../stores/dailyQuestStore';
 import { autoSave } from '../save/autoSave';
 import { SEED_NPCS } from '../../data/npcs';
 import { SEED_AREAS } from '../../data/areas';
@@ -47,14 +48,21 @@ export const InteractionHandler = () => {
             }
 
             startDialogue(npc.dialogueTreeId, startNodeId);
+            useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
 
             // Discover associated yokai on first contact
             if (npc.associatedYokaiId) {
+              if (!useCodexStore.getState().isUnlocked(npc.associatedYokaiId)) {
+                useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+              }
               unlockYokai(npc.associatedYokaiId);
               autoSave();
             }
           }
         } else if (targetType === 'yokai') {
+          if (!useCodexStore.getState().isUnlocked(currentTargetId)) {
+            useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+          }
           unlockYokai(currentTargetId);
           useProgressionStore.getState().addFriendshipExp(currentTargetId, 10);
           clearTarget(currentTargetId);
@@ -66,6 +74,9 @@ export const InteractionHandler = () => {
 
           if (currentTargetId === 'item_rusty_key') {
             updateObjective('quest_unlock_old_library', 'obj_find_rusty_key', true);
+            if (!useCodexStore.getState().isUnlocked('yokai_jibanyan_placeholder')) {
+              useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+            }
             unlockYokai('yokai_jibanyan_placeholder');
           }
           autoSave();
@@ -74,6 +85,9 @@ export const InteractionHandler = () => {
             startDialogue('dialogue_door_unlocked');
             updateObjective('quest_unlock_old_library', 'obj_unlock_old_library', true);
             completeQuest('quest_unlock_old_library');
+            if (!useCodexStore.getState().isUnlocked('yokai_komasan_placeholder')) {
+              useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+            }
             unlockYokai('yokai_komasan_placeholder');
             unlockDoor('door_old_library');
             clearTarget('door_old_library');

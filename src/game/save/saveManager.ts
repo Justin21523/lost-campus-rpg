@@ -17,6 +17,13 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }
 
+function getLocalDateKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function validateSaveData(raw: unknown): SaveData | null {
   if (!isRecord(raw)) return null;
 
@@ -55,6 +62,22 @@ export function validateSaveData(raw: unknown): SaveData | null {
     yokaiFriendship: isRecord(raw.yokaiFriendship)
       ? (raw.yokaiFriendship as Record<string, number>)
       : {},
+    dailyQuestState: isRecord(raw.dailyQuestState)
+      ? {
+          lastDailyResetDate:
+            typeof raw.dailyQuestState.lastDailyResetDate === 'string'
+              ? raw.dailyQuestState.lastDailyResetDate
+              : getLocalDateKey(),
+          progressByQuestId: isRecord(raw.dailyQuestState.progressByQuestId)
+            ? (raw.dailyQuestState.progressByQuestId as Record<
+                string,
+                { currentCount: number; claimed: boolean }
+              >)
+            : {},
+        }
+      : undefined,
+    lastDailyResetDate:
+      typeof raw.lastDailyResetDate === 'string' ? raw.lastDailyResetDate : undefined,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

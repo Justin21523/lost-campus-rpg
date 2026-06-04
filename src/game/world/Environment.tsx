@@ -8,7 +8,9 @@ import { useInventoryStore } from '../../stores/inventoryStore';
 import { useDoorStore } from '../../stores/doorStore';
 import { useQuestStore } from '../../stores/questStore';
 import { usePlayerStore } from '../../stores/playerStore';
+import { SEED_BOSS_ENCOUNTERS } from '../../data/encounters';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
+import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
 import { ZoneGate } from './ZoneGate';
 
@@ -54,7 +56,11 @@ const CentralCourtyardEnv = () => {
   const questStatus = useQuestStore(
     (state) => state.getQuestById('quest_unlock_old_library')?.status
   );
+  const bossQuestStatus = useQuestStore(
+    (state) => state.getQuestById('quest_clear_old_library_warden')?.status
+  );
   const libraryGateLocked = questStatus !== 'Completed';
+  const shrineGateLocked = bossQuestStatus !== 'Completed';
 
   return (
     <>
@@ -151,8 +157,12 @@ const CentralCourtyardEnv = () => {
       <YokaiPlaceholder yokaiId="yokai_noko_placeholder" name="Noko" position={[8, 0.5, 3]} color="#a3e635" />
       <YokaiPlaceholder yokaiId="yokai_roughraff_placeholder" name="Roughraff" position={[-8, 0.5, 3]} color="#f87171" />
 
-      {/* Encounter Trigger */}
-      <EncounterTrigger enemyId="yokai_komasan_placeholder" position={[0, 1, 15]} label="Strange Energy (Press E)" />
+      {/* Hostile encounter placeholder */}
+      <EncounterTrigger
+        enemyId="yokai_komasan_placeholder"
+        position={[0, 1, 15]}
+        label="Hostile Campus Shade [E]"
+      />
 
       {/* Zone Gates — north/east/south/west edges */}
       <ZoneGate
@@ -162,22 +172,32 @@ const CentralCourtyardEnv = () => {
         isLocked={libraryGateLocked}
       />
       <ZoneGate targetAreaId="area_school_entrance" label="School Entrance" position={[22, 2, 0]} />
-      <ZoneGate targetAreaId="area_shrine_path" label="Shrine Path" position={[0, 2, 22]} />
+      <ZoneGate
+        targetAreaId="area_shrine_path"
+        label="Shrine Path"
+        position={[0, 2, 22]}
+        isLocked={shrineGateLocked}
+      />
       <ZoneGate targetAreaId="area_shopping_street" label="Shopping Street" position={[-22, 2, 0]} />
     </>
   );
 };
 
 // ---- Zone: Old Library Entrance ----
-const OldLibraryEntranceEnv = () => (
-  <>
-    <ZoneFloor color="#4a3728" />
-    <Building position={[-8, 2.5, -8]} color="#5c4a3a" />
-    <Building position={[8, 2.5, -8]} color="#5c4a3a" />
-    <ZoneLabel name="Old Library Entrance" />
-    <ZoneGate targetAreaId="area_central_courtyard" label="Central Courtyard" position={[0, 2, 15]} />
-  </>
-);
+const OldLibraryEntranceEnv = () => {
+  const boss = SEED_BOSS_ENCOUNTERS[0];
+
+  return (
+    <>
+      <ZoneFloor color="#4a3728" />
+      <Building position={[-8, 2.5, -8]} color="#5c4a3a" />
+      <Building position={[8, 2.5, -8]} color="#5c4a3a" />
+      <ZoneLabel name="Old Library Entrance" />
+      <BossEncounterTrigger boss={boss} position={[0, 1.2, -7]} />
+      <ZoneGate targetAreaId="area_central_courtyard" label="Central Courtyard" position={[0, 2, 15]} />
+    </>
+  );
+};
 
 // ---- Zone: School Entrance ----
 const SchoolEntranceEnv = () => (
@@ -214,7 +234,7 @@ const ShoppingStreetEnv = () => (
     <EncounterTrigger
       enemyId="yokai_roughraff_placeholder"
       position={[0, 1, 8]}
-      label="Suspicious Presence (Press E)"
+      label="Hostile Alley Glitch [E]"
     />
   </>
 );

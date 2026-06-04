@@ -17,6 +17,7 @@ import { MapPanel } from './ui/MapPanel';
 import { StatsPanel } from './ui/StatsPanel';
 import { LevelUpNotification } from './ui/LevelUpNotification';
 import { useDialogueStore } from './stores/dialogueStore';
+import { DailyQuestPanel } from './ui/DailyQuestPanel';
 
 const DebugHUD = () => {
   const position = usePlayerStore((state) => state.position);
@@ -47,6 +48,7 @@ const App: React.FC = () => {
   const [isCodexOpen, setIsCodexOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false); // [NEW]
   const [isQuestPanelOpen, setIsQuestPanelOpen] = useState(false);
+  const [isDailyQuestPanelOpen, setIsDailyQuestPanelOpen] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [isStatsPanelOpen, setIsStatsPanelOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
@@ -63,6 +65,9 @@ const App: React.FC = () => {
       }
       if (e.code === 'KeyJ' && !e.repeat && !isInEncounter) {
         setIsQuestPanelOpen(prev => !prev);
+      }
+      if (e.code === 'KeyL' && !e.repeat && !isInEncounter) {
+        setIsDailyQuestPanelOpen(prev => !prev);
       }
       if (e.code === 'KeyM' && !e.repeat && !isInEncounter) {
         setIsMapOpen(prev => !prev);
@@ -84,13 +89,13 @@ const App: React.FC = () => {
       <InteractionHandler />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && (
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
-            <p className="text-xs text-yellow-400 mt-1">[E] Interact · [C] Codex · [I] Items · [J] Quests · [M] Map · [P] Stats</p>
+            <p className="text-xs text-yellow-400 mt-1">[E] Interact · [C] Codex · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats</p>
           </div>
           <InteractionPrompt />
           <QuestTracker />
@@ -102,6 +107,7 @@ const App: React.FC = () => {
       <DialogueBox />
       <CodexPanel isOpen={isCodexOpen} onClose={() => setIsCodexOpen(false)} />
       <QuestPanel isOpen={isQuestPanelOpen} onClose={() => setIsQuestPanelOpen(false)} />
+      <DailyQuestPanel isOpen={isDailyQuestPanelOpen} onClose={() => setIsDailyQuestPanelOpen(false)} />
       <MapPanel isOpen={isMapOpen} onClose={() => setIsMapOpen(false)} />
       <StatsPanel isOpen={isStatsPanelOpen} onClose={() => setIsStatsPanelOpen(false)} />
       <LevelUpNotification />

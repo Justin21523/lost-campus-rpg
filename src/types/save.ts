@@ -1,4 +1,5 @@
 import type { QuestStatus } from './quest'
+import type { DailyQuestSaveState } from './dailyQuest';
 
 export interface SaveData {
   saveVersion: number;
@@ -15,5 +16,7 @@ export interface SaveData {
   playerLevel?: number;
   playerExp?: number;
   yokaiFriendship?: Record<string, number>;
+  dailyQuestState?: DailyQuestSaveState;
+  lastDailyResetDate?: string;
   lastSavedAt: string;
 }

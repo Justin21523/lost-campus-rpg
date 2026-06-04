@@ -27,5 +27,13 @@ export const SEED_ITEMS: Item[] = [
     description: 'Notes left by previous researchers. Unlocks new Codex entries.',
     consumable: false,
     battleUsable: false
+  },
+  {
+    id: 'item_warden_seal',
+    name: 'Warden Seal',
+    type: 'Key',
+    description: 'A prototype key item that proves the Old Library Warden was defeated.',
+    consumable: false,
+    battleUsable: false
   }
 ];
