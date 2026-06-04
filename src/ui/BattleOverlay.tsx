@@ -1,136 +1,222 @@
-import { useState } from 'react';
 import { SEED_YOKAI } from '../data/yokai';
+import { SEED_ENEMIES } from '../data/enemies';
 import { useEncounterStore } from '../stores/encounterStore';
-import { useInventoryStore } from '../stores/inventoryStore';
-import { InventoryPanel } from './InventoryPanel';
+import type { BattleAction } from '../types/encounter';
+
+const HpBar = ({
+  current,
+  max,
+  color,
+}: {
+  current: number;
+  max: number;
+  color: string;
+}) => {
+  const pct = max > 0 ? Math.max(0, (current / max) * 100) : 0;
+  return (
+    <div className="w-full">
+      <div className="flex justify-between text-xs text-gray-400 mb-1">
+        <span>HP</span>
+        <span className="tabular-nums">
+          {current} / {max}
+        </span>
+      </div>
+      <div className="h-3 w-full rounded-full bg-gray-700 overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${color}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+};
+
+const ActionButton = ({
+  label,
+  sub,
+  colorClass,
+  onClick,
+}: {
+  label: string;
+  sub?: string;
+  colorClass: string;
+  onClick: () => void;
+}) => (
+  <button
+    onClick={onClick}
+    className={`flex-1 flex flex-col items-center justify-center py-3 px-2 rounded-lg font-bold text-white shadow-lg transition-all hover:scale-105 active:scale-95 ${colorClass}`}
+  >
+    <span className="text-base">{label}</span>
+    {sub && <span className="text-xs font-normal opacity-75 mt-0.5">{sub}</span>}
+  </button>
+);
 
 export const BattleOverlay = () => {
-  const { isInEncounter, currentEnemyId, battlePhase, nextTurn, endEncounter } = useEncounterStore();
-  const [showBattleInventory, setShowBattleInventory] = useState(false);
+  const {
+    isInEncounter,
+    currentEnemyId,
+    battlePhase,
+    playerHp,
+    playerMaxHp,
+    enemyHp,
+    enemyMaxHp,
+    battleLog,
+    rewardItemId,
+    performPlayerAction,
+    endEncounter,
+  } = useEncounterStore();
 
   if (!isInEncounter || !currentEnemyId) return null;
 
-  const enemy = SEED_YOKAI.find((yokai) => yokai.id === currentEnemyId);
-  if (!enemy) return null;
+  const enemy = SEED_YOKAI.find((y) => y.id === currentEnemyId);
+  const enemyStats = SEED_ENEMIES[currentEnemyId];
+  if (!enemy || !enemyStats) return null;
 
-  const handleUseItemInBattle = (itemId: string) => {
-    const success = useInventoryStore.getState().useItem(itemId);
-    if (success) {
-      window.alert('Item used. HP restored in this prototype.');
-    }
-    setShowBattleInventory(false);
-  };
+  const isPlayerTurn = battlePhase === 'PlayerTurn';
+  const isOver =
+    battlePhase === 'Victory' || battlePhase === 'Defeat' || battlePhase === 'Fled';
+
+  const act = (action: BattleAction) => () => performPlayerAction(action);
 
   return (
-    <div className="absolute inset-0 bg-black/80 z-50 flex flex-col items-center justify-center p-8 animate-in fade-in duration-300">
-      <div className="w-full max-w-4xl bg-gray-900 border-2 border-red-600/50 rounded-xl p-6 mb-8 shadow-2xl">
-        <div className="flex items-start justify-between mb-4">
+    <div className="absolute inset-0 bg-black/85 z-50 flex flex-col items-center justify-center p-4 gap-4">
+      {/* Enemy header */}
+      <div className="w-full max-w-3xl bg-gray-900 border border-red-600/50 rounded-xl p-4 shadow-2xl">
+        <div className="flex items-start justify-between mb-3">
           <div>
-            <h2 className="text-3xl font-bold text-red-400">{enemy.chineseNameTW}</h2>
-            <p className="text-xl text-gray-300">
-              {enemy.japaneseName} <span className="text-gray-500">({enemy.romajiName})</span>
+            <h2 className="text-2xl font-bold text-red-400">{enemy.chineseNameTW}</h2>
+            <p className="text-gray-400 text-sm">
+              {enemy.japaneseName} · {enemy.officialEnglishName}
             </p>
           </div>
-          <div className={`px-3 py-1 rounded-full text-xs font-bold border ${
-            enemy.verificationStatus === 'Confirmed'
-              ? 'bg-green-900/30 border-green-500 text-green-400'
-              : 'bg-yellow-900/30 border-yellow-500 text-yellow-400'
-          }`}>
-            Research Status: {enemy.verificationStatus}
+          <div className="text-right text-xs text-gray-500 space-y-0.5">
+            <p>
+              Tribe:{' '}
+              <span className="text-blue-300">{enemy.tribeByGame.mainline ?? '?'}</span>
+            </p>
+            <p>
+              Rank:{' '}
+              <span className="text-yellow-300">{enemy.rankByGame.mainline ?? '?'}</span>
+            </p>
           </div>
         </div>
+        <HpBar current={enemyHp} max={enemyMaxHp} color="bg-red-500" />
+      </div>
 
-        <div className="grid grid-cols-4 gap-4 text-sm bg-gray-800/50 p-4 rounded-lg border border-gray-700">
-          <div>
-            <span className="text-gray-500 block text-xs">Official English</span>
-            <span className="text-gray-200 font-mono">{enemy.officialEnglishName}</span>
+      {/* Arena */}
+      <div className="w-full max-w-3xl flex items-center justify-between px-8">
+        <div className="flex flex-col items-center gap-3 w-44">
+          <div className="w-24 h-24 bg-blue-600/30 border-2 border-blue-500 rounded-lg flex items-center justify-center">
+            <span className="text-blue-200 font-bold text-sm">You</span>
           </div>
-          <div>
-            <span className="text-gray-500 block text-xs">Tribe</span>
-            <span className="text-blue-300 font-semibold">{enemy.tribeByGame.mainline || 'Unknown'}</span>
-          </div>
-          <div>
-            <span className="text-gray-500 block text-xs">Rank</span>
-            <span className="text-yellow-300 font-semibold">{enemy.rankByGame.mainline || 'Unknown'}</span>
-          </div>
-          <div>
-            <span className="text-gray-500 block text-xs">Source Reliability</span>
-            <span className="text-gray-200">{enemy.sourceRefs[0]?.reliabilityLevel || 'N/A'}</span>
+          <HpBar current={playerHp} max={playerMaxHp} color="bg-green-500" />
+        </div>
+
+        <span className="text-gray-600 font-bold text-xl">VS</span>
+
+        <div className="flex flex-col items-center gap-2 w-44">
+          <div
+            className={`w-28 h-28 bg-red-600/30 border-2 border-red-500 rounded-full flex items-center justify-center ${
+              battlePhase === 'EnemyTurn' ? 'animate-pulse' : ''
+            }`}
+          >
+            <span className="text-red-200 font-bold text-sm text-center px-2 leading-tight">
+              {enemy.officialEnglishName}
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 w-full max-w-4xl flex items-center justify-between px-12">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-32 h-32 bg-blue-600/30 border-2 border-blue-500 rounded-lg flex items-center justify-center">
-            <span className="text-blue-200 font-bold">Player Party</span>
-          </div>
-          <div className="w-48 h-4 bg-gray-700 rounded-full overflow-hidden">
-            <div className="w-3/4 h-full bg-green-500" />
-          </div>
-        </div>
-
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-40 h-40 bg-red-600/30 border-2 border-red-500 rounded-full flex items-center justify-center animate-pulse">
-            <span className="text-red-200 font-bold text-xl">Enemy</span>
-          </div>
-          <div className="w-48 h-4 bg-gray-700 rounded-full overflow-hidden">
-            <div className="w-full h-full bg-red-500" />
-          </div>
-        </div>
+      {/* Battle log */}
+      <div className="w-full max-w-3xl bg-gray-950 border border-gray-700 rounded-lg p-3 min-h-[5rem]">
+        {battleLog.length === 0 ? (
+          <p className="text-gray-600 text-sm italic">Encounter started.</p>
+        ) : (
+          battleLog.slice(-4).map((line, i, arr) => (
+            <p
+              key={i}
+              className={`text-sm leading-6 ${
+                i === arr.length - 1 ? 'text-white' : 'text-gray-500'
+              }`}
+            >
+              {line}
+            </p>
+          ))
+        )}
       </div>
 
-      <div className="w-full max-w-2xl bg-gray-900 border-2 border-yellow-600/50 rounded-xl p-6 mt-8">
-        {battlePhase === 'PlayerTurn' && (
-          <div className="flex gap-4 justify-center">
-            <button
-              onClick={nextTurn}
-              className="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-4 px-8 rounded-lg text-xl shadow-lg transition-all transform hover:scale-105"
-            >
-              Attack
-            </button>
-            <button
-              onClick={() => setShowBattleInventory(true)}
-              className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-8 rounded-lg text-xl shadow-lg transition-all"
-            >
-              Item
-            </button>
-            <button
-              onClick={() => endEncounter('Fled')}
-              className="flex-1 bg-gray-600 hover:bg-gray-500 text-white font-bold py-4 px-8 rounded-lg text-xl shadow-lg transition-all"
-            >
-              Flee
-            </button>
+      {/* Action area */}
+      <div className="w-full max-w-3xl bg-gray-900 border border-yellow-600/40 rounded-xl p-4">
+        {isPlayerTurn && (
+          <div className="flex gap-3">
+            <ActionButton
+              label="Attack"
+              colorClass="bg-red-700 hover:bg-red-600"
+              onClick={act('Attack')}
+            />
+            <ActionButton
+              label="Skill"
+              sub="Yokai Pulse"
+              colorClass="bg-purple-700 hover:bg-purple-600"
+              onClick={act('Skill')}
+            />
+            <ActionButton
+              label="Defend"
+              colorClass="bg-blue-700 hover:bg-blue-600"
+              onClick={act('Defend')}
+            />
+            <ActionButton
+              label="Run"
+              colorClass="bg-gray-700 hover:bg-gray-600"
+              onClick={act('Run')}
+            />
           </div>
         )}
 
         {battlePhase === 'EnemyTurn' && (
-          <div className="text-center text-yellow-400 text-xl font-bold animate-pulse">
-            Enemy is preparing an attack...
+          <div className="text-center text-yellow-400 text-lg font-bold animate-pulse py-2">
+            {enemy.officialEnglishName} is preparing an attack...
           </div>
         )}
 
-        {(battlePhase === 'Victory' || battlePhase === 'Fled' || battlePhase === 'Defeat') && (
-          <div className="text-center">
-            <h3 className={`text-3xl font-bold mb-4 ${battlePhase === 'Victory' ? 'text-yellow-400' : 'text-gray-400'}`}>
-              {battlePhase === 'Victory' ? 'Victory!' : battlePhase === 'Fled' ? 'Escaped safely.' : 'Defeat'}
+        {isOver && (
+          <div className="text-center space-y-3">
+            <h3
+              className={`text-3xl font-bold ${
+                battlePhase === 'Victory'
+                  ? 'text-yellow-400'
+                  : battlePhase === 'Fled'
+                  ? 'text-gray-300'
+                  : 'text-red-400'
+              }`}
+            >
+              {battlePhase === 'Victory'
+                ? 'Victory!'
+                : battlePhase === 'Fled'
+                ? 'Escaped safely.'
+                : 'Defeat...'}
             </h3>
+
+            {battlePhase === 'Victory' && (
+              <div className="space-y-1 text-sm">
+                <p className="text-cyan-400">
+                  ✦ {enemy.officialEnglishName} added to Codex!
+                </p>
+                {rewardItemId && (
+                  <p className="text-yellow-300">✦ Obtained: {rewardItemId}</p>
+                )}
+              </div>
+            )}
+
             <button
-              onClick={() => endEncounter(battlePhase === 'Victory' ? 'Victory' : battlePhase === 'Fled' ? 'Fled' : 'Defeat')}
-              className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-lg shadow-lg"
+              onClick={endEncounter}
+              className="mt-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-8 rounded-lg shadow-lg transition-colors"
             >
               Return to Overworld
             </button>
           </div>
         )}
       </div>
-
-      <InventoryPanel
-        isOpen={showBattleInventory}
-        onClose={() => setShowBattleInventory(false)}
-        isInBattle
-        onUseInBattle={handleUseItemInBattle}
-      />
     </div>
   );
 };

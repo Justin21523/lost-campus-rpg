@@ -211,6 +211,11 @@ const ShoppingStreetEnv = () => (
     <Building position={[-8, 2.5, 8]} color="#4c3575" />
     <ZoneLabel name="Shopping Street" />
     <ZoneGate targetAreaId="area_central_courtyard" label="Central Courtyard" position={[15, 2, 0]} />
+    <EncounterTrigger
+      enemyId="yokai_roughraff_placeholder"
+      position={[0, 1, 8]}
+      label="Suspicious Presence (Press E)"
+    />
   </>
 );
 
