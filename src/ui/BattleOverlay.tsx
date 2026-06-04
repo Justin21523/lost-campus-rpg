@@ -1,4 +1,4 @@
-import { Shield, Sparkles, Swords, Wind } from 'lucide-react';
+import { Search, Shield, Sparkles, Swords, Wind } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SEED_ENEMIES } from '../data/enemies';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
@@ -113,6 +113,28 @@ const getBossPhaseLabel = (phase: BossPhase | null): string => {
   return '';
 };
 
+const TimelineStep = ({
+  label,
+  active,
+  done,
+}: {
+  label: string;
+  active: boolean;
+  done: boolean;
+}) => (
+  <div
+    className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wide ${
+      active
+        ? 'border-yellow-300 bg-yellow-300 text-gray-950'
+        : done
+          ? 'border-cyan-500/60 bg-cyan-950/50 text-cyan-200'
+          : 'border-gray-700 bg-gray-900 text-gray-500'
+    }`}
+  >
+    {label}
+  </div>
+);
+
 export const BattleOverlay = () => {
   const {
     isInEncounter,
@@ -142,11 +164,14 @@ export const BattleOverlay = () => {
   const isPlayerTurn = battlePhase === 'PlayerTurn';
   const isOver =
     battlePhase === 'Victory' || battlePhase === 'Defeat' || battlePhase === 'Fled';
+  const isResolving = battlePhase === 'Resolving';
 
   const act = (action: BattleAction) => () => performPlayerAction(action);
   const turnLabel =
     battlePhase === 'PlayerTurn'
       ? 'Your Turn'
+      : battlePhase === 'Resolving'
+        ? 'Resolving'
       : battlePhase === 'EnemyTurn'
         ? `${enemyStats.displayName} Turn`
         : battlePhase;
@@ -173,6 +198,24 @@ export const BattleOverlay = () => {
         </header>
 
         <main className="flex min-h-0 flex-1 flex-col justify-between px-4 py-4 sm:px-8">
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+            <TimelineStep
+              label="Command"
+              active={battlePhase === 'PlayerTurn'}
+              done={battlePhase !== 'PlayerTurn' && battlePhase !== 'None'}
+            />
+            <TimelineStep
+              label="Resolve"
+              active={battlePhase === 'Resolving'}
+              done={battlePhase === 'EnemyTurn' || isOver}
+            />
+            <TimelineStep
+              label="Enemy"
+              active={battlePhase === 'EnemyTurn'}
+              done={isOver}
+            />
+          </div>
+
           <section className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-3">
             <Combatant
               name="You"
@@ -265,10 +308,27 @@ export const BattleOverlay = () => {
                     onClick={act('Defend')}
                   />
                   <ActionButton
+                    label="Analyze"
+                    sub="No turn cost"
+                    icon={<Search className="h-6 w-6" />}
+                    onClick={act('Analyze')}
+                  />
+                  <ActionButton
                     label="Run"
                     icon={<Wind className="h-6 w-6" />}
                     onClick={act('Run')}
                   />
+                </div>
+              )}
+
+              {isResolving && (
+                <div className="flex min-h-40 items-center justify-center rounded-lg border border-cyan-700/40 bg-cyan-950/20 text-center">
+                  <div>
+                    <p className="text-lg font-black text-cyan-200">Resolving action...</p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      The battle is processing the current move.
+                    </p>
+                  </div>
                 </div>
               )}
 

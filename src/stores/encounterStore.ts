@@ -12,6 +12,8 @@ import { autoSave } from '../game/save/autoSave';
 
 const PLAYER_MAX_HP = 50; // base HP used for EMPTY_BATTLE reset state
 const MAX_LOG_LINES = 6;
+const PLAYER_RESOLVE_DELAY_MS = 650;
+const ENEMY_RESOLVE_DELAY_MS = 850;
 
 function calcDamage(attack: number, defense: number): number {
   const variance = Math.floor(Math.random() * 5) - 2; // -2 to +2
@@ -131,6 +133,18 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     const enemyStats = SEED_ENEMIES[currentEnemyId];
     const enemyName = enemyStats.displayName;
 
+    // ── Analyze ──
+    if (action === 'Analyze') {
+      const phaseLabel = bossPhase ? ` · ${getBossPhaseLabel(bossPhase)}` : '';
+      set({
+        battleLog: appendLog(
+          battleLog,
+          `${enemyStats.displayName}: HP ${enemyHp}/${enemyMaxHp}, ATK ${enemyStats.attack}, DEF ${enemyStats.defense}${phaseLabel}.`
+        ),
+      });
+      return;
+    }
+
     // ── Run ──
     if (action === 'Run') {
       set({
@@ -146,10 +160,13 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     if (action === 'Defend') {
       set({
         playerDefending: true,
-        battlePhase: 'EnemyTurn',
-        battleLog: appendLog(battleLog, 'You brace for the attack! (Defense ×2 this turn)'),
+        battlePhase: 'Resolving',
+        battleLog: appendLog(
+          battleLog,
+          'You brace for the attack! Defense is doubled for the next hit.'
+        ),
       });
-      _scheduleEnemyTurn(enemyStats, enemyName);
+      _scheduleEnemyTurnStart(enemyStats, enemyName);
       return;
     }
 
@@ -210,19 +227,35 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       return;
     }
 
-    set({ enemyHp: newEnemyHp, bossPhase: nextBossPhase, battleLog: log, battlePhase: 'EnemyTurn' });
-    _scheduleEnemyTurn(enemyStats, enemyName);
+    set({ enemyHp: newEnemyHp, bossPhase: nextBossPhase, battleLog: log, battlePhase: 'Resolving' });
+    _scheduleEnemyTurnStart(enemyStats, enemyName);
   },
 
   isEnemyDefeated: (enemyId) => get().defeatedEnemyIds.includes(enemyId),
 }));
 
-// Separated to avoid closure issues with setTimeout
-function _scheduleEnemyTurn(
+function _scheduleEnemyTurnStart(
   enemyStats: (typeof SEED_ENEMIES)[string],
   enemyName: string
 ): void {
   setTimeout(() => {
+    const { battlePhase } = useEncounterStore.getState();
+    if (battlePhase !== 'Resolving') return;
+
+    useEncounterStore.setState({ battlePhase: 'EnemyTurn' });
+    _scheduleEnemyTurnResolution(enemyStats, enemyName);
+  }, PLAYER_RESOLVE_DELAY_MS);
+}
+
+// Separated to avoid closure issues with setTimeout
+function _scheduleEnemyTurnResolution(
+  enemyStats: (typeof SEED_ENEMIES)[string],
+  enemyName: string
+): void {
+  setTimeout(() => {
+    const currentPhase = useEncounterStore.getState().battlePhase;
+    if (currentPhase !== 'EnemyTurn') return;
+
     const { playerHp, playerDefending, bossPhase, battleLog } = useEncounterStore.getState();
 
     const scaledDefense = useProgressionStore.getState().getPlayerStats().defense;
@@ -251,5 +284,5 @@ function _scheduleEnemyTurn(
         battleLog: log,
       });
     }
-  }, 1000);
+  }, ENEMY_RESOLVE_DELAY_MS);
 }

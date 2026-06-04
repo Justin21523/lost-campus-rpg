@@ -1,6 +1,13 @@
-export type BattlePhase = 'None' | 'PlayerTurn' | 'EnemyTurn' | 'Victory' | 'Defeat' | 'Fled';
+export type BattlePhase =
+  | 'None'
+  | 'PlayerTurn'
+  | 'Resolving'
+  | 'EnemyTurn'
+  | 'Victory'
+  | 'Defeat'
+  | 'Fled';
 
-export type BattleAction = 'Attack' | 'Skill' | 'Defend' | 'Run';
+export type BattleAction = 'Attack' | 'Skill' | 'Defend' | 'Analyze' | 'Run';
 
 export interface EncounterRule {
   id: string;
