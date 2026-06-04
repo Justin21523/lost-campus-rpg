@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
 
-type OutdoorKind = 'campus' | 'forest' | 'shrine' | 'water' | 'beach' | 'road' | 'urban' | 'mountain' | 'farm';
+export type OutdoorKind = 'campus' | 'forest' | 'shrine' | 'water' | 'beach' | 'road' | 'urban' | 'mountain' | 'farm';
 type ProceduralObjectType = 'tree' | 'grass' | 'rock' | 'stump' | 'flower' | 'water' | 'sand' | 'field';
 
 interface ProceduralOutdoorLayerProps {

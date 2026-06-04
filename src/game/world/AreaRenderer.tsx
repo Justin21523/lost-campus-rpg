@@ -23,6 +23,8 @@ import { RoomRenderer } from './RoomRenderer';
 import { ExplorationPointTrigger } from './ExplorationPointTrigger';
 import { RandomEventTriggerRenderer } from './RandomEventTriggerRenderer';
 import { ProceduralOutdoorLayer } from './ProceduralOutdoorLayer';
+import { TerrainReliefLayer } from './TerrainReliefLayer';
+import { RegionalSetPieceLayer } from './RegionalSetPieceLayer';
 import { evaluateCondition } from '../evaluateCondition';
 import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
 import { YokaiSpawnSystem } from '../yokai/YokaiSpawnSystem';
@@ -91,7 +93,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       <ZoneFloor color={def.floorColor} size={isNaturalOutdoor ? 1000 : 50} />
       {isNaturalOutdoor && (
         <>
+          <TerrainReliefLayer areaId={def.areaId} kind={outdoorKind} />
           <OutdoorBackdrop kind={outdoorKind} />
+          <RegionalSetPieceLayer areaId={def.areaId} kind={outdoorKind} />
           <ProceduralOutdoorLayer areaId={def.areaId} kind={outdoorKind} />
         </>
       )}
