@@ -13,44 +13,39 @@ import { useDailyQuestStore } from '../../stores/dailyQuestStore';
 import { autoSave } from '../save/autoSave';
 import { SEED_NPCS } from '../../data/npcs';
 import { SEED_AREAS } from '../../data/areas';
+import { SEED_DOORS } from '../../data/doors';
+import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
+import { getAreaContentDef } from '../../data/areaDefs';
+import { executeEffect } from '../executeEffect';
+import { evaluateCondition } from '../evaluateCondition';
+import { useFlagStore } from '../../stores/flagStore';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
   const { startDialogue } = useDialogueStore();
   const { addItem, hasItem, markPickedUp } = useInventoryStore();
-  const { updateObjective, completeQuest } = useQuestStore();
+  const { updateObjective } = useQuestStore();
   const { unlockYokai } = useCodexStore();
   const { startEncounter } = useEncounterStore();
   const { unlockDoor } = useDoorStore();
   const { discoverArea } = useWorldStore();
+  const currentAreaId = usePlayerStore((s) => s.currentAreaId);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'KeyE' && currentTargetId && targetType) {
+        const areaDef = getAreaContentDef(currentAreaId);
+
         if (targetType === 'npc') {
           const npc = SEED_NPCS.find((n) => n.id === currentTargetId);
           if (npc && npc.dialogueTreeId) {
-            // Compute state-aware entry node for Researcher Mina
-            let startNodeId: string | undefined;
-            if (currentTargetId === 'npc_researcher_mina') {
-              const questStatus = useQuestStore
-                .getState()
-                .getQuestById('quest_unlock_old_library')?.status;
-              const keyInBag = useInventoryStore.getState().hasItem('item_rusty_key');
-              if (questStatus === 'Completed') {
-                startNodeId = 'node_completed';
-              } else if (questStatus === 'InProgress' && keyInBag) {
-                startNodeId = 'node_key_found';
-              } else if (questStatus === 'InProgress') {
-                startNodeId = 'node_no_key_yet';
-              }
-              // undefined → rootNodeId (first meeting)
-            }
-
-            startDialogue(npc.dialogueTreeId, startNodeId);
+            const placement = areaDef?.npcs?.find((p) => p.npcId === currentTargetId);
+            const matchedRule = placement?.entryNodeRules?.find(
+              (rule) => !rule.condition || evaluateCondition(rule.condition)
+            );
+            startDialogue(npc.dialogueTreeId, matchedRule?.nodeId);
             useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
 
-            // Discover associated yokai on first contact
             if (npc.associatedYokaiId) {
               if (!useCodexStore.getState().isUnlocked(npc.associatedYokaiId)) {
                 useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
@@ -65,6 +60,10 @@ export const InteractionHandler = () => {
           }
           unlockYokai(currentTargetId);
           useProgressionStore.getState().addFriendshipExp(currentTargetId, 10);
+
+          const placement = areaDef?.yokai?.find((p) => p.yokaiId === currentTargetId);
+          placement?.onObserveEffects?.forEach(executeEffect);
+
           clearTarget(currentTargetId);
           autoSave();
         } else if (targetType === 'item') {
@@ -72,25 +71,35 @@ export const InteractionHandler = () => {
           markPickedUp(currentTargetId);
           clearTarget(currentTargetId);
 
-          if (currentTargetId === 'item_rusty_key') {
-            updateObjective('quest_unlock_old_library', 'obj_find_rusty_key', true);
-            if (!useCodexStore.getState().isUnlocked('yokai_jibanyan_placeholder')) {
+          const placement = areaDef?.items?.find((p) => p.itemId === currentTargetId);
+          placement?.onPickupEffects?.forEach(executeEffect);
+
+          if (placement?.onPickupUnlockYokaiId) {
+            if (!useCodexStore.getState().isUnlocked(placement.onPickupUnlockYokaiId)) {
               useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
             }
-            unlockYokai('yokai_jibanyan_placeholder');
+            unlockYokai(placement.onPickupUnlockYokaiId);
           }
+
           autoSave();
         } else if (targetType === 'door') {
-          if (hasItem('item_rusty_key')) {
+          const door = SEED_DOORS.find((entry) => entry.id === currentTargetId);
+          if (door && hasItem(door.unlockItemId)) {
             startDialogue('dialogue_door_unlocked');
-            updateObjective('quest_unlock_old_library', 'obj_unlock_old_library', true);
-            completeQuest('quest_unlock_old_library');
-            if (!useCodexStore.getState().isUnlocked('yokai_komasan_placeholder')) {
-              useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+            updateObjective(door.linkedQuestId, door.linkedObjectiveId, true);
+            unlockDoor(door.id);
+            clearTarget(door.id);
+
+            const placement = areaDef?.doors?.find((p) => p.doorId === currentTargetId);
+            placement?.onUnlockEffects?.forEach(executeEffect);
+
+            if (placement?.onUnlockUnlockYokaiId) {
+              if (!useCodexStore.getState().isUnlocked(placement.onUnlockUnlockYokaiId)) {
+                useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+              }
+              unlockYokai(placement.onUnlockUnlockYokaiId);
             }
-            unlockYokai('yokai_komasan_placeholder');
-            unlockDoor('door_old_library');
-            clearTarget('door_old_library');
+
             autoSave();
           } else {
             startDialogue('dialogue_door_locked');
@@ -98,11 +107,20 @@ export const InteractionHandler = () => {
         } else if (targetType === 'encounter') {
           startEncounter(currentTargetId);
           clearTarget(currentTargetId);
+        } else if (targetType === 'explorationPoint') {
+          const explorationDef = areaDef?.explorationPoints?.find((p) => p.id === currentTargetId);
+          if (explorationDef) {
+            useFlagStore.getState().setFlag(explorationDef.id);
+            explorationDef.onDiscoverEffects?.forEach(executeEffect);
+            startDialogue('dialogue_exploration_discovery');
+            clearTarget(currentTargetId);
+            autoSave();
+          }
         } else if (targetType === 'gate') {
           const targetArea = SEED_AREAS.find((a) => a.id === currentTargetId);
           if (targetArea) {
             const cond = targetArea.unlockCondition;
-            const locked = cond
+            const locked = !DEBUG_EXPLORATION_ENABLED && cond
               ? cond.type === 'questCompleted'
                 ? useQuestStore.getState().getQuestById(cond.targetId)?.status !== 'Completed'
                 : !useInventoryStore.getState().hasItem(cond.targetId)
@@ -126,13 +144,13 @@ export const InteractionHandler = () => {
   }, [
     currentTargetId,
     targetType,
+    currentAreaId,
     startDialogue,
     addItem,
     hasItem,
     markPickedUp,
     clearTarget,
     updateObjective,
-    completeQuest,
     unlockYokai,
     startEncounter,
     unlockDoor,

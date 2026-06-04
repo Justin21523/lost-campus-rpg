@@ -4,6 +4,7 @@ import { BossEncounter } from '../../types/encounter';
 import { useEncounterStore } from '../../stores/encounterStore';
 import { useInteractionStore } from '../../stores/interactionStore';
 import { useQuestStore } from '../../stores/questStore';
+import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
 
 interface BossEncounterTriggerProps {
   boss: BossEncounter;
@@ -20,7 +21,7 @@ export const BossEncounterTrigger = ({ boss, position }: BossEncounterTriggerPro
     (state) => state.getQuestById(boss.prerequisiteQuestId)?.status
   );
 
-  if (prerequisiteStatus !== 'Completed' || isDefeated) return null;
+  if ((!DEBUG_EXPLORATION_ENABLED && prerequisiteStatus !== 'Completed') || isDefeated) return null;
 
   const startBossEncounter = () => {
     if (isInEncounter) return;

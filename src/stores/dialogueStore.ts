@@ -1,10 +1,6 @@
 import { create } from 'zustand';
 import { SEED_DIALOGUES } from '../data/dialogues';
-import { useInventoryStore } from './inventoryStore';
-import { useQuestStore } from './questStore';
-import { useCodexStore } from './codexStore';
-import { useFlagStore } from './flagStore';
-import { autoSave } from '../game/save/autoSave';
+import { executeEffect } from '../game/executeEffect';
 
 interface DialogueState {
   isActive: boolean;
@@ -39,29 +35,8 @@ export const useDialogueStore = create<DialogueState>((set, get) => ({
     if (!selected) return;
 
     // Execute effect
-    const effect = selected.effect;
-    if (effect) {
-      switch (effect.type) {
-        case 'addItem':
-          useInventoryStore.getState().addItem(effect.itemId, 1);
-          break;
-        case 'updateObjective':
-          useQuestStore.getState().updateObjective(effect.questId, effect.objectiveId, true);
-          break;
-        case 'startQuest':
-          useQuestStore.getState().startQuest(effect.questId);
-          break;
-        case 'completeQuest':
-          useQuestStore.getState().completeQuest(effect.questId);
-          break;
-        case 'discoverYokai':
-          useCodexStore.getState().unlockYokai(effect.yokaiId);
-          break;
-        case 'setWorldFlag':
-          useFlagStore.getState().setFlag(effect.flag);
-          break;
-      }
-      autoSave();
+    if (selected.effect) {
+      executeEffect(selected.effect);
     }
 
     // Advance to next node or end

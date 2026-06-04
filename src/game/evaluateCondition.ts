@@ -1,0 +1,30 @@
+import { DialogueCondition } from '../types/dialogue';
+import { useInventoryStore } from '../stores/inventoryStore';
+import { useQuestStore } from '../stores/questStore';
+import { useDoorStore } from '../stores/doorStore';
+import { useCodexStore } from '../stores/codexStore';
+import { useFlagStore } from '../stores/flagStore';
+import { DEBUG_EXPLORATION_ENABLED } from './debug/debugMode';
+
+export function evaluateCondition(cond: DialogueCondition): boolean {
+  if (DEBUG_EXPLORATION_ENABLED) return true;
+
+  switch (cond.type) {
+    case 'hasItem':
+      return useInventoryStore.getState().hasItem(cond.targetId);
+    case 'questInProgress':
+      return useQuestStore.getState().getQuestById(cond.targetId)?.status === 'InProgress';
+    case 'questCompleted':
+      return useQuestStore.getState().getQuestById(cond.targetId)?.status === 'Completed';
+    case 'objectiveCompleted': {
+      const quest = useQuestStore.getState().getQuestById(cond.questId);
+      return quest?.objectives.find((o) => o.id === cond.objectiveId)?.isCompleted ?? false;
+    }
+    case 'doorUnlocked':
+      return useDoorStore.getState().isUnlocked(cond.doorId);
+    case 'codexDiscovered':
+      return useCodexStore.getState().isUnlocked(cond.yokaiId);
+    case 'worldFlagSet':
+      return useFlagStore.getState().hasFlag(cond.flag);
+  }
+}

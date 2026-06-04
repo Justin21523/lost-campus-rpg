@@ -52,6 +52,12 @@ export function getFriendshipLevel(exp: number): FriendshipLevel {
 export const QUEST_EXP_REWARDS: ExperienceReward[] = [
   { sourceId: 'quest_unlock_old_library', sourceType: 'quest', amount: 150 },
   { sourceId: 'quest_clear_old_library_warden', sourceType: 'quest', amount: 200 },
+  { sourceId: 'quest_school_badge_return', sourceType: 'quest', amount: 60 },
+  { sourceId: 'quest_shrine_offering_walk', sourceType: 'quest', amount: 80 },
+  { sourceId: 'quest_shopping_snack_run', sourceType: 'quest', amount: 100 },
+  { sourceId: 'quest_forest_edge_survey', sourceType: 'quest', amount: 120 },
+  { sourceId: 'quest_storage_key_errand', sourceType: 'quest', amount: 90 },
+  { sourceId: 'quest_forest_stump_challenge', sourceType: 'quest', amount: 150 },
 ];
 
 const QUEST_EXP: Record<string, number> = Object.fromEntries(

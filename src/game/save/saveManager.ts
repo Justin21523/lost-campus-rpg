@@ -78,6 +78,9 @@ export function validateSaveData(raw: unknown): SaveData | null {
       : undefined,
     lastDailyResetDate:
       typeof raw.lastDailyResetDate === 'string' ? raw.lastDailyResetDate : undefined,
+    worldFlags: isRecord(raw.worldFlags)
+      ? (raw.worldFlags as Record<string, boolean>)
+      : undefined,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

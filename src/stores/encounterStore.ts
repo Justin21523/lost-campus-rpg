@@ -24,6 +24,12 @@ const PLAYER_RESOLVE_DELAY_MS = 650;
 const ENEMY_RESOLVE_DELAY_MS = 850;
 const BATTLE_HEAL_ITEM_ID = 'item_chocolate_bar';
 const BATTLE_HEAL_AMOUNT = 30;
+const ENEMY_OBJECTIVE_REWARDS: Record<string, { questId: string; objectiveId: string }> = {
+  yokai_receipt_sprite_placeholder: {
+    questId: 'quest_shopping_snack_run',
+    objectiveId: 'obj_defeat_receipt_sprite',
+  },
+};
 
 function calcDamage(attack: number, defense: number): number {
   const variance = Math.floor(Math.random() * 5) - 2; // -2 to +2
@@ -269,6 +275,15 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
         );
         useQuestStore.getState().completeQuest(boss.completionQuestId);
         useWorldStore.getState().discoverArea(boss.unlockAreaId);
+      } else {
+        const objectiveReward = ENEMY_OBJECTIVE_REWARDS[currentEnemyId];
+        if (objectiveReward) {
+          useQuestStore.getState().updateObjective(
+            objectiveReward.questId,
+            objectiveReward.objectiveId,
+            true
+          );
+        }
       }
       const victoryLog = appendLog(
         log,

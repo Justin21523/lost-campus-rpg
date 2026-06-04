@@ -19,6 +19,10 @@ import { StatsPanel } from './ui/StatsPanel';
 import { LevelUpNotification } from './ui/LevelUpNotification';
 import { useDialogueStore } from './stores/dialogueStore';
 import { DailyQuestPanel } from './ui/DailyQuestPanel';
+import { DeveloperDataPanel } from './ui/DeveloperDataPanel';
+import { YokaiSpawnDebugPanel } from './ui/YokaiSpawnDebugPanel';
+
+const isDeveloperToolsEnabled = import.meta.env.DEV;
 
 const DebugHUD = () => {
   const position = usePlayerStore((state) => state.position);
@@ -30,6 +34,13 @@ const DebugHUD = () => {
     Z: { value: 0, editable: false },
     Area: { value: 'unknown', editable: false },
   }));
+
+  // Pre-declare the World Debug folder so it appears in Leva before any renderer mounts
+  useControls('World Debug', {
+    showSpawnPoints: false,
+    showRandomEvents: false,
+    showRoomLabels: true,
+  });
 
   useEffect(() => {
     if (position) {
@@ -52,6 +63,8 @@ const App: React.FC = () => {
   const [isDailyQuestPanelOpen, setIsDailyQuestPanelOpen] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
   const [isStatsPanelOpen, setIsStatsPanelOpen] = useState(false);
+  const [isDeveloperDataPanelOpen, setIsDeveloperDataPanelOpen] = useState(false);
+  const [isYokaiSpawnDebugOpen, setIsYokaiSpawnDebugOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
 
@@ -76,6 +89,12 @@ const App: React.FC = () => {
       if (e.code === 'KeyP' && !e.repeat && !isInEncounter) {
         setIsStatsPanelOpen(prev => !prev);
       }
+      if (isDeveloperToolsEnabled && e.code === 'F10' && !e.repeat && !isInEncounter) {
+        setIsDeveloperDataPanelOpen(prev => !prev);
+      }
+      if (isDeveloperToolsEnabled && e.code === 'F8' && !e.repeat && !isInEncounter) {
+        setIsYokaiSpawnDebugOpen(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -90,13 +109,16 @@ const App: React.FC = () => {
       <InteractionHandler />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && (
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
-            <p className="text-xs text-yellow-400 mt-1">[E] Interact · [C] Codex · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats</p>
+            <p className="text-xs text-yellow-400 mt-1">
+              [E] Interact · [C] Codex · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats
+              {isDeveloperToolsEnabled ? ' · [F8] Spawns · [F10] Dev Data' : ''}
+            </p>
           </div>
           <InteractionPrompt />
           <QuestTracker />
@@ -111,6 +133,18 @@ const App: React.FC = () => {
       <DailyQuestPanel isOpen={isDailyQuestPanelOpen} onClose={() => setIsDailyQuestPanelOpen(false)} />
       <MapPanel isOpen={isMapOpen} onClose={() => setIsMapOpen(false)} />
       <StatsPanel isOpen={isStatsPanelOpen} onClose={() => setIsStatsPanelOpen(false)} />
+      {isDeveloperToolsEnabled && (
+        <DeveloperDataPanel
+          isOpen={isDeveloperDataPanelOpen}
+          onClose={() => setIsDeveloperDataPanelOpen(false)}
+        />
+      )}
+      {isDeveloperToolsEnabled && (
+        <YokaiSpawnDebugPanel
+          isOpen={isYokaiSpawnDebugOpen}
+          onClose={() => setIsYokaiSpawnDebugOpen(false)}
+        />
+      )}
       <LevelUpNotification />
       
       {/* [NEW] 全域 Inventory Panel */}

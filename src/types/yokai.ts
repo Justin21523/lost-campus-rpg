@@ -2,6 +2,22 @@ import type { VerificationStatus, SourceReference } from './source';
 
 export type YokaiTribe = 'Brave' | 'Tough' | 'Mysterious' | 'Charming' | 'Heartful' | 'Shady' | 'Eerie' | 'Slippery' | 'Enma' | 'Unknown';
 export type YokaiRankByGame = 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS' | 'Z' | 'ZZ' | 'ZZZ' | 'UZ' | 'UUZ' | 'UUUM' | 'Unknown';
+export type YokaiRoleTag =
+  | 'starter'
+  | 'guide'
+  | 'friendly'
+  | 'hidden'
+  | 'random'
+  | 'quest'
+  | 'event'
+  | 'hostile'
+  | 'boss'
+  | 'ambient'
+  | 'campus'
+  | 'forest'
+  | 'shrine'
+  | 'water'
+  | 'urban';
 
 export interface Yokai {
   id: string;
@@ -20,4 +36,5 @@ export interface Yokai {
   canonNotes: string;
   adaptationNotes: string;
   placeholderModelType: 'sphere' | 'capsule' | 'box' | 'cone';
+  roleTags: YokaiRoleTag[];
 }

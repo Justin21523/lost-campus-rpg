@@ -1,0 +1,104 @@
+import { useEffect, useMemo } from 'react';
+import { getSpawnRulesForArea, YOKAI_SPAWN_RULES } from '../../data/spawnRules';
+import { SEED_YOKAI } from '../../data/yokai';
+import { useCodexStore } from '../../stores/codexStore';
+import { useDailyQuestStore } from '../../stores/dailyQuestStore';
+import { useFlagStore } from '../../stores/flagStore';
+import { useProgressionStore } from '../../stores/progressionStore';
+import { useQuestStore } from '../../stores/questStore';
+import { useYokaiSpawnStore } from '../../stores/yokaiSpawnStore';
+import type { YokaiSpawnRuleDef } from '../../types/worldContent';
+import { EncounterTrigger } from '../interaction/EncounterTrigger';
+import { YokaiPlaceholder } from './YokaiPlaceholder';
+
+interface YokaiSpawnSystemProps {
+  areaId: string;
+}
+
+const CURRENT_TIME_CONDITION = 'day';
+const CURRENT_WEATHER_CONDITION = 'clear';
+
+function stableChance(ruleId: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < ruleId.length; index++) {
+    hash ^= ruleId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967296;
+}
+
+function ruleMatchesTime(rule: YokaiSpawnRuleDef): boolean {
+  return rule.timeCondition === 'any' || rule.timeCondition === CURRENT_TIME_CONDITION;
+}
+
+function ruleMatchesWeather(rule: YokaiSpawnRuleDef): boolean {
+  return rule.weatherCondition === 'any' || rule.weatherCondition === CURRENT_WEATHER_CONDITION;
+}
+
+function getRuleYokaiName(rule: YokaiSpawnRuleDef): string {
+  return SEED_YOKAI.find((yokai) => yokai.id === rule.yokaiId)?.commonEnglishName ?? rule.name;
+}
+
+export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
+  const flags = useFlagStore((state) => state.flags);
+  const quests = useQuestStore((state) => state.quests);
+  const level = useProgressionStore((state) => state.level);
+  const activeRandomSpawnRuleIds = useYokaiSpawnStore((state) => state.activeRandomSpawnRuleIds);
+  const rollRandomSpawnsForZone = useYokaiSpawnStore((state) => state.rollRandomSpawnsForZone);
+  const unlockYokai = useCodexStore((state) => state.unlockYokai);
+
+  const areaRules = useMemo(() => getSpawnRulesForArea(areaId), [areaId]);
+
+  useEffect(() => {
+    rollRandomSpawnsForZone(areaId, YOKAI_SPAWN_RULES);
+  }, [areaId, rollRandomSpawnsForZone]);
+
+  const renderableRules = areaRules.filter((rule) => {
+    if ((rule.minPlayerLevel ?? 1) > level) return false;
+    if (rule.requiredQuestId && quests[rule.requiredQuestId]?.status === 'NotStarted') return false;
+    if (rule.requiredWorldFlag && flags[rule.requiredWorldFlag] !== true) return false;
+    if (!ruleMatchesTime(rule)) return false;
+    if (!ruleMatchesWeather(rule)) return false;
+    if (rule.spawnType === 'random') return activeRandomSpawnRuleIds.includes(rule.id);
+    return stableChance(rule.id) <= rule.spawnChance;
+  });
+
+  useEffect(() => {
+    renderableRules
+      .filter((rule) => rule.spawnType === 'hidden' || rule.spawnType === 'event')
+      .forEach((rule) => {
+        if (!useCodexStore.getState().isUnlocked(rule.yokaiId)) {
+          useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+        }
+        unlockYokai(rule.yokaiId);
+      });
+  }, [renderableRules, unlockYokai]);
+
+  return (
+    <>
+      {renderableRules.map((rule) => {
+        const name = getRuleYokaiName(rule);
+        if (rule.behaviorType === 'hostile' || rule.behaviorType === 'boss') {
+          return (
+            <EncounterTrigger
+              key={rule.id}
+              enemyId={rule.yokaiId}
+              position={rule.position}
+              label={`Hostile ${name} [E]`}
+            />
+          );
+        }
+
+        return (
+          <YokaiPlaceholder
+            key={rule.id}
+            yokaiId={rule.yokaiId}
+            name={name}
+            position={rule.position}
+            color={rule.color}
+          />
+        );
+      })}
+    </>
+  );
+};

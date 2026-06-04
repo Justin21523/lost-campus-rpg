@@ -4,6 +4,7 @@ import { useWorldStore } from '../stores/worldStore';
 import { useQuestStore } from '../stores/questStore';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { SEED_AREAS } from '../data/areas';
+import { DEBUG_EXPLORATION_ENABLED } from '../game/debug/debugMode';
 
 interface MapPanelProps {
   isOpen: boolean;
@@ -11,6 +12,7 @@ interface MapPanelProps {
 }
 
 function isAreaLocked(areaId: string): boolean {
+  if (DEBUG_EXPLORATION_ENABLED) return false;
   const area = SEED_AREAS.find((a) => a.id === areaId);
   if (!area?.unlockCondition) return false;
   const { type, targetId } = area.unlockCondition;
@@ -25,9 +27,18 @@ function isAreaLocked(areaId: string): boolean {
 
 export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
   const currentAreaId = usePlayerStore((state) => state.currentAreaId);
+  const travelToArea = usePlayerStore((state) => state.travelToArea);
   const discoveredAreaIds = useWorldStore((state) => state.discoveredAreaIds);
+  const discoverArea = useWorldStore((state) => state.discoverArea);
 
   if (!isOpen) return null;
+
+  const teleportToArea = (area: (typeof SEED_AREAS)[number]) => {
+    if (!DEBUG_EXPLORATION_ENABLED && isAreaLocked(area.id)) return;
+    travelToArea(area.id, area.spawnPoint);
+    discoverArea(area.id);
+    onClose();
+  };
 
   return (
     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -48,20 +59,23 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
         {/* Area list */}
         <div className="flex-1 overflow-y-auto p-6 space-y-3">
           {SEED_AREAS.map((area) => {
-            const discovered = discoveredAreaIds.includes(area.id);
+            const discovered = DEBUG_EXPLORATION_ENABLED || discoveredAreaIds.includes(area.id);
             const isCurrent = area.id === currentAreaId;
             const locked = isAreaLocked(area.id);
 
             return (
-              <div
+              <button
                 key={area.id}
+                type="button"
+                onClick={() => teleportToArea(area)}
+                disabled={!DEBUG_EXPLORATION_ENABLED && locked}
                 className={`rounded-lg p-4 border transition-all ${
                   isCurrent
                     ? 'bg-yellow-600/15 border-yellow-500/60'
                     : discovered
                     ? 'bg-gray-800/50 border-gray-700'
                     : 'bg-gray-800/20 border-gray-800'
-                }`}
+                } w-full text-left hover:border-yellow-500/60 hover:bg-yellow-600/10 disabled:cursor-not-allowed disabled:hover:border-gray-800 disabled:hover:bg-gray-800/20`}
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -91,6 +105,11 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
                               .join(', ')}
                           </p>
                         )}
+                        {DEBUG_EXPLORATION_ENABLED && (
+                          <p className="mt-3 text-xs font-bold text-yellow-400">
+                            Click to teleport
+                          </p>
+                        )}
                       </>
                     ) : (
                       <>
@@ -105,13 +124,13 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
                     </span>
                   )}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
         <div className="border-t border-yellow-600/20 px-4 py-3 text-xs text-gray-500">
-          Press [M] to close · Discovered: {discoveredAreaIds.length} / {SEED_AREAS.length}
+          Press [M] to close · Click an area to teleport · Discovered: {discoveredAreaIds.length} / {SEED_AREAS.length}
         </div>
       </div>
     </div>

@@ -18,5 +18,6 @@ export interface SaveData {
   yokaiFriendship?: Record<string, number>;
   dailyQuestState?: DailyQuestSaveState;
   lastDailyResetDate?: string;
+  worldFlags?: Record<string, boolean>;
   lastSavedAt: string;
 }
