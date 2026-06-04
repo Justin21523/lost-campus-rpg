@@ -1,14 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 
-/**
- * Vite Configuration optimized for WebGL and 3D asset handling.
- * Includes manual chunking to prevent massive initial bundle sizes 
- * when loading Three.js and Postprocessing libraries.
- */
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -18,13 +14,14 @@ export default defineConfig({
     target: 'esnext',
     outDir: 'dist',
     assetsInlineLimit: 4096,
-    chunkSizeWarningLimit: 1000,
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
-        manualChunks: {
-          three_core: ['three'],
-          r3f_ecosystem: ['@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing'],
-          state_management: ['zustand'],
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three_core';
+          if (id.includes('node_modules/@react-three/fiber')) return 'r3f_fiber';
+          if (id.includes('node_modules/@react-three/drei')) return 'r3f_drei';
+          if (id.includes('node_modules/leva')) return 'leva';
         },
       },
     },

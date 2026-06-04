@@ -1,19 +1,17 @@
-/** @type {import('tailwindcss').Config} */
+import type { Config } from 'tailwindcss'
+
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        'hud-primary': '#00ffcc',   // Neon Cyan for main UI elements
-        'hud-secondary': '#ff0055', // Neon Pink for warnings/enemies
+        'hud-primary': '#00ffcc',
+        'hud-secondary': '#ff0055',
         'hud-bg': 'rgba(10, 10, 15, 0.8)',
       },
       fontFamily: {
-        'display': ['Orbitron', 'sans-serif'],
-        'body': ['Roboto', 'sans-serif'],
+        display: ['Orbitron', 'sans-serif'],
+        body: ['Roboto', 'sans-serif'],
       },
       animation: {
         'pulse-fast': 'pulse 0.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -23,9 +21,9 @@ export default {
         slideIn: {
           '0%': { transform: 'translateY(20px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
-        }
-      }
+        },
+      },
     },
   },
   plugins: [],
-}
+} satisfies Config
