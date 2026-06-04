@@ -1,7 +1,12 @@
+import { useMemo } from 'react';
 import { useQuestStore } from '../stores/questStore';
 
 export const QuestTracker = () => {
-  const activeQuests = useQuestStore((state) => state.getActiveQuests());
+  const quests = useQuestStore((state) => state.quests);
+  const activeQuests = useMemo(
+    () => Object.values(quests).filter((quest) => quest.status === 'InProgress'),
+    [quests]
+  );
 
   if (activeQuests.length === 0) return null;
 

@@ -8,13 +8,19 @@ interface QuestState {
   startQuest: (questId: string) => void;
   updateObjective: (questId: string, objectiveId: string, isCompleted: boolean) => void;
   completeQuest: (questId: string) => void;
+  setQuestStatuses: (statuses: Partial<Record<string, Quest['status']>>) => void;
+  setObjectiveStates: (data: Record<string, Record<string, boolean>>) => void;
+  resetQuests: () => void;
   getActiveQuests: () => Quest[];
   getQuestById: (questId: string) => Quest | undefined;
 }
 
+const createInitialQuests = () =>
+  SEED_QUESTS.reduce((acc, q) => ({ ...acc, [q.id]: q }), {} as Record<string, Quest>);
+
 export const useQuestStore = create<QuestState>((set, get) => ({
   // Initialize with seed data mapped by ID for O(1) lookup
-  quests: SEED_QUESTS.reduce((acc, q) => ({ ...acc, [q.id]: q }), {} as Record<string, Quest>),
+  quests: createInitialQuests(),
   
   startQuest: (questId) => set((state) => {
     const quest = state.quests[questId];
@@ -61,6 +67,34 @@ export const useQuestStore = create<QuestState>((set, get) => ({
       }
     };
   }),
+
+  setQuestStatuses: (statuses) => set((state) => {
+    const quests = { ...state.quests };
+    for (const [questId, status] of Object.entries(statuses)) {
+      if (status && quests[questId]) {
+        quests[questId] = { ...quests[questId], status };
+      }
+    }
+    return { quests };
+  }),
+
+  setObjectiveStates: (data) => set((state) => {
+    const quests = { ...state.quests };
+    for (const [questId, objectives] of Object.entries(data)) {
+      if (quests[questId]) {
+        quests[questId] = {
+          ...quests[questId],
+          objectives: quests[questId].objectives.map((obj) => ({
+            ...obj,
+            isCompleted: objectives[obj.id] ?? obj.isCompleted,
+          })),
+        };
+      }
+    }
+    return { quests };
+  }),
+
+  resetQuests: () => set({ quests: createInitialQuests() }),
 
   getActiveQuests: () => {
     const state = get();

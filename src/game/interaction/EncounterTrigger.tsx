@@ -1,26 +1,16 @@
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import { useInteractionStore } from '../../stores/interactionStore';
-import { useEncounterStore } from '../../stores/encounterStore';
 
 interface EncounterTriggerProps {
-  id: string;
   enemyId: string;
   position: [number, number, number];
   label: string;
 }
 
-export const EncounterTrigger = ({ id, enemyId, position, label }: EncounterTriggerProps) => {
+export const EncounterTrigger = ({ enemyId, position, label }: EncounterTriggerProps) => {
   const setTarget = useInteractionStore((state) => state.setTarget);
   const clearTarget = useInteractionStore((state) => state.clearTarget);
-  const startEncounter = useEncounterStore((state) => state.startEncounter);
-
-  // We handle the 'E' key logic directly here for encounter triggers 
-  // to bypass the standard InteractionHandler for simplicity in this phase
-  const handleInteract = () => {
-    startEncounter(enemyId);
-    clearTarget(id);
-  };
 
   return (
     <RigidBody type="fixed" position={position} colliders={false}>
@@ -28,8 +18,8 @@ export const EncounterTrigger = ({ id, enemyId, position, label }: EncounterTrig
       <CuboidCollider 
         args={[1.5, 1.5, 1.5]} 
         sensor 
-        onIntersectionEnter={() => setTarget(id, 'encounter', label)}
-        onIntersectionExit={() => clearTarget(id)}
+        onIntersectionEnter={() => setTarget(enemyId, 'encounter', label)}
+        onIntersectionExit={() => clearTarget(enemyId)}
       />
       
       {/* Visual Placeholder: A swirling purple portal-like box */}

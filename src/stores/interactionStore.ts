@@ -2,9 +2,9 @@ import { create } from 'zustand';
 
 interface InteractionState {
   currentTargetId: string | null;
-  targetType: 'npc' | 'door' | 'item' | 'encounter' | 'yokai' | null;
+  targetType: 'npc' | 'door' | 'item' | 'encounter' | 'yokai' | 'gate' | null;
   actionLabel: string;
-  setTarget: (id: string, type: 'npc' | 'door' | 'item' | 'encounter' | 'yokai', label: string) => void;
+  setTarget: (id: string, type: 'npc' | 'door' | 'item' | 'encounter' | 'yokai' | 'gate', label: string) => void;
   clearTarget: (id: string) => void;
 }
 

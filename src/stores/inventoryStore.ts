@@ -4,24 +4,36 @@ import { SEED_ITEMS } from '../data/items';
 // [UPDATE] 改為 Record<string, number> 以支援物品堆疊
 interface InventoryState {
   items: Record<string, number>; // itemId -> quantity
+  pickedUpItems: string[];
   setInventory: (items: Record<string, number>) => void;
+  setPickedUpItems: (itemIds: string[]) => void;
   addItem: (id: string, quantity?: number) => void;
+  markPickedUp: (id: string) => void;
   removeItem: (id: string, quantity?: number) => void;
   useItem: (id: string) => boolean; // 回傳是否成功使用
   hasItem: (id: string) => boolean;
+  isPickedUp: (id: string) => boolean;
   getItemQuantity: (id: string) => number;
 }
 
 export const useInventoryStore = create<InventoryState>((set, get) => ({
   items: {},
+  pickedUpItems: [],
   
   // [NEW] 用於 Save/Load 的批量設定
   setInventory: (items) => set({ items }),
+  setPickedUpItems: (itemIds) => set({ pickedUpItems: [...new Set(itemIds)] }),
 
   addItem: (id, quantity = 1) => set((state) => {
     const currentQty = state.items[id] || 0;
     return { items: { ...state.items, [id]: currentQty + quantity } };
   }),
+
+  markPickedUp: (id) => set((state) => (
+    state.pickedUpItems.includes(id)
+      ? state
+      : { pickedUpItems: [...state.pickedUpItems, id] }
+  )),
 
   removeItem: (id, quantity = 1) => set((state) => {
     const currentQty = state.items[id] || 0;
@@ -49,5 +61,6 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   },
 
   hasItem: (id) => (get().items[id] || 0) > 0,
+  isPickedUp: (id) => get().pickedUpItems.includes(id),
   getItemQuantity: (id) => get().items[id] || 0,
 }));

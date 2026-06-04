@@ -1,34 +1,179 @@
-import { useDialogueStore } from '../stores/dialogueStore';
+import { useCallback, useEffect, useMemo } from 'react';
 import { SEED_DIALOGUES } from '../data/dialogues';
+import { useTypewriter } from '../hooks/useTypewriter';
+import { useDialogueStore } from '../stores/dialogueStore';
+import { useInventoryStore } from '../stores/inventoryStore';
+import { useQuestStore } from '../stores/questStore';
+import type { DialogueChoice } from '../types/dialogue';
 
 export const DialogueBox = () => {
-  const { isActive, currentTreeId, currentNodeId, advanceDialogue, endDialogue } = useDialogueStore();
+  const { isActive, currentTreeId, currentNodeId, selectChoice, advanceDialogue, endDialogue } = useDialogueStore();
+  const hasItem = useInventoryStore((state) => state.hasItem);
+  const quests = useQuestStore((state) => state.quests);
 
-  if (!isActive || !currentTreeId || !currentNodeId) return null;
+  const tree = SEED_DIALOGUES.find((dialogueTree) => dialogueTree.id === currentTreeId);
+  const node = currentNodeId ? tree?.nodes[currentNodeId] : undefined;
+  const nodeIds = useMemo(() => (tree ? Object.keys(tree.nodes) : []), [tree]);
+  const currentNodeIndex = currentNodeId ? nodeIds.indexOf(currentNodeId) : -1;
+  const { displayedText, isComplete, skip } = useTypewriter(node?.text ?? '', 24);
+  const choices = node?.choices;
 
-  const tree = SEED_DIALOGUES.find(t => t.id === currentTreeId);
-  const node = tree?.nodes[currentNodeId];
+  const availableChoices = useMemo(() => {
+    if (!choices) return [];
 
-  if (!node) return null;
+    return choices.filter((choice) => {
+      if (!choice.condition) return true;
+      if (choice.condition.type === 'hasItem') return hasItem(choice.condition.targetId);
 
-  const handleClick = () => {
+      const questStatus = quests[choice.condition.targetId]?.status;
+      if (choice.condition.type === 'questCompleted') return questStatus === 'Completed';
+      if (choice.condition.type === 'questInProgress') return questStatus === 'InProgress';
+
+      return false;
+    });
+  }, [choices, hasItem, quests]);
+
+  const activeQuestCount = useMemo(
+    () => Object.values(quests).filter((quest) => quest.status === 'InProgress').length,
+    [quests]
+  );
+
+  const choose = useCallback((choice: DialogueChoice) => {
+    selectChoice(choice.id);
+  }, [selectChoice]);
+
+  const continueDialogue = useCallback(() => {
+    if (!isActive || !node) return;
+
+    if (!isComplete) {
+      skip();
+      return;
+    }
+
+    if (availableChoices.length === 1) {
+      choose(availableChoices[0]);
+      return;
+    }
+
+    if (availableChoices.length > 1) return;
+
+    if (node.choices && node.choices.length > 0) {
+      endDialogue();
+      return;
+    }
+
     if (node.nextNodeId) {
       advanceDialogue();
     } else {
       endDialogue();
     }
-  };
+  }, [advanceDialogue, availableChoices, choose, endDialogue, isActive, isComplete, node, skip]);
+
+  useEffect(() => {
+    if (!isActive) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      if (event.code !== 'Enter' && event.code !== 'Space' && event.code !== 'KeyE') return;
+
+      event.preventDefault();
+      continueDialogue();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [continueDialogue, isActive]);
+
+  if (!isActive || !currentTreeId || !currentNodeId || !node) return null;
+
+  const hasMultipleChoices = isComplete && availableChoices.length > 1;
+  const canContinue = !isComplete || availableChoices.length <= 1 || !node.choices;
+  const progressLabel = currentNodeIndex >= 0 && nodeIds.length > 0
+    ? `${currentNodeIndex + 1}/${nodeIds.length}`
+    : '1/1';
 
   return (
-    <div 
-      className="absolute bottom-10 left-1/2 -translate-x-1/2 w-4/5 max-w-2xl bg-gray-900/90 text-white p-6 rounded-lg border-2 border-blue-500 shadow-2xl cursor-pointer"
-      onClick={handleClick}
-    >
-      <h3 className="text-xl font-bold text-blue-400 mb-2">{node.speaker}</h3>
-      <p className="text-lg leading-relaxed">{node.text}</p>
-      <div className="text-right mt-4 text-sm text-gray-400 animate-bounce">
-        {node.nextNodeId ? '▼ Click to continue' : '■ Click to close'}
-      </div>
+    <div className="absolute inset-x-0 bottom-0 z-[60] pointer-events-none px-4 pb-4 sm:px-6 sm:pb-6">
+      <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/80 to-transparent" />
+
+      <section
+        className="relative mx-auto w-full max-w-3xl pointer-events-auto overflow-hidden rounded-lg border border-cyan-400/50 bg-slate-950/95 text-white shadow-2xl shadow-cyan-950/40 backdrop-blur-md"
+        onClick={canContinue ? continueDialogue : undefined}
+      >
+        <div className="flex items-center justify-between border-b border-white/10 bg-slate-900/80 px-4 py-2 text-xs text-slate-300">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.9)]" />
+            <span className="truncate font-semibold uppercase tracking-wide">Story Progress</span>
+          </div>
+          <div className="flex items-center gap-3 tabular-nums">
+            <span>Dialogue {progressLabel}</span>
+            <span className="h-3 w-px bg-white/15" />
+            <span>Active quests {activeQuestCount}</span>
+          </div>
+        </div>
+
+        <div className="grid gap-4 p-4 sm:grid-cols-[72px_1fr] sm:p-5">
+          <div className="flex sm:block">
+            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold ${
+              node.speaker === 'System'
+                ? 'border-slate-500/60 bg-slate-800 text-slate-200'
+                : 'border-cyan-300/50 bg-cyan-950 text-cyan-100'
+            }`}>
+              {node.speaker.charAt(0)}
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-bold text-cyan-200 sm:text-xl">{node.speaker}</h3>
+              <span className="rounded border border-white/10 bg-white/5 px-2 py-1 text-xs text-slate-300">
+                {!isComplete ? 'Typing' : hasMultipleChoices ? 'Choose' : 'Continue'}
+              </span>
+            </div>
+
+            <p className="min-h-[5rem] whitespace-pre-wrap text-base leading-7 text-slate-100 sm:text-lg">
+              {displayedText}
+              {!isComplete && <span className="ml-1 animate-pulse text-cyan-300">|</span>}
+            </p>
+
+            {isComplete && availableChoices.length > 1 && (
+              <div className="mt-4 grid gap-2 border-t border-white/10 pt-4" onClick={(event) => event.stopPropagation()}>
+                {availableChoices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    onClick={() => choose(choice)}
+                    className="w-full rounded-md border border-slate-600 bg-slate-900 px-4 py-3 text-left text-sm text-slate-100 transition-colors hover:border-cyan-400 hover:bg-cyan-950/60 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                  >
+                    <span className="mr-2 text-cyan-300">›</span>
+                    {choice.text}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isComplete && node.choices && node.choices.length > 0 && availableChoices.length === 0 && (
+              <div className="mt-4 rounded-md border border-amber-500/40 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
+                No available response right now.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-white/10 bg-slate-900/70 px-4 py-3 text-sm text-slate-300">
+          <span>{hasMultipleChoices ? 'Select a response' : 'Click, Enter, Space, or E to continue'}</span>
+          {!hasMultipleChoices && (
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                continueDialogue();
+              }}
+              className="rounded-md bg-cyan-500 px-4 py-2 font-semibold text-slate-950 transition-colors hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-200"
+            >
+              {isComplete ? 'Continue' : 'Skip'}
+            </button>
+          )}
+        </div>
+      </section>
     </div>
   );
 };

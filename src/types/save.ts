@@ -1,11 +1,16 @@
 import type { QuestStatus } from './quest'
 
 export interface SaveData {
+  saveVersion: number;
   playerName: string;
   currentAreaId: string;
   playerPosition: { x: number; y: number; z: number };
-  inventory: Record<string, number>; // Item IDs
+  inventory: Record<string, number>;
+  pickedUpItemIds?: string[];
   questProgress: Record<string, QuestStatus>;
-  codexProgress: string[]; // Yokai IDs
+  questObjectiveProgress?: Record<string, Record<string, boolean>>;
+  codexProgress: string[];
+  unlockedDoorIds?: string[];
+  discoveredAreaIds?: string[];
   lastSavedAt: string;
 }

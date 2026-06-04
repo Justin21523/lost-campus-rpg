@@ -1,6 +1,7 @@
 import { useInventoryStore } from '../stores/inventoryStore';
 import { SEED_ITEMS } from '../data/items';
 import { X, Package } from 'lucide-react';
+import type { Item } from '../types/item';
 
 interface InventoryPanelProps {
   isOpen: boolean;
@@ -11,24 +12,24 @@ interface InventoryPanelProps {
 
 export const InventoryPanel = ({ isOpen, onClose, isInBattle = false, onUseInBattle }: InventoryPanelProps) => {
   const inventory = useInventoryStore((state) => state.items);
-  const useItem = useInventoryStore((state) => state.useItem);
+  const consumeItem = useInventoryStore((state) => state.useItem);
 
   if (!isOpen) return null;
 
   // 過濾出玩家擁有的物品
   const ownedItems = Object.entries(inventory)
-    .filter(([_, qty]) => qty > 0)
+    .filter(([, qty]) => qty > 0)
     .map(([id, qty]) => {
       const itemData = SEED_ITEMS.find(i => i.id === id);
       return itemData ? { ...itemData, quantity: qty } : null;
     })
-    .filter(Boolean) as (ReturnType<typeof SEED_ITEMS>[number] & { quantity: number })[];
+    .filter((item): item is Item & { quantity: number } => item !== null);
 
-  const handleUse = (item: any) => {
+  const handleUse = (item: Item) => {
     if (isInBattle && onUseInBattle) {
       onUseInBattle(item.id);
     } else {
-      const success = useItem(item.id);
+      const success = consumeItem(item.id);
       if (success) {
         alert(`Used ${item.name}! ${item.effectDescription || 'Effect applied.'}`);
       }

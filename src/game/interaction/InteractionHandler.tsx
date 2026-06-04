@@ -3,11 +3,14 @@ import { useInteractionStore } from '../../stores/interactionStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
 import { useQuestStore } from '../../stores/questStore';
+import { usePlayerStore } from '../../stores/playerStore';
 import { useCodexStore } from '../../stores/codexStore';
 import { useEncounterStore } from '../../stores/encounterStore';
 import { useDoorStore } from '../../stores/doorStore';
+import { useWorldStore } from '../../stores/worldStore';
 import { autoSave } from '../save/autoSave';
 import { SEED_NPCS } from '../../data/npcs';
+import { SEED_AREAS } from '../../data/areas';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
@@ -17,6 +20,7 @@ export const InteractionHandler = () => {
   const { unlockYokai } = useCodexStore();
   const { startEncounter } = useEncounterStore();
   const { unlockDoor } = useDoorStore();
+  const { discoverArea } = useWorldStore();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -66,6 +70,25 @@ export const InteractionHandler = () => {
         } else if (targetType === 'encounter') {
           startEncounter(currentTargetId);
           clearTarget(currentTargetId);
+        } else if (targetType === 'gate') {
+          const targetArea = SEED_AREAS.find((a) => a.id === currentTargetId);
+          if (targetArea) {
+            const cond = targetArea.unlockCondition;
+            const locked = cond
+              ? cond.type === 'questCompleted'
+                ? useQuestStore.getState().getQuestById(cond.targetId)?.status !== 'Completed'
+                : !useInventoryStore.getState().hasItem(cond.targetId)
+              : false;
+
+            if (locked) {
+              startDialogue('dialogue_gate_locked');
+            } else {
+              usePlayerStore.getState().travelToArea(targetArea.id, targetArea.spawnPoint);
+              discoverArea(targetArea.id);
+              clearTarget(targetArea.id);
+              autoSave();
+            }
+          }
         }
       }
     };
@@ -85,7 +108,8 @@ export const InteractionHandler = () => {
     completeQuest,
     unlockYokai,
     startEncounter,
-    unlockDoor
+    unlockDoor,
+    discoverArea
   ]);
 
   return null;

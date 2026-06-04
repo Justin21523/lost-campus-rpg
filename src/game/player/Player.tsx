@@ -14,13 +14,23 @@ export const Player = () => {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
   const keys = useKeyboard();
   const setPlayerPosition = usePlayerStore((state) => state.setPosition);
+  const spawnRequest = usePlayerStore((state) => state.spawnRequest);
+  const clearSpawnRequest = usePlayerStore((state) => state.clearSpawnRequest);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
-  const isInEncounter = useEncounterStore((state) => state.isInEncounter); 
+  const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   // Visual rotation state (separated from physics to prevent rolling)
   const [rotation, setRotation] = useState(0);
 
   useFrame((state) => {
     if (!rigidBodyRef.current) return;
+
+    // Apply pending teleport (zone travel or save-load spawn)
+    if (spawnRequest) {
+      rigidBodyRef.current.setTranslation(spawnRequest, true);
+      rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      clearSpawnRequest();
+      return;
+    }
 
     // Pause movement during dialogue OR encounter
     if (isDialogueActive || isInEncounter) {

@@ -11,20 +11,21 @@ import { SaveLoadHUD } from './ui/SaveLoadHUD';
 import { InteractionHandler } from './game/interaction/InteractionHandler';
 import { BattleOverlay } from './ui/BattleOverlay';
 import { useEncounterStore } from './stores/encounterStore';
-import { InventoryPanel } from '../ui/InventoryPanel'; // [NEW]
+import { InventoryPanel } from './ui/InventoryPanel'; // [NEW]
+import { QuestPanel } from './ui/QuestPanel';
+import { MapPanel } from './ui/MapPanel';
+import { useDialogueStore } from './stores/dialogueStore';
 
 const DebugHUD = () => {
   const position = usePlayerStore((state) => state.position);
   const areaId = usePlayerStore((state) => state.currentAreaId);
 
-  const [, setControls] = useControls(() => ({
-    'Player Status': {
-      X: { value: 0, editable: false },
-      Y: { value: 0, editable: false },
-      Z: { value: 0, editable: false },
-      Area: { value: 'unknown', editable: false },
-    }
-  }), []);
+  const [, setControls] = useControls('Player Status', () => ({
+    X: { value: 0, editable: false },
+    Y: { value: 0, editable: false },
+    Z: { value: 0, editable: false },
+    Area: { value: 'unknown', editable: false },
+  }));
 
   useEffect(() => {
     if (position) {
@@ -43,7 +44,10 @@ const DebugHUD = () => {
 const App: React.FC = () => {
   const [isCodexOpen, setIsCodexOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false); // [NEW]
+  const [isQuestPanelOpen, setIsQuestPanelOpen] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
+  const isDialogueActive = useDialogueStore((state) => state.isActive);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -54,27 +58,33 @@ const App: React.FC = () => {
       if (e.code === 'KeyI' && !e.repeat && !isInEncounter) {
         setIsInventoryOpen(prev => !prev);
       }
+      if (e.code === 'KeyJ' && !e.repeat && !isInEncounter) {
+        setIsQuestPanelOpen(prev => !prev);
+      }
+      if (e.code === 'KeyM' && !e.repeat && !isInEncounter) {
+        setIsMapOpen(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isInEncounter]);
   
   return (
     <div className="w-full h-full relative bg-gray-900">
-      <Leva collapsed title="Lost Yokai Debug" />
+      <Leva collapsed />
       <DebugHUD />
       
       {/* Global Logic Handlers */}
       <InteractionHandler />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isCodexOpen && !isInventoryOpen &&(
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isMapOpen && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
-            <p className="text-sm text-gray-300">Phase 5: Battle Encounter & Research Data UI</p>
-            <p className="text-xs text-yellow-400 mt-1">Walk to the purple portal at the map edge and press [E].</p>
+            <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
+            <p className="text-xs text-yellow-400 mt-1">[E] Interact · [C] Codex · [I] Inventory · [J] Quests · [M] Map</p>
           </div>
           <InteractionPrompt />
           <QuestTracker />
@@ -85,6 +95,8 @@ const App: React.FC = () => {
 
       <DialogueBox />
       <CodexPanel isOpen={isCodexOpen} onClose={() => setIsCodexOpen(false)} />
+      <QuestPanel isOpen={isQuestPanelOpen} onClose={() => setIsQuestPanelOpen(false)} />
+      <MapPanel isOpen={isMapOpen} onClose={() => setIsMapOpen(false)} />
       
       {/* [NEW] 全域 Inventory Panel */}
       <InventoryPanel 

@@ -3,9 +3,13 @@ import { usePlayerStore } from './playerStore';
 import { useInventoryStore } from './inventoryStore';
 import { useQuestStore } from './questStore';
 import { useCodexStore } from './codexStore';
+import { useDoorStore } from './doorStore';
+import { useWorldStore } from './worldStore';
 import { SaveData } from '../types/save';
+import { validateSaveData } from '../game/save/saveManager';
 
-const SAVE_KEY = 'lost_yokai_save_v1';
+const SAVE_KEY = 'lost-yokai-campus-save-v1';
+const LEGACY_SAVE_KEY = 'lost_yokai_save_v1';
 
 interface SaveState {
   lastSaved: string | null;
@@ -16,19 +20,30 @@ interface SaveState {
 
 export const useSaveStore = create<SaveState>((set) => ({
   lastSaved: null,
+
   saveGame: () => {
     const saveData: SaveData = {
+      saveVersion: 1,
       playerName: 'Researcher',
       currentAreaId: usePlayerStore.getState().currentAreaId,
       playerPosition: usePlayerStore.getState().position || { x: 0, y: 2, z: 0 },
       inventory: useInventoryStore.getState().items,
+      pickedUpItemIds: useInventoryStore.getState().pickedUpItems,
       questProgress: Object.fromEntries(
-        Object.values(useQuestStore.getState().quests).map(q => [q.id, q.status])
+        Object.values(useQuestStore.getState().quests).map((q) => [q.id, q.status])
+      ),
+      questObjectiveProgress: Object.fromEntries(
+        Object.values(useQuestStore.getState().quests).map((q) => [
+          q.id,
+          Object.fromEntries(q.objectives.map((obj) => [obj.id, obj.isCompleted])),
+        ])
       ),
       codexProgress: useCodexStore.getState().unlockedYokaiIds,
+      unlockedDoorIds: useDoorStore.getState().unlockedDoorIds,
+      discoveredAreaIds: useWorldStore.getState().discoveredAreaIds,
       lastSavedAt: new Date().toISOString(),
     };
-    
+
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
       set({ lastSaved: saveData.lastSavedAt });
@@ -37,6 +52,7 @@ export const useSaveStore = create<SaveState>((set) => ({
       console.error('[SaveStore] Failed to save game:', e);
     }
   },
+
   loadGame: () => {
     try {
       const saved = localStorage.getItem(SAVE_KEY);
@@ -45,50 +61,59 @@ export const useSaveStore = create<SaveState>((set) => ({
         return false;
       }
 
-      const data: SaveData = JSON.parse(saved);
-      
-      // Restore Player
-      usePlayerStore.getState().setCurrentAreaId(data.currentAreaId);
-      usePlayerStore.getState().setPosition(data.playerPosition);
-      
-      useInventoryStore.getState().setInventory(data.inventory);
-      
-      // Restore Inventory
-      // Note: We directly set the arrays to avoid duplicate accumulation
-      (useInventoryStore.getState() as any).items = data.inventory;
-      (useInventoryStore.getState() as any).pickedUpItems = data.inventory; 
-      
-      // Restore Quests
-      const questState = useQuestStore.getState();
-      const updatedQuests = { ...questState.quests };
-      for (const [qId, status] of Object.entries(data.questProgress)) {
-        if (updatedQuests[qId]) {
-          updatedQuests[qId] = { ...updatedQuests[qId], status: status as any };
-        }
+      const raw: unknown = JSON.parse(saved);
+      const data = validateSaveData(raw);
+      if (!data) {
+        console.warn('[SaveStore] Save data invalid or incompatible, ignoring.');
+        return false;
       }
-      (useQuestStore.getState() as any).quests = updatedQuests;
 
-      // Restore Codex
-      (useCodexStore.getState() as any).unlockedYokaiIds = data.codexProgress;
+      usePlayerStore.getState().setCurrentAreaId(data.currentAreaId);
+      usePlayerStore.getState().requestSpawn(data.playerPosition);
+
+      useInventoryStore.getState().setInventory(data.inventory);
+      useInventoryStore
+        .getState()
+        .setPickedUpItems(data.pickedUpItemIds ?? Object.keys(data.inventory));
+
+      useQuestStore.getState().setQuestStatuses(data.questProgress);
+      if (
+        data.questObjectiveProgress &&
+        Object.keys(data.questObjectiveProgress).length > 0
+      ) {
+        useQuestStore.getState().setObjectiveStates(data.questObjectiveProgress);
+      }
+
+      useCodexStore.getState().setUnlockedYokaiIds(data.codexProgress);
+
+      if (data.unlockedDoorIds) {
+        useDoorStore.getState().setUnlockedDoorIds(data.unlockedDoorIds);
+      }
+
+      useWorldStore
+        .getState()
+        .setDiscoveredAreaIds(data.discoveredAreaIds ?? ['area_central_courtyard']);
 
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
       return true;
-      } catch (e) {
+    } catch (e) {
       console.error('[SaveStore] Failed to load game:', e);
       return false;
     }
   },
+
   resetGame: () => {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(LEGACY_SAVE_KEY);
     usePlayerStore.getState().setPosition({ x: 0, y: 2, z: 0 });
-    useInventoryStore.getState().items = [];
-    (useInventoryStore.getState() as any).pickedUpItems = [];
-    useQuestStore.getState().quests = Object.fromEntries(
-      Object.values(useQuestStore.getState().quests).map(q => [q.id, { ...q, status: 'NotStarted' as const }])
-    ) as any;
+    useInventoryStore.getState().setInventory({});
+    useInventoryStore.getState().setPickedUpItems([]);
+    useQuestStore.getState().resetQuests();
     useCodexStore.getState().reset();
+    useDoorStore.getState().reset();
+    useWorldStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
-  }
+  },
 }));
