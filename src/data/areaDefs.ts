@@ -710,9 +710,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_old_library_floor_1',
     floorColor: '#c9b99a',
     rooms: [
-      { id: 'room_library_main_hall',    label: 'Main Reading Hall', position: [0,  1.5, -3], size: [10, 4, 6], color: '#fef3c7' },
-      { id: 'room_library_reference',    label: 'Reference Section', position: [-6, 1.5,  4], size: [5,  3, 4], color: '#fef9c3' },
-      { id: 'room_library_quiet_study',  label: 'Quiet Study',       position: [6,  1.5,  4], size: [5,  3, 4], color: '#f0fdf4' },
+      { id: 'room_lib_lobby',      label: 'Lobby',             position: [0,  1.5,  10], size: [8, 3, 4], color: '#cbd5e1' },
+      { id: 'room_lib_main_hall',    label: 'Main Reading Hall', position: [0,  1.5, -3], size: [10, 4, 6], color: '#fef3c7' },
+      { id: 'room_lib_reference',    label: 'Reference Section', position: [-6, 1.5,  4], size: [5,  3, 4], color: '#fef9c3' },
+      { id: 'room_lib_quiet_study',  label: 'Quiet Study',       position: [6,  1.5,  4], size: [5,  3, 4], color: '#f0fdf4' },
     ],
     npcs: [
       { npcId: 'npc_librarian_sara', position: [0, 1, 3], color: '#7c3aed' },
@@ -721,6 +722,8 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { yokaiId: 'yokai_lantern_puff_placeholder', name: 'Lantern Puff', position: [-8, 0.5, -2], color: '#facc15' },
     ],
     decorations: [
+      { id: 'deco_lib_f1_pillar_1', type: 'pillar',    position: [-4.5, 1.5, 0], color: '#94a3b8', scale: 0.8 },
+      { id: 'deco_lib_f1_pillar_2', type: 'pillar',    position: [4.5, 1.5, 0], color: '#94a3b8', scale: 0.8 },
       { id: 'deco_lib_f1_shelf_1', type: 'bookshelf', position: [-8,  0,  -5], color: '#92400e' },
       { id: 'deco_lib_f1_shelf_2', type: 'bookshelf', position: [-8,  0,  -1], color: '#92400e' },
       { id: 'deco_lib_f1_shelf_3', type: 'bookshelf', position: [-8,  0,   3], color: '#78350f' },
@@ -729,6 +732,8 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_lib_f1_desk_2',  type: 'desk',      position: [-2,  0,   4], color: '#78350f' },
       { id: 'deco_lib_f1_chair_1', type: 'chair',     position: [2,   0,   5], color: '#6b7280' },
       { id: 'deco_lib_f1_chair_2', type: 'chair',     position: [-2,  0,   5], color: '#6b7280' },
+      { id: 'deco_lib_f1_locker_1', type: 'locker',    position: [-3.5, 0, 10], color: '#94a3b8' },
+      { id: 'deco_lib_f1_sign_ref', type: 'sign',      position: [-6, 1.2, 5], color: '#1e40af', label: 'Reference' },
     ],
     explorationPoints: [
       {
@@ -737,6 +742,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [-6, 1, -5],
         discoveryText: 'A shelf of books no student has touched in years. One thin volume has no title — inside are hand-drawn illustrations of yokai that do not appear in any official catalog.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_library_f1_shelf' }],
+      },
+      {
+        id: 'explored_library_f1_map',
+        label: 'Inspect Faded Map',
+        position: [4, 1.2, -6],
+        discoveryText: 'A map of the regional coast as it looked fifty years ago. The area where the shopping street now stands is marked with a red seal.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_library_f1_map' },
+          { type: 'addItem', itemId: 'item_old_scroll' },
+        ],
       },
     ],
     gates: [
@@ -885,8 +900,9 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_cafeteria',
     floorColor: '#fef3c7',
     rooms: [
-      { id: 'room_cafeteria_hall',   label: 'Cafeteria Hall', position: [0, 1.5, -2], size: [12, 3, 6], color: '#fef3c7' },
-      { id: 'room_cafeteria_kitchen',label: 'Kitchen',        position: [0, 1.5,  5], size: [8,  3, 4], color: '#fef9c3' },
+      { id: 'room_cafeteria_hall',   label: 'Dining Hall',      position: [0, 1.5, -3], size: [12, 3, 6], color: '#fef3c7' },
+      { id: 'room_cafeteria_service',label: 'Service Counter',  position: [0, 1.5,  3], size: [10, 3, 2], color: '#fde68a' },
+      { id: 'room_cafeteria_kitchen',label: 'Kitchen',          position: [0, 1.5,  7], size: [8,  3, 4], color: '#fef9c3' },
     ],
     npcs: [
       { npcId: 'npc_cafeteria_nene', position: [0, 1, 3], color: '#f97316' },
@@ -897,18 +913,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     encounters: [
       { enemyId: 'yokai_receipt_sprite_placeholder', position: [-5, 1, -5], label: 'Rogue Receipt [E]' },
     ],
-    roads: [
-      { id: 'road_cafe_in',   position: [0, 0.05,  8], length: 10, width: 4, orientation: 'z', color: '#374151' },
-      { id: 'road_cafe_side', position: [-6, 0.05, 4], length: 6,  width: 3, orientation: 'x', color: '#374151' },
-    ],
     decorations: [
-      { id: 'deco_cafe_bench_1',   type: 'bench',          position: [5,  0.2, -1], color: '#92400e' },
-      { id: 'deco_cafe_bench_2',   type: 'bench',          position: [-5, 0.2, -1], color: '#92400e' },
-      { id: 'deco_cafe_bench_3',   type: 'bench',          position: [5,  0.2,  1], color: '#92400e' },
-      { id: 'deco_cafe_vending_1', type: 'vending_machine',position: [-9, 0,    2], color: '#ef4444' },
-      { id: 'deco_cafe_vending_2', type: 'vending_machine',position: [-9, 0,   -2], color: '#3b82f6' },
-      { id: 'deco_cafe_desk_1',    type: 'desk',           position: [0,  0,    6], color: '#92400e' },
-      { id: 'deco_cafe_desk_2',    type: 'desk',           position: [3,  0,    6], color: '#92400e' },
+      { id: 'deco_cafe_pillar_1',   type: 'pillar',         position: [-5, 1.5, -3], color: '#94a3b8', scale: 0.7 },
+      { id: 'deco_cafe_pillar_2',   type: 'pillar',         position: [5,  1.5, -3], color: '#94a3b8', scale: 0.7 },
+      { id: 'deco_cafe_bench_1',   type: 'bench',          position: [5,  0.2, -5], color: '#92400e' },
+      { id: 'deco_cafe_bench_2',   type: 'bench',          position: [-5, 0.2, -5], color: '#92400e' },
+      { id: 'deco_cafe_bench_3',   type: 'bench',          position: [5,  0.2, -7], color: '#92400e' },
+      { id: 'deco_cafe_vending_1', type: 'vending_machine',position: [-10, 0,    0], color: '#ef4444' },
+      { id: 'deco_cafe_vending_2', type: 'vending_machine',position: [-10, 0,   -3], color: '#3b82f6' },
+      { id: 'deco_cafe_crate_1',    type: 'crate',           position: [4,  0.4,   7], color: '#a16207' },
+      { id: 'deco_cafe_desk_1',    type: 'desk',           position: [0,  0,    4], color: '#78350f', label: 'Counter' },
     ],
     explorationPoints: [
       {
@@ -917,6 +931,27 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [-8, 1, -2],
         discoveryText: 'A vending machine stocked with drinks you have never seen before. One button has a label in a script that could be yokai writing.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_cafeteria_vending' }],
+      },
+      {
+        id: 'explored_cafeteria_kitchen_note',
+        label: 'Search Kitchen Counter',
+        position: [2, 1, 7],
+        discoveryText: 'A recipe for "Spirit Stew" is taped to the tile wall. It calls for ingredients that definitely are not found in the local supermarket.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_cafeteria_kitchen_note' },
+          { type: 'addItem', itemId: 'item_scrap_of_paper' },
+        ],
+      },
+    ],
+    randomEvents: [
+      {
+        id: 'event_cafeteria_lights',
+        position: [0, 1, 0],
+        radius: 6,
+        probability: 0.35,
+        cooldownFlag: 'event_cafeteria_lights_fired',
+        effectOnTrigger: { type: 'setWorldFlag', flag: 'event_cafeteria_lights_fired' },
+        label: 'Flickering Lights',
       },
     ],
     gates: [
