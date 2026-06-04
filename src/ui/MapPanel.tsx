@@ -71,6 +71,15 @@ function markerIcon(type: string) {
   return CircleDot;
 }
 
+function getAreaInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
 export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
   const currentAreaId = usePlayerStore((state) => state.currentAreaId);
   const travelToArea = usePlayerStore((state) => state.travelToArea);
@@ -85,6 +94,24 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
   const selectedMarkers = SEED_MAP_MARKERS.filter((marker) => marker.areaId === selectedArea.id);
   const selectedLocked = isAreaLocked(selectedArea.id);
   const selectedDiscovered = DEBUG_EXPLORATION_ENABLED || discoveredAreaIds.includes(selectedArea.id);
+
+  const mapBounds = useMemo(() => {
+    const positions = SEED_AREAS.map((area) => area.mapPosition ?? { x: 0, y: 0 });
+    const xs = positions.map((position) => position.x);
+    const ys = positions.map((position) => position.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    return {
+      minX,
+      maxX,
+      minY,
+      maxY,
+      width: Math.max(1, maxX - minX),
+      height: Math.max(1, maxY - minY),
+    };
+  }, []);
 
   const groupedAreas = useMemo(() => {
     return GROUP_ORDER.map((group) => ({
@@ -134,9 +161,12 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
               const GroupIcon = style.icon;
               return (
                 <section key={group} className="mb-4">
-                  <div className={`mb-2 flex items-center gap-2 border px-2 py-1.5 text-xs font-bold ${style.color}`}>
+                  <div className={`mb-2 flex items-center justify-between gap-2 border px-2 py-1.5 text-xs font-bold ${style.color}`}>
+                    <div className="flex items-center gap-2">
                     <GroupIcon className="h-4 w-4" />
                     <span>{group}</span>
+                    </div>
+                    <span>{areas.length}</span>
                   </div>
                   <div className="space-y-1">
                     {areas.map((area) => {
@@ -183,21 +213,26 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
                 const isCurrent = area.id === currentAreaId;
                 const isSelected = area.id === selectedArea.id;
                 const discovered = DEBUG_EXPLORATION_ENABLED || discoveredAreaIds.includes(area.id);
-                const x = 50 + (area.mapPosition?.x ?? 0) * 4.3;
-                const y = 50 + (area.mapPosition?.y ?? 0) * 5.4;
+                const areaPosition = area.mapPosition ?? { x: 0, y: 0 };
+                const x = 7 + ((areaPosition.x - mapBounds.minX) / mapBounds.width) * 86;
+                const y = 8 + ((areaPosition.y - mapBounds.minY) / mapBounds.height) * 84;
 
                 return (
                   <button
                     key={area.id}
                     type="button"
                     onClick={() => setSelectedAreaId(area.id)}
-                    className={`absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 border transition-transform hover:scale-110 ${
+                    className={`absolute min-h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 border px-1.5 py-1 transition-transform hover:z-20 hover:scale-110 ${
                       isSelected ? 'border-yellow-300 bg-yellow-400 text-slate-950' : style.color
                     } ${locked ? 'opacity-45' : ''}`}
-                    style={{ left: `${Math.max(6, Math.min(94, x))}%`, top: `${Math.max(8, Math.min(92, y))}%` }}
+                    style={{ left: `${x}%`, top: `${y}%` }}
                     aria-label={area.name}
+                    title={area.name}
                   >
-                    {isCurrent ? <Navigation className="m-auto h-4 w-4" /> : discovered ? <MapPin className="m-auto h-4 w-4" /> : <Lock className="m-auto h-4 w-4" />}
+                    <span className="flex items-center gap-1">
+                      {isCurrent ? <Navigation className="h-3.5 w-3.5" /> : discovered ? <MapPin className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                      <span className="text-[10px] font-bold leading-none">{getAreaInitials(area.name)}</span>
+                    </span>
                   </button>
                 );
               })}
