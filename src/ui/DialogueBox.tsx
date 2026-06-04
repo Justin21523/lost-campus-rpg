@@ -4,14 +4,21 @@ import { useTypewriter } from '../hooks/useTypewriter';
 import { useDialogueStore } from '../stores/dialogueStore';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { useQuestStore } from '../stores/questStore';
+import { useDoorStore } from '../stores/doorStore';
+import { useCodexStore } from '../stores/codexStore';
+import { useFlagStore } from '../stores/flagStore';
 import type { DialogueChoice } from '../types/dialogue';
 
 export const DialogueBox = () => {
-  const { isActive, currentTreeId, currentNodeId, selectChoice, advanceDialogue, endDialogue } = useDialogueStore();
+  const { isActive, currentTreeId, currentNodeId, selectChoice, advanceDialogue, endDialogue } =
+    useDialogueStore();
   const hasItem = useInventoryStore((state) => state.hasItem);
   const quests = useQuestStore((state) => state.quests);
+  const isDoorUnlocked = useDoorStore((state) => state.isUnlocked);
+  const unlockedYokaiIds = useCodexStore((state) => state.unlockedYokaiIds);
+  const flags = useFlagStore((state) => state.flags);
 
-  const tree = SEED_DIALOGUES.find((dialogueTree) => dialogueTree.id === currentTreeId);
+  const tree = SEED_DIALOGUES.find((t) => t.id === currentTreeId);
   const node = currentNodeId ? tree?.nodes[currentNodeId] : undefined;
   const nodeIds = useMemo(() => (tree ? Object.keys(tree.nodes) : []), [tree]);
   const currentNodeIndex = currentNodeId ? nodeIds.indexOf(currentNodeId) : -1;
@@ -20,27 +27,43 @@ export const DialogueBox = () => {
 
   const availableChoices = useMemo(() => {
     if (!choices) return [];
-
     return choices.filter((choice) => {
       if (!choice.condition) return true;
-      if (choice.condition.type === 'hasItem') return hasItem(choice.condition.targetId);
-
-      const questStatus = quests[choice.condition.targetId]?.status;
-      if (choice.condition.type === 'questCompleted') return questStatus === 'Completed';
-      if (choice.condition.type === 'questInProgress') return questStatus === 'InProgress';
-
-      return false;
+      const cond = choice.condition;
+      switch (cond.type) {
+        case 'hasItem':
+          return hasItem(cond.targetId);
+        case 'questCompleted':
+          return quests[cond.targetId]?.status === 'Completed';
+        case 'questInProgress':
+          return quests[cond.targetId]?.status === 'InProgress';
+        case 'objectiveCompleted': {
+          const q = quests[cond.questId];
+          return q?.objectives.find((o) => o.id === cond.objectiveId)?.isCompleted ?? false;
+        }
+        case 'doorUnlocked':
+          return isDoorUnlocked(cond.doorId);
+        case 'codexDiscovered':
+          return unlockedYokaiIds.includes(cond.yokaiId);
+        case 'worldFlagSet':
+          return flags[cond.flag] === true;
+        default:
+          return false;
+      }
     });
-  }, [choices, hasItem, quests]);
+  }, [choices, hasItem, quests, isDoorUnlocked, unlockedYokaiIds, flags]);
 
   const activeQuestCount = useMemo(
-    () => Object.values(quests).filter((quest) => quest.status === 'InProgress').length,
+    () => Object.values(quests).filter((q) => q.status === 'InProgress').length,
     [quests]
   );
 
-  const choose = useCallback((choice: DialogueChoice) => {
-    selectChoice(choice.id);
-  }, [selectChoice]);
+  const choose = useCallback(
+    (choice: DialogueChoice) => {
+      selectChoice(choice.id);
+    },
+    [selectChoice]
+  );
 
   const continueDialogue = useCallback(() => {
     if (!isActive || !node) return;
@@ -71,15 +94,12 @@ export const DialogueBox = () => {
 
   useEffect(() => {
     if (!isActive) return;
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;
       if (event.code !== 'Enter' && event.code !== 'Space' && event.code !== 'KeyE') return;
-
       event.preventDefault();
       continueDialogue();
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [continueDialogue, isActive]);
@@ -88,9 +108,10 @@ export const DialogueBox = () => {
 
   const hasMultipleChoices = isComplete && availableChoices.length > 1;
   const canContinue = !isComplete || availableChoices.length <= 1 || !node.choices;
-  const progressLabel = currentNodeIndex >= 0 && nodeIds.length > 0
-    ? `${currentNodeIndex + 1}/${nodeIds.length}`
-    : '1/1';
+  const progressLabel =
+    currentNodeIndex >= 0 && nodeIds.length > 0
+      ? `${currentNodeIndex + 1}/${nodeIds.length}`
+      : '1/1';
 
   return (
     <div className="absolute inset-x-0 bottom-0 z-[60] pointer-events-none px-4 pb-4 sm:px-6 sm:pb-6">
@@ -114,11 +135,13 @@ export const DialogueBox = () => {
 
         <div className="grid gap-4 p-4 sm:grid-cols-[72px_1fr] sm:p-5">
           <div className="flex sm:block">
-            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold ${
-              node.speaker === 'System'
-                ? 'border-slate-500/60 bg-slate-800 text-slate-200'
-                : 'border-cyan-300/50 bg-cyan-950 text-cyan-100'
-            }`}>
+            <div
+              className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold ${
+                node.speaker === 'System'
+                  ? 'border-slate-500/60 bg-slate-800 text-slate-200'
+                  : 'border-cyan-300/50 bg-cyan-950 text-cyan-100'
+              }`}
+            >
               {node.speaker.charAt(0)}
             </div>
           </div>
@@ -137,7 +160,10 @@ export const DialogueBox = () => {
             </p>
 
             {isComplete && availableChoices.length > 1 && (
-              <div className="mt-4 grid gap-2 border-t border-white/10 pt-4" onClick={(event) => event.stopPropagation()}>
+              <div
+                className="mt-4 grid gap-2 border-t border-white/10 pt-4"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {availableChoices.map((choice) => (
                   <button
                     key={choice.id}
@@ -160,11 +186,13 @@ export const DialogueBox = () => {
         </div>
 
         <div className="flex items-center justify-between border-t border-white/10 bg-slate-900/70 px-4 py-3 text-sm text-slate-300">
-          <span>{hasMultipleChoices ? 'Select a response' : 'Click, Enter, Space, or E to continue'}</span>
+          <span>
+            {hasMultipleChoices ? 'Select a response' : 'Click, Enter, Space, or E to continue'}
+          </span>
           {!hasMultipleChoices && (
             <button
-              onClick={(event) => {
-                event.stopPropagation();
+              onClick={(e) => {
+                e.stopPropagation();
                 continueDialogue();
               }}
               className="rounded-md bg-cyan-500 px-4 py-2 font-semibold text-slate-950 transition-colors hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-200"

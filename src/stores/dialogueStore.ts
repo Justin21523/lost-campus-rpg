@@ -1,13 +1,16 @@
 import { create } from 'zustand';
 import { SEED_DIALOGUES } from '../data/dialogues';
-import { useInventoryStore } from './inventoryStore';   // [NEW]
-import { useQuestStore } from './questStore'; 
+import { useInventoryStore } from './inventoryStore';
+import { useQuestStore } from './questStore';
+import { useCodexStore } from './codexStore';
+import { useFlagStore } from './flagStore';
+import { autoSave } from '../game/save/autoSave';
 
 interface DialogueState {
   isActive: boolean;
   currentTreeId: string | null;
   currentNodeId: string | null;
-  startDialogue: (treeId: string) => void;
+  startDialogue: (treeId: string, startNodeId?: string) => void;
   selectChoice: (choiceId: string) => void;
   advanceDialogue: () => void;
   endDialogue: () => void;
@@ -17,45 +20,62 @@ export const useDialogueStore = create<DialogueState>((set, get) => ({
   isActive: false,
   currentTreeId: null,
   currentNodeId: null,
-  startDialogue: (treeId) => {
-    const tree = SEED_DIALOGUES.find(t => t.id === treeId);
+
+  startDialogue: (treeId, startNodeId) => {
+    const tree = SEED_DIALOGUES.find((t) => t.id === treeId);
     if (tree) {
-      set({ isActive: true, currentTreeId: treeId, currentNodeId: tree.rootNodeId });
+      const nodeId = startNodeId ?? tree.rootNodeId;
+      set({ isActive: true, currentTreeId: treeId, currentNodeId: nodeId });
     }
   },
+
   selectChoice: (choiceId) => {
     const { currentTreeId, currentNodeId } = get();
     if (!currentTreeId || !currentNodeId) return;
-    
-    const tree = SEED_DIALOGUES.find(t => t.id === currentTreeId);
+
+    const tree = SEED_DIALOGUES.find((t) => t.id === currentTreeId);
     const currentNode = tree?.nodes[currentNodeId];
-    const selectedChoice = currentNode?.choices?.find(c => c.id === choiceId);
+    const selected = currentNode?.choices?.find((c) => c.id === choiceId);
+    if (!selected) return;
 
-    if (selectedChoice) {
-      // 1. 執行 Effect
-      if (selectedChoice.effect?.type === 'addItem') {
-        useInventoryStore.getState().addItem(selectedChoice.effect.itemId, 1);
-      } else if (selectedChoice.effect?.type === 'updateObjective') {
-        useQuestStore.getState().updateObjective(
-          selectedChoice.effect.questId, 
-          selectedChoice.effect.objectiveId, 
-          true
-        );
+    // Execute effect
+    const effect = selected.effect;
+    if (effect) {
+      switch (effect.type) {
+        case 'addItem':
+          useInventoryStore.getState().addItem(effect.itemId, 1);
+          break;
+        case 'updateObjective':
+          useQuestStore.getState().updateObjective(effect.questId, effect.objectiveId, true);
+          break;
+        case 'startQuest':
+          useQuestStore.getState().startQuest(effect.questId);
+          break;
+        case 'completeQuest':
+          useQuestStore.getState().completeQuest(effect.questId);
+          break;
+        case 'discoverYokai':
+          useCodexStore.getState().unlockYokai(effect.yokaiId);
+          break;
+        case 'setWorldFlag':
+          useFlagStore.getState().setFlag(effect.flag);
+          break;
       }
+      autoSave();
+    }
 
-      // 2. 推進到下一個節點或結束
-      if (selectedChoice.nextNodeId) {
-        set({ currentNodeId: selectedChoice.nextNodeId });
-      } else {
-        get().endDialogue();
-      }
+    // Advance to next node or end
+    if (selected.nextNodeId) {
+      set({ currentNodeId: selected.nextNodeId });
+    } else {
+      get().endDialogue();
     }
   },
-  // [ADD] 支援舊版無 choices 節點的自動推進
+
   advanceDialogue: () => {
     const { currentTreeId, currentNodeId } = get();
     if (!currentTreeId || !currentNodeId) return;
-    const tree = SEED_DIALOGUES.find(t => t.id === currentTreeId);
+    const tree = SEED_DIALOGUES.find((t) => t.id === currentTreeId);
     const node = tree?.nodes[currentNodeId];
     if (node?.nextNodeId) {
       set({ currentNodeId: node.nextNodeId });
@@ -63,7 +83,8 @@ export const useDialogueStore = create<DialogueState>((set, get) => ({
       get().endDialogue();
     }
   },
+
   endDialogue: () => {
     set({ isActive: false, currentTreeId: null, currentNodeId: null });
-  }
+  },
 }));

@@ -62,7 +62,7 @@ const CentralCourtyardEnv = () => {
       <Building position={[-10, 2.5, -10]} />
       <Building position={[10, 2.5, -10]} />
 
-      {/* NPC */}
+      {/* Researcher Mina */}
       <Interactable
         id={SEED_NPCS[0].id}
         type="npc"
@@ -77,6 +77,24 @@ const CentralCourtyardEnv = () => {
         </mesh>
         <Text position={[0, 1.2, 0]} fontSize={0.3} color="white" anchorX="center" anchorY="middle">
           {SEED_NPCS[0].name}
+        </Text>
+      </Interactable>
+
+      {/* Whisper (Research Guide) */}
+      <Interactable
+        id={SEED_NPCS[1].id}
+        type="npc"
+        label={`Talk to ${SEED_NPCS[1].name}`}
+        position={[-5, 1, 5]}
+        isSolid
+        colliderArgs={[0.5, 1, 0.5]}
+      >
+        <mesh castShadow>
+          <capsuleGeometry args={[0.5, 1, 4, 8]} />
+          <meshStandardMaterial color="#e2e8f0" transparent opacity={0.85} />
+        </mesh>
+        <Text position={[0, 1.2, 0]} fontSize={0.3} color="white" anchorX="center" anchorY="middle">
+          {SEED_NPCS[1].name}
         </Text>
       </Interactable>
 

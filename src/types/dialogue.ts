@@ -3,36 +3,37 @@ export interface DialogueNode {
   speaker: string;
   text: string;
   nextNodeId?: string | null;
-  choices?: DialogueChoice[]; // [NEW] 若存在，則取代單一的 nextNodeId，改為讓玩家選擇
+  choices?: DialogueChoice[];
 }
+
 export interface DialogueTree {
   id: string;
   rootNodeId: string;
   nodes: Record<string, DialogueNode>;
 }
 
-// [UPDATE] 在檔案末尾新增以下型別，並更新 DialogueNode
-
-export interface DialogueCondition {
-  type: 'hasItem' | 'questInProgress' | 'questCompleted';
-  targetId: string; // itemId 或 questId
-}
+// Discriminated union — each condition type carries its own required fields
+export type DialogueCondition =
+  | { type: 'hasItem'; targetId: string }
+  | { type: 'questInProgress'; targetId: string }
+  | { type: 'questCompleted'; targetId: string }
+  | { type: 'objectiveCompleted'; questId: string; objectiveId: string }
+  | { type: 'doorUnlocked'; doorId: string }
+  | { type: 'codexDiscovered'; yokaiId: string }
+  | { type: 'worldFlagSet'; flag: string };
 
 export type DialogueEffect =
-  | {
-      type: 'addItem';
-      itemId: string;
-    }
-  | {
-      type: 'updateObjective';
-      questId: string;
-      objectiveId: string;
-    };
+  | { type: 'addItem'; itemId: string }
+  | { type: 'updateObjective'; questId: string; objectiveId: string }
+  | { type: 'startQuest'; questId: string }
+  | { type: 'discoverYokai'; yokaiId: string }
+  | { type: 'setWorldFlag'; flag: string }
+  | { type: 'completeQuest'; questId: string };
 
 export interface DialogueChoice {
   id: string;
   text: string;
   nextNodeId: string | null;
-  condition?: DialogueCondition; // 若存在，需滿足條件才顯示此選項
-  effect?: DialogueEffect;       // 選擇此選項後觸發的遊戲狀態改變
+  condition?: DialogueCondition;
+  effect?: DialogueEffect;
 }
