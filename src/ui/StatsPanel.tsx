@@ -1,7 +1,8 @@
-import { X, BarChart2 } from 'lucide-react';
+import { BarChart2 } from 'lucide-react';
 import { useProgressionStore, expToNextLevel, getFriendshipLevel } from '../stores/progressionStore';
 import { useCodexStore } from '../stores/codexStore';
 import { SEED_YOKAI } from '../data/yokai';
+import { PanelShell } from './PanelShell';
 
 const FRIENDSHIP_COLORS: Record<string, string> = {
   Partner: 'text-yellow-400',
@@ -35,22 +36,8 @@ export const StatsPanel = ({ isOpen, onClose }: StatsPanelProps) => {
   const discoveredYokai = SEED_YOKAI.filter((y) => unlockedYokaiIds.includes(y.id));
 
   return (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-yellow-600/50 rounded-xl w-full max-w-lg flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-yellow-600/30">
-          <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
-            <BarChart2 className="w-6 h-6" /> Player Stats
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors"
-          >
-            <X size={24} />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+    <PanelShell isOpen={isOpen} onClose={onClose} title="Player Stats" accent="amber" size="md" icon={<BarChart2 className="h-5 w-5" />}>
+        <div className="space-y-6">
           {/* Level + EXP */}
           <section>
             <div className="flex items-center justify-between mb-2">
@@ -124,11 +111,6 @@ export const StatsPanel = ({ isOpen, onClose }: StatsPanelProps) => {
             )}
           </section>
         </div>
-
-        <div className="border-t border-yellow-600/20 px-4 py-3 text-xs text-gray-500">
-          Press [P] to close
-        </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

@@ -1,8 +1,9 @@
-import { X, BookOpen } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useQuestStore } from '../stores/questStore';
 import type { Quest, QuestObjective } from '../types/quest';
 import type { QuestCategory } from '../types/yokaiQuest';
 import { evaluateYokaiObjective } from '../game/quest/yokaiQuestEvaluator';
+import { PanelShell } from './PanelShell';
 
 interface QuestPanelProps {
   isOpen: boolean;
@@ -77,21 +78,8 @@ export const QuestPanel = ({ isOpen, onClose }: QuestPanelProps) => {
   const completedQuests = Object.values(quests).filter((q) => q.status === 'Completed');
 
   return (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-yellow-600/50 rounded-xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between p-4 border-b border-yellow-600/30">
-          <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
-            <BookOpen className="w-6 h-6" /> Quest Journal
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors"
-          >
-            <X size={24} />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+    <PanelShell isOpen={isOpen} onClose={onClose} title="Quest Journal" accent="amber" size="lg" icon={<BookOpen className="h-5 w-5" />}>
+        <div className="space-y-6">
           <section>
             <h3 className="text-sm font-bold uppercase tracking-wider text-yellow-500 mb-3">
               In Progress ({inProgressQuests.length})
@@ -122,11 +110,6 @@ export const QuestPanel = ({ isOpen, onClose }: QuestPanelProps) => {
             )}
           </section>
         </div>
-
-        <div className="border-t border-yellow-600/20 px-4 py-3 text-xs text-gray-500">
-          Press [J] to close
-        </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { CalendarDays, CheckCircle2, Gift, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Gift } from 'lucide-react';
+import { PanelShell } from './PanelShell';
 import { SEED_DAILY_QUESTS } from '../data/dailyQuests';
 import { SEED_ITEMS } from '../data/items';
 import { useDailyQuestStore } from '../stores/dailyQuestStore';
@@ -50,26 +51,16 @@ export const DailyQuestPanel = ({ isOpen, onClose }: DailyQuestPanelProps) => {
   };
 
   return (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-cyan-600/50 rounded-xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between p-4 border-b border-cyan-600/30">
-          <h2 className="text-2xl font-bold text-cyan-300 flex items-center gap-2">
-            <CalendarDays className="w-6 h-6" /> Daily Quests
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors"
-            aria-label="Close daily quests"
-          >
-            <X size={24} />
-          </button>
-        </div>
-
-        <div className="px-6 pt-4 text-xs text-gray-500">
-          Local reset date: <span className="text-cyan-300">{lastDailyResetDate}</span>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-6 space-y-3">
+    <PanelShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Daily Quests"
+      subtitle={`Local reset date: ${lastDailyResetDate}`}
+      accent="cyan"
+      size="lg"
+      icon={<CalendarDays className="h-5 w-5" />}
+    >
+        <div className="space-y-3">
           {SEED_DAILY_QUESTS.map((quest) => {
             const progress = progressByQuestId[quest.id] ?? {
               currentCount: 0,
@@ -130,11 +121,6 @@ export const DailyQuestPanel = ({ isOpen, onClose }: DailyQuestPanelProps) => {
             );
           })}
         </div>
-
-        <div className="border-t border-cyan-600/20 px-4 py-3 text-xs text-gray-500">
-          Press [L] to close
-        </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

@@ -5,7 +5,7 @@ import { YOKAI_DEFINITIONS } from '../data/yokaiDefinitions';
 import type { VerificationStatus, SourceReference } from '../types/source';
 import type { YokaiTribe, YokaiRankByGame } from '../types/yokai';
 import { YokaiStubSwatch } from './YokaiStubSwatch';
-import { X } from 'lucide-react';
+import { PanelShell } from './PanelShell';
 
 const STATUS_STYLE: Record<string, string> = {
   Confirmed: 'bg-green-900/30 border-green-500 text-green-400',
@@ -52,27 +52,17 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
     ...CODEX_ENTRIES.filter((y) => !isUnlocked(y.id)),
   ];
 
-  if (!isOpen) return null;
-
   return (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-yellow-600/50 rounded-xl w-full max-w-4xl h-[80vh] flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-yellow-600/30">
-          <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
-            📖 Yokai Codex{' '}
-            <span className="text-sm text-gray-400 font-normal">
-              ({unlockedYokaiIds.length} / {CODEX_ENTRIES.length})
-            </span>
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors"
-          >
-            <X size={24} />
-          </button>
-        </div>
-
+    <PanelShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Yokai Codex"
+      subtitle={`${unlockedYokaiIds.length} / ${CODEX_ENTRIES.length} discovered`}
+      accent="amber"
+      size="xl"
+      icon={<span className="text-lg">📖</span>}
+      bodyClassName="flex min-h-0"
+    >
         {/* Content */}
         <div className="flex flex-1 overflow-hidden">
           {/* Left: List — all yokai, locked shown as ??? */}
@@ -204,7 +194,6 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

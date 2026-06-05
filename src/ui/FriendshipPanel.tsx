@@ -1,4 +1,5 @@
-import { Heart, X } from 'lucide-react';
+import { Heart } from 'lucide-react';
+import { PanelShell } from './PanelShell';
 import { useFriendshipStore } from '../stores/friendshipStore';
 import { useRecruitmentStore } from '../stores/recruitmentStore';
 import { YOKAI_DEFINITIONS, getYokaiDefinition } from '../data/yokaiDefinitions';
@@ -23,18 +24,17 @@ export const FriendshipPanel = ({ isOpen, onClose }: FriendshipPanelProps) => {
   });
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md">
-      <div className="flex h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-pink-700/50 bg-slate-950/95 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-pink-900/40 to-slate-900 px-6 py-4">
-          <div className="flex items-center gap-2">
-            <Heart className="h-5 w-5 text-pink-300" />
-            <h2 className="text-xl font-bold text-slate-50">Friends</h2>
-            <span className="ml-2 text-xs text-slate-500">{known.length} known</span>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X size={22} /></button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <PanelShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Friends"
+      subtitle={`${known.length} known`}
+      accent="rose"
+      size="md"
+      icon={<Heart className="h-5 w-5" />}
+      bodyClassName="min-h-0 overflow-y-auto p-4"
+    >
+        <div>
           {known.length === 0 ? (
             <p className="py-10 text-center text-slate-500">No yokai met yet. Explore and observe yokai in the world.</p>
           ) : (
@@ -69,7 +69,6 @@ export const FriendshipPanel = ({ isOpen, onClose }: FriendshipPanelProps) => {
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

@@ -17,8 +17,8 @@ import {
   Swords,
   Trees,
   Waves,
-  X,
 } from 'lucide-react';
+import { PanelShell } from './PanelShell';
 import { usePlayerStore } from '../stores/playerStore';
 import { useWorldStore } from '../stores/worldStore';
 import { useQuestStore } from '../stores/questStore';
@@ -119,42 +119,27 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-      <div className="flex h-[86vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-950/95 shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-indigo-900/40 via-slate-900 to-slate-900 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-yellow-500/15 ring-1 ring-yellow-400/40">
-              <Compass className="h-6 w-6 text-yellow-300" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-50">World Map</h2>
-              <p className="text-xs text-slate-400">
-                {discoveredAreaIds.length} / {SEED_AREAS.length} discovered · all regions selectable
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative hidden sm:block">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search area…"
-                className="w-48 rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-yellow-500/60 focus:outline-none"
-              />
-            </div>
-            <button
-              onClick={onClose}
-              type="button"
-              aria-label="Close map"
-              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-            >
-              <X size={22} />
-            </button>
-          </div>
+    <PanelShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="World Map"
+      subtitle={`${discoveredAreaIds.length} / ${SEED_AREAS.length} discovered · all regions selectable`}
+      accent="slate"
+      size="xl"
+      icon={<Compass className="h-5 w-5 text-yellow-300" />}
+      bodyClassName="flex min-h-0"
+      headerRight={
+        <div className="relative hidden sm:block">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search area…"
+            className="w-48 rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-yellow-500/60 focus:outline-none"
+          />
         </div>
-
+      }
+    >
         <div className="flex min-h-0 flex-1">
           {/* Region board */}
           <div className="min-h-0 flex-1 overflow-auto p-4">
@@ -309,7 +294,6 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
             </div>
           </aside>
         </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

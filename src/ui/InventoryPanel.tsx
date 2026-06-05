@@ -1,7 +1,8 @@
 import { useInventoryStore } from '../stores/inventoryStore';
 import { SEED_ITEMS } from '../data/items';
-import { X, Package } from 'lucide-react';
+import { Package } from 'lucide-react';
 import type { Item } from '../types/item';
+import { PanelShell } from './PanelShell';
 
 interface InventoryPanelProps {
   isOpen: boolean;
@@ -37,20 +38,8 @@ export const InventoryPanel = ({ isOpen, onClose, isInBattle = false, onUseInBat
   };
 
   return (
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-gray-900 border border-yellow-600/50 rounded-xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-yellow-600/30">
-          <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
-            <Package className="w-6 h-6" /> Inventory
-          </h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors">
-            <X size={24} />
-          </button>
-        </div>
-
-        {/* Grid Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+    <PanelShell isOpen={isOpen} onClose={onClose} title="Inventory" accent="amber" size="lg" icon={<Package className="h-5 w-5" />}>
+        <div>
           {ownedItems.length === 0 ? (
             <div className="text-center text-gray-500 py-12 italic">Your bag is empty.</div>
           ) : (
@@ -86,7 +75,6 @@ export const InventoryPanel = ({ isOpen, onClose, isInBattle = false, onUseInBat
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };

@@ -1,6 +1,7 @@
-import { Settings, X } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { DENSITIES, LAYER_KEYS, useAudioStore } from '../stores/audioStore';
 import type { AmbientLayer } from '../stores/audioStore';
+import { PanelShell } from './PanelShell';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -60,25 +61,9 @@ export const SettingsPanel = ({ isOpen, onClose }: SettingsPanelProps) => {
     setTimeScale,
   } = useAudioStore();
 
-  if (!isOpen) return null;
-
   return (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-cyan-600/50 rounded-xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between p-4 border-b border-cyan-600/30">
-          <h2 className="text-2xl font-bold text-cyan-300 flex items-center gap-2">
-            <Settings className="w-6 h-6" /> Settings
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors"
-            aria-label="Close settings"
-          >
-            <X className="w-6 h-6" />
-          </button>
-        </div>
-
-        <div className="p-4 overflow-y-auto text-white space-y-6">
+    <PanelShell isOpen={isOpen} onClose={onClose} title="Settings" accent="cyan" size="sm" icon={<Settings className="h-5 w-5" />}>
+        <div className="text-white space-y-6">
           {/* ── Audio ── */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
@@ -167,7 +152,6 @@ export const SettingsPanel = ({ isOpen, onClose }: SettingsPanelProps) => {
             Settings are saved automatically, separate from your game save.
           </p>
         </div>
-      </div>
-    </div>
+    </PanelShell>
   );
 };
