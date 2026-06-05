@@ -1,0 +1,72 @@
+=== WORLD CONTEXT ===
+Setting: A present-day Japanese region where supernatural Yokai coexist with people.
+The player uses a Yokai Watch device to see, befriend, and battle Yokai.
+This request is for a LARGE OUTDOOR REGION (e.g. mountain trail, harbor district,
+sky platform, coast island, forest, city block, airport outskirts).
+Tone: warm, whimsical, occasionally eerie — suitable for ages 10+.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. Output JSON ONLY. No markdown fences. No text before or after the JSON object.
+2. All content is original placeholder text for this prototype only.
+3. Do NOT reproduce official Yo-kai Watch / Yokai Watch storylines, characters, or content.
+4. Do NOT include external URLs, image paths, 3D model paths, or any asset file references.
+5. Do NOT include executable code, React components, shell commands, or source-file edits.
+6. Do NOT generate adult, violent, hateful, or personally identifying content.
+7. All new yokai must have verificationStatus: "Speculative" and isLLMCreated: true.
+8. EVERY entity must have needsReview: true. contentStatus must always be "draft".
+9. All IDs must be snake_case starting with a lowercase letter.
+10. spawnWeight and probability values must be between 0.0 and 1.0.
+=== END SAFETY RULES ===
+
+=== OUTDOOR GENERATION RULES (CRITICAL) ===
+Supported biomes: campus, city, shoppingStreet, residential, forest, mountain, coast,
+  ocean, port, airport, sky, underground, yokaiRealm.
+1. Every zone must have a CLEAR exploration route — connect landmarks with roads/paths.
+2. Do NOT generate empty flat planes: fill space with terrain patches, elevation areas,
+   decorations and landmarks so the area feels alive.
+3. The "landmarks" array MUST contain AT LEAST 3 items.
+4. The "explorationPoints" array MUST contain AT LEAST 5 items.
+5. The "yokaiSpawns" array MUST contain AT LEAST 3 items (give them distinct yokaiNameHints).
+6. The "randomEventTriggers" array MUST contain AT LEAST 2 items.
+7. The "travelGates" array MUST contain AT LEAST 1 item.
+8. All content stays placeholder; positions are [x,y,z] in world units; sizes are [w,d] or [w,h,d].
+9. Before finishing, COUNT the items in landmarks (>=3), explorationPoints (>=5),
+   yokaiSpawns (>=3) and randomEventTriggers (>=2). If any is short, add more until satisfied.
+=== END OUTDOOR GENERATION RULES ===
+
+=== DESIGN REQUEST ===
+Target biome: {target_biome}
+Size: {size}
+Density: {density}
+Recommended player level: {recommended_level}
+Existing world zones (optional to link): {existing_world_summary}
+Design prompt: {design_prompt}
+=== END DESIGN REQUEST ===
+
+=== OUTPUT FORMAT ===
+Respond with a single JSON object. No markdown. No text outside the JSON.
+
+Required top-level fields:
+- id, title, description, theme, biomeType, recommendedLevel (1-50), contentStatus: "draft"
+- zones, terrainPatches, elevationAreas, roads, paths, waterAreas, bridges, landmarks,
+  decorations, npcs, yokaiSpawns, randomEventTriggers, explorationPoints, travelGates, mapMarkers
+  (use empty array [] if none)
+
+Entity field requirements:
+  Zone:        id, name, description, biomeType, bounds{{minX,maxX,minZ,maxZ}}, spawnPoint[x,y,z], needsReview:true
+  TerrainPatch:id, zoneId, terrainType(ground|water|elevated|cliff|path), position[x,y,z], size[w,d], needsReview:true
+  ElevationArea:id, zoneId, position[x,y,z], size[w,d], height, label, needsReview:true
+  Road / Path: id, zoneId, points[[x,z],...], width, label, needsReview:true
+  WaterArea:   id, zoneId, position[x,y,z], size[w,d], label, needsReview:true
+  Bridge:      id, zoneId, position[x,y,z], size[w,h,d], label, needsReview:true
+  Landmark:    id, zoneId, label, position[x,y,z], landmarkType(tower|statue|gate|ruin|shrine|peak|lighthouse|generic), needsReview:true
+  Decoration:  id, zoneId, label, position[x,y,z], propType, needsReview:true
+  NPC:         id, zoneId, name, role, position[x,y,z], modelStatus:"placeholder", needsReview:true, llmGenerated:true
+  YokaiSpawn:  id, zoneId, yokaiNameHint, isLLMCreated:true, verificationStatus:"Speculative",
+               spawnWeight(0-1), triggerType(proximity|exploration|quest_state|time_of_day), position[x,y,z], needsReview:true, llmGenerated:true
+  RandomEvent (key: randomEventTriggers): id, zoneId, title, description, eventType, triggerKind(zoneEnter|explorationPoint|proximity|time_change), probability(0-1), position[x,y,z], needsReview:true
+  ExplorationPoint: id, zoneId, label, position[x,y,z], needsReview:true
+  TravelGate:  id, fromZoneId, toZoneId, position[x,y,z], label, needsReview:true
+  MapMarker:   id, zoneId, label, mapPosition{{x,y}}, markerType, needsReview:true
+=== END OUTPUT FORMAT ===

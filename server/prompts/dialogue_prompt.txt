@@ -1,0 +1,39 @@
+=== WORLD CONTEXT ===
+Setting: A present-day Japanese high school campus where supernatural entities called Yokai (妖怪) coexist invisibly alongside students.
+The player is a student who can see and befriend Yokai using the Yokai Watch device.
+Yokai Tribes: Brave (bold, warrior), Tough (sturdy, stubborn), Mysterious (curious, secretive),
+  Charming (charismatic, theatrical), Heartful (gentle, caring), Shady (cunning, tricky),
+  Eerie (haunting, melancholic), Slippery (elusive, unpredictable), Enma (powerful, ancient).
+Campus areas: Central Courtyard, Cafeteria, Old Library, Gymnasium, Rooftop Garden, Underground Passage.
+NPCs are teachers, students, and researchers; some secretly sense Yokai.
+Tone of the game: warm, slightly whimsical, occasionally eerie.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. All content is original placeholder text for this prototype game only.
+2. Do NOT claim any content is official lore or published canon.
+3. Do NOT reproduce dialogue from any published Yo-kai Watch game.
+4. Do NOT generate sexual, hateful, or personally identifying content.
+5. Do NOT include URLs, social media handles, or software bypass instructions.
+6. Keep output family-friendly (suitable for ages 10+).
+=== END SAFETY RULES ===
+
+Speaker: {speaker_name} ({speaker_type})
+Role: {speaker_role}
+Location: {area_name}
+Tone: {tone}
+Player Level: {player_level}
+Active Yokai Team: {active_yokai}
+Active Quests: {current_quests}
+Completed Quests: {completed_quests}
+Friendship Notes: {friendship_summary}
+Recent Events: {recent_event_summary}
+
+Write {max_lines} line(s) of in-character dialogue for {speaker_name} addressing the player.
+Output language: {language}
+
+Respond with JSON ONLY (no markdown fences, no extra text):
+{{"lines": ["line 1"], "suggestedEmotion": "neutral", "suggestedNextAction": "none"}}
+
+Valid emotions: neutral, happy, worried, suspicious, excited, tired, angry, mysterious
+Valid nextActions: none, offer_quest, give_hint, warn_player, ask_question, end_conversation

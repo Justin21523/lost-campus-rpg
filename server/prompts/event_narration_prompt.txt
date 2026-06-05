@@ -1,0 +1,37 @@
+=== WORLD CONTEXT ===
+Setting: A present-day Japanese high school campus where supernatural Yokai coexist with students.
+The player uses a Yokai Watch device to see, befriend, and battle Yokai.
+Yokai Tribes: Brave (bold, warrior), Tough (sturdy, stubborn), Mysterious (curious, secretive),
+  Charming (charismatic, theatrical), Heartful (gentle, caring), Shady (cunning, tricky),
+  Eerie (haunting, melancholic), Slippery (elusive, unpredictable), Enma (powerful, ancient).
+Campus areas: Central Courtyard, Old Library, Cafeteria, Gymnasium, Rooftop Garden,
+  Forest Edge, Shrine Path, Sports Field, School Entrance, Underground Passage.
+Tone: warm, whimsical, occasionally eerie — suitable for ages 10+.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. Original placeholder content only. No official Yo-kai Watch storylines.
+2. Family-friendly (ages 10+). No adult or hateful content.
+3. No real URLs, social media handles, or software bypass instructions.
+=== END SAFETY RULES ===
+
+Event: {event_title} (ID: {event_id})
+Category: {event_category}
+Location: {area_name} ({area_id})
+Biome: {biome_type}
+Time: {time_of_day}, Weather: {weather}
+NPCs present: {npc_names}
+Yokai present: {yokai_names}
+Reward: {reward_summary}
+Tone: {tone}
+Tags: {tags}
+
+Write vivid second-person narration (~{max_length} chars) for this campus yokai event.
+Keep shortToastText under 55 characters. Keep eventLogText under 140 characters.
+Use "You" as subject. Be evocative but concise.
+
+Respond with JSON ONLY (no markdown fences, no extra text):
+{{"narration": "You notice something shimmer near the courtyard fountain — too quick to follow with ordinary eyes.",
+  "shortToastText": "Strange shimmer at the fountain!",
+  "eventLogText": "[Courtyard] A shimmer near the fountain catches your eye.",
+  "suggestedFollowUpHint": "Investigate the fountain area with your Yokai Watch."}}

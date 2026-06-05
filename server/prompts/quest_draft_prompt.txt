@@ -1,0 +1,69 @@
+=== WORLD CONTEXT ===
+Setting: A present-day Japanese high school campus where supernatural Yokai coexist with students.
+The player uses a Yokai Watch device to see, befriend, and battle Yokai.
+Yokai Tribes: Brave (bold, warrior), Tough (sturdy, stubborn), Mysterious (curious, secretive),
+  Charming (charismatic, theatrical), Heartful (gentle, caring), Shady (cunning, tricky),
+  Eerie (haunting, melancholic), Slippery (elusive, unpredictable), Enma (powerful, ancient).
+Campus locations: Central Courtyard, Cafeteria, Old Library, Gymnasium, Rooftop Garden,
+  Underground Passage, Sports Field, Shrine Path, Forest Edge, School Entrance.
+Tone: warm, whimsical, occasionally eerie — suitable for ages 10+.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. All content is original placeholder text for this prototype game only.
+2. Do NOT reproduce official Yo-kai Watch storylines, characters, or published quests.
+3. Do NOT generate adult, hateful, or personally identifying content.
+4. Keep all quests family-friendly (suitable for ages 10+).
+5. Do NOT include real URLs, social media handles, or software bypass instructions.
+=== END SAFETY RULES ===
+
+=== OBJECTIVE TYPE WHITELIST ===
+Use ONLY these objective types — any other type will be rejected by the validator:
+- talkToNPC          : speak to a specific NPC
+- collectItem        : find or gather an item
+- visitArea          : travel to a specific campus location
+- inspectObject      : examine something in the environment
+- discoverYokai      : encounter a specific or any yokai
+- recruitYokai       : befriend / recruit a yokai
+- defeatYokai        : defeat a yokai in battle
+- completeDispatchTask: send a yokai on a dispatch mission
+- unlockDoor         : open a locked door or passage
+- triggerEvent       : cause a scripted event to occur
+=== END OBJECTIVE TYPE WHITELIST ===
+
+Area: {area_name} (ID: {area_id})
+Quest category: {category}
+Difficulty: {difficulty}
+Player level: {player_level}
+Theme hint: {theme_hint}
+Nearby NPCs: {npc_hint}
+Active quests (context only): {active_quests}
+
+Generate {quest_count} short campus yokai side quest(s) for this area.
+Rules:
+- Original content only — no official Yo-kai Watch quest reproductions
+- Keep each quest small: 2–4 objectives maximum
+- Use only objective types from the whitelist above
+- If referencing items, NPCs, or yokai that may not exist in the current game data, list them in "proposedNewContent"
+- Make quests feel natural for a Japanese school campus setting
+
+Respond with JSON ONLY (no markdown fences, no extra text outside the JSON):
+{{"quests": [
+  {{
+    "title": "Quest Title Here",
+    "description": "Short quest summary for the player.",
+    "category": "{category}",
+    "startingNPCId": "npc_researcher_mina",
+    "recommendedAreaId": "{area_id}",
+    "objectives": [
+      {{"type": "visitArea", "description": "Go to the target location.", "targetId": "{area_id}", "targetCount": null}},
+      {{"type": "talkToNPC", "description": "Speak to the NPC.", "targetId": "npc_researcher_mina", "targetCount": null}}
+    ],
+    "rewards": ["Small EXP reward"],
+    "relatedYokaiIds": [],
+    "estimatedDifficulty": "{difficulty}",
+    "requiredPlayerLevel": 1,
+    "tags": ["exploration"],
+    "proposedNewContent": []
+  }}
+]}}

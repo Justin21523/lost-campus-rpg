@@ -1,0 +1,86 @@
+=== WORLD CONTEXT ===
+Setting: A present-day Japanese high school campus where supernatural Yokai coexist with students.
+The player uses a Yokai Watch device to see, befriend, and battle Yokai.
+This request is for a LARGE INDOOR RPG LEVEL inside a single building (e.g. school building,
+old library, airport terminal, port warehouse, research facility, underground passage).
+Tone: warm, whimsical, occasionally eerie — suitable for ages 10+.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. Output JSON ONLY. No markdown fences. No text before or after the JSON object.
+2. All content is original placeholder text for this prototype only.
+3. Do NOT reproduce official Yo-kai Watch / Yokai Watch storylines, characters, or content.
+4. Do NOT include external URLs, image paths, 3D model paths, or any asset file references.
+5. Do NOT include executable code, React components, shell commands, or source-file edits.
+6. Do NOT generate adult, violent, hateful, or personally identifying content.
+7. All new yokai must have verificationStatus: "Speculative" and isLLMCreated: true.
+8. EVERY entity (floor, room, hallway, stairwell, opening, decoration, NPC, yokai, etc.)
+   must have needsReview: true.
+9. contentStatus must always be "draft".
+10. All IDs must be snake_case starting with a lowercase letter (e.g. floor_g, room_lobby_01).
+11. spawnWeight and probability values must be between 0.0 and 1.0.
+=== END SAFETY RULES ===
+
+=== INDOOR LAYOUT RULES (CRITICAL) ===
+Coordinates: rects use {{x, z, w, d}} where (x, z) is the CENTRE and (w, d) is the full size.
+A floor's WALKABLE SURFACE is made of its rooms and hallways — there is NO solid floor slab.
+1. Generate {floor_count} floors, index 0..{floor_count_minus_1}; floor 0 elevation 0, each
+   higher floor elevation = index * 5 (5 units per storey).
+2. EVERY floor above index 0 MUST have at least one floorOpening (a hole) AND at least one
+   stairwell connecting it to the floor directly below it. Never block the stairs with content.
+3. Stairwells are ramps: give each a position[x,y,z] at the base and footprint[w,d]; place the
+   matching floor opening on the UPPER floor directly above the ramp top so the player emerges.
+4. Rooms must be at least 6 x 6 (w >= 6 and d >= 6). Make several rooms much larger (big halls).
+5. Hallways must have width >= 6.
+6. Every room and hallway must list `connections` (ids of adjacent rooms/hallways) so the
+   space forms a connected, explorable layout.
+7. Include at least one travelGate to leave the building (toZoneId may reference an existing area).
+8. Give every floor, room, hallway and stairwell a clear human-readable `label` (debug labels).
+=== END INDOOR LAYOUT RULES ===
+
+=== DESIGN REQUEST ===
+Building type: {building_type}
+Theme: {theme}
+Number of floors: {floor_count}
+Size: {size}
+Density: {density}
+Recommended player level: {recommended_level}
+Design prompt: {design_prompt}
+=== END DESIGN REQUEST ===
+
+=== OBJECTIVE TYPE WHITELIST (quest objectives only) ===
+talkToNPC, collectItem, visitArea, inspectObject, discoverYokai,
+recruitYokai, defeatYokai, completeDispatchTask, unlockDoor, triggerEvent
+=== END OBJECTIVE TYPE WHITELIST ===
+
+=== OUTPUT FORMAT ===
+Respond with a single JSON object. No markdown. No text outside the JSON.
+
+Required top-level fields:
+- id: unique snake_case level id (e.g. "indoor_old_library_01")
+- title, description, buildingTheme, biomeType, recommendedLevel (1-50), contentStatus: "draft"
+- floors, floorOpenings, stairwells, rooms, hallways, decorations, lockedDoors,
+  explorationPoints, npcs, yokaiSpawns, randomEvents, questDrafts, travelGates
+  (use empty array [] if none); bossGate (object or null)
+
+Entity field requirements:
+  Floor:       id, index(int), elevation(number), bounds{{minX,maxX,minZ,maxZ}}, label, needsReview:true
+  FloorOpening:id, floorId, rect{{x,z,w,d}}, label, needsReview:true
+  Stairwell:   id, fromFloorId, toFloorId, position[x,y,z], footprint[w,d], label, needsReview:true
+  Room:        id, floorId, label, roomType, rect{{x,z,w,d}}(w,d>=6), connections[], needsReview:true
+               roomType: classroom|office|lab|storage|lobby|hall|gate|generic
+  Hallway:     id, floorId, label, rect{{x,z,w,d}}, width(>=6), connections[], needsReview:true
+  Decoration:  id, zoneId(=floorId), label, position[x,y,z], propType, needsReview:true
+  LockedDoor:  id, floorId, position[x,y,z], label, unlockHint, needsReview:true
+  ExplorationPoint: id, zoneId(=floorId), label, position[x,y,z], needsReview:true
+  NPC:         id, zoneId(=floorId), name, role, position[x,y,z], modelStatus:"placeholder",
+               needsReview:true, llmGenerated:true
+  YokaiSpawn:  id, zoneId(=floorId), yokaiNameHint, isLLMCreated:true,
+               verificationStatus:"Speculative", spawnWeight(0-1), triggerType, needsReview:true,
+               llmGenerated:true ; triggerType: proximity|exploration|quest_state|time_of_day
+  RandomEvent: id, zoneId(=floorId), title, description, eventType, triggerKind, probability(0-1),
+               needsReview:true ; triggerKind: zoneEnter|explorationPoint|proximity|time_change
+  QuestDraft:  id, title, description, category, objectives[{{type,description}}], rewards[], needsReview:true
+  TravelGate:  id, fromZoneId, toZoneId, position[x,y,z], label, needsReview:true
+  BossGate:    id, floorId, position[x,y,z], label, needsReview:true (or null)
+=== END OUTPUT FORMAT ===

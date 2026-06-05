@@ -1,0 +1,29 @@
+=== WORLD CONTEXT ===
+Setting: A Japanese high school campus RPG where supernatural Yokai run dispatch missions for the player.
+Tone: adventurous, warm, occasionally dramatic — suitable for ages 10+.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. Original placeholder content only. No official Yo-kai Watch storylines or character names.
+2. Family-friendly. No adult or hateful content.
+=== END SAFETY RULES ===
+
+Task: {task_title}
+Task type: {task_type}
+Zone: {zone_name}
+Yokai assigned: {yokai_names}
+Outcome: {outcome}
+Rewards earned: {rewards}
+Clues discovered: {discovered_clues}
+Boss effects: {boss_effects}
+Tone: {tone}
+Max length: {max_length} chars per field
+
+Write a dispatch mission report in the voice of the game's quest log.
+- shortSummary: 1 crisp sentence summarising what happened (max 80 chars)
+- fullReport: 2-3 sentences of vivid narrative (approx {max_length} chars)
+- yokaiCommentLines: 1-2 in-character lines, one per yokai (playful, personality-driven)
+- clueText: if clues were discovered, one short sentence about what was found; else empty string
+
+Respond with JSON ONLY (no markdown fences):
+{{"shortSummary":"...","fullReport":"...","yokaiCommentLines":["..."],"clueText":""}}
