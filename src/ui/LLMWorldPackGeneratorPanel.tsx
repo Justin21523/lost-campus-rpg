@@ -1,0 +1,764 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Eye,
+  Layers,
+  Loader2,
+  PackagePlus,
+  Rocket,
+  Save,
+  ShieldCheck,
+  ThumbsUp,
+  Trash2,
+  Undo2,
+  XCircle,
+} from 'lucide-react';
+import { validateWorldPack } from '../game/generation/worldPackValidator';
+import { validateIndoorLevel } from '../game/generation/indoorLevelValidator';
+import { validateOutdoorRegion } from '../game/generation/outdoorRegionValidator';
+import { useGeneratedContentStore } from '../stores/generatedContentStore';
+import { useWorldPreviewStore } from '../stores/worldPreviewStore';
+import { generateWorldPack, generateIndoorLevel, generateOutdoorRegion } from '../services/llmService';
+import type { ValidationReport } from '../types/generatedWorld';
+import type { AnyGeneratedDraft } from '../types/generatedDraft';
+import { draftKind } from '../types/generatedDraft';
+import type { IndoorLevelDraft } from '../types/indoorLevel';
+import type { OutdoorRegionDraft } from '../types/outdoorRegion';
+import type { GeneratedWorldPackDraft } from '../types/generatedWorld';
+import { OUTDOOR_BIOMES } from '../types/outdoorRegion';
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+type GenMode = 'worldPack' | 'indoor' | 'outdoor';
+
+const BIOME_OPTIONS = [
+  'campus', 'coastal', 'forest', 'shrine', 'rooftop',
+  'underground', 'park', 'urban', 'classroom', 'library',
+] as const;
+
+const INDOOR_BUILDING_TYPES = [
+  'school_building', 'old_library', 'airport_terminal', 'port_warehouse',
+  'research_facility', 'underground_passage', 'shopping_mall', 'generic',
+] as const;
+const SIZE_OPTIONS = ['small', 'medium', 'large'] as const;
+const DENSITY_OPTIONS = ['sparse', 'medium', 'dense'] as const;
+
+const EXISTING_WORLD_DEFAULT =
+  'area_central_courtyard (Central Courtyard), area_old_library_entrance (Old Library Entrance), ' +
+  'area_school_rooftop (School Rooftop), area_shrine_path (Shrine Path), ' +
+  'area_forest_edge (Forest Edge), area_school_entrance (School Entrance), ' +
+  'area_main_gate (Main Gate), area_student_plaza (Student Plaza)';
+
+type TabId = 'raw' | 'draft' | 'validation';
+
+// ── Small helpers ─────────────────────────────────────────────────────────────
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+    >
+      {options.map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </select>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const cls =
+    status === 'applied'
+      ? 'bg-amber-900/30 text-amber-300'
+      : status === 'validated' || status === 'approved'
+        ? 'bg-emerald-900/30 text-emerald-300'
+        : status === 'rejected'
+          ? 'bg-red-900/30 text-red-300'
+          : 'bg-yellow-900/30 text-yellow-300';
+  return <span className={`rounded px-1.5 py-px text-[9px] font-bold uppercase ${cls}`}>{status}</span>;
+}
+
+function countsFor(draft: AnyGeneratedDraft): [string, number][] {
+  const k = draftKind(draft);
+  if (k === 'indoor') {
+    const d = draft as IndoorLevelDraft;
+    return [
+      ['Floors', d.floors.length],
+      ['Floor Openings', d.floorOpenings.length],
+      ['Stairwells', d.stairwells.length],
+      ['Rooms', d.rooms.length],
+      ['Hallways', d.hallways.length],
+      ['NPCs', d.npcs.length],
+      ['Yokai Spawns', d.yokaiSpawns.length],
+      ['Exploration Pts', d.explorationPoints.length],
+      ['Random Events', d.randomEvents.length],
+      ['Travel Gates', d.travelGates.length],
+    ];
+  }
+  if (k === 'outdoor') {
+    const d = draft as OutdoorRegionDraft;
+    return [
+      ['Zones', d.zones.length],
+      ['Landmarks', d.landmarks.length],
+      ['Elevation', d.elevationAreas.length],
+      ['Roads/Paths', d.roads.length + d.paths.length],
+      ['Water', d.waterAreas.length],
+      ['Bridges', d.bridges.length],
+      ['NPCs', d.npcs.length],
+      ['Yokai Spawns', d.yokaiSpawns.length],
+      ['Exploration Pts', d.explorationPoints.length],
+      ['Random Events', d.randomEventTriggers.length],
+      ['Travel Gates', d.travelGates.length],
+    ];
+  }
+  const d = draft as GeneratedWorldPackDraft;
+  return [
+    ['Zones', d.zones.length],
+    ['Buildings', d.buildings.length],
+    ['Rooms', d.rooms.length],
+    ['Decorations', d.decorations.length],
+    ['NPCs', d.npcs.length],
+    ['Yokai Spawns', d.yokaiSpawns.length],
+    ['Exploration Pts', d.explorationPoints.length],
+    ['Random Events', d.randomEventTriggers.length],
+    ['Quest Drafts', d.questDrafts.length],
+    ['Travel Gates', d.travelGates.length],
+  ];
+}
+
+function PackSummary({ draft }: { draft: AnyGeneratedDraft }) {
+  const rows = countsFor(draft);
+  return (
+    <div className="space-y-2">
+      <div className="space-y-0.5 text-xs">
+        <div><span className="text-slate-500">Kind: </span><span className="text-indigo-300">{draftKind(draft)}</span></div>
+        <div><span className="text-slate-500">ID: </span><code className="text-slate-300">{draft.id}</code></div>
+        <div><span className="text-slate-500">Title: </span><span className="text-slate-200">{draft.title}</span></div>
+        <div><span className="text-slate-500">Biome: </span><span className="text-slate-300">{draft.biomeType}</span></div>
+        <div><span className="text-slate-500">Level: </span><span className="text-slate-300">{draft.recommendedLevel}</span></div>
+        <div className="flex items-center gap-1">
+          <span className="text-slate-500">Status: </span>
+          <StatusBadge status={draft.contentStatus} />
+        </div>
+      </div>
+      <p className="text-[10px] leading-relaxed text-slate-400">{draft.description}</p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
+        {rows.map(([label, count]) => (
+          <div key={label} className="flex justify-between text-[10px] text-slate-500">
+            <span>{label}</span>
+            <span className="font-mono text-slate-300">{count}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ValidationReportView({ report }: { report: ValidationReport }) {
+  return (
+    <div className="space-y-3">
+      <div
+        className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${
+          report.isValid
+            ? 'border-emerald-700/40 bg-emerald-950/20'
+            : 'border-red-700/40 bg-red-950/20'
+        }`}
+      >
+        {report.isValid
+          ? <CheckCircle className="h-4 w-4 shrink-0 text-emerald-400" />
+          : <XCircle className="h-4 w-4 shrink-0 text-red-400" />}
+        <div>
+          <p className={`text-xs font-bold ${report.isValid ? 'text-emerald-300' : 'text-red-300'}`}>
+            {report.isValid ? 'Validation Passed' : 'Validation Failed'}
+          </p>
+          <p className="text-[10px] text-slate-400">
+            Score {report.score}/100 · {report.errors.length} error{report.errors.length !== 1 ? 's' : ''} · {report.warnings.length} warning{report.warnings.length !== 1 ? 's' : ''}
+          </p>
+        </div>
+      </div>
+
+      {report.errors.map((e) => (
+        <div key={e.issueId} className="flex gap-2 rounded border border-red-800/30 bg-red-950/15 px-3 py-2">
+          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+          <div>
+            <code className="text-[9px] text-red-300">{e.path}</code>
+            <p className="text-[11px] text-slate-300">{e.message}</p>
+            {e.suggestedFix && <p className="text-[10px] italic text-slate-500">Fix: {e.suggestedFix}</p>}
+          </div>
+        </div>
+      ))}
+
+      {report.warnings.map((w) => (
+        <div key={w.issueId} className="flex gap-2 rounded border border-yellow-800/30 bg-yellow-950/15 px-3 py-2">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-yellow-400" />
+          <div>
+            <code className="text-[9px] text-yellow-300">{w.path}</code>
+            <p className="text-[11px] text-slate-300">{w.message}</p>
+            {w.suggestedFix && <p className="text-[10px] italic text-slate-500">Fix: {w.suggestedFix}</p>}
+          </div>
+        </div>
+      ))}
+
+      {report.isValid && report.warnings.length === 0 && (
+        <p className="text-xs text-emerald-400">All checks passed. No issues found.</p>
+      )}
+    </div>
+  );
+}
+
+// ── Main panel ────────────────────────────────────────────────────────────────
+
+export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
+  const drafts = useGeneratedContentStore((s) => s.drafts);
+  const selectedDraftId = useGeneratedContentStore((s) => s.selectedDraftId);
+  const addDraft = useGeneratedContentStore((s) => s.addDraft);
+  const updateValidationReport = useGeneratedContentStore((s) => s.updateValidationReport);
+  const rejectDraft = useGeneratedContentStore((s) => s.rejectDraft);
+  const markApproved = useGeneratedContentStore((s) => s.markApproved);
+  const applyPackToRuntime = useGeneratedContentStore((s) => s.applyPackToRuntime);
+  const removeAppliedPack = useGeneratedContentStore((s) => s.removeAppliedPack);
+  const exportPack = useGeneratedContentStore((s) => s.exportPack);
+  const appliedPackIds = useGeneratedContentStore((s) => s.appliedPackIds);
+  const approvedDrafts = useGeneratedContentStore((s) => s.approvedDrafts);
+  const selectDraft = useGeneratedContentStore((s) => s.selectDraft);
+  const clearDrafts = useGeneratedContentStore((s) => s.clearDrafts);
+  const enterPreview = useWorldPreviewStore((s) => s.enterPreview);
+
+  // Form state
+  const [mode, setMode] = useState<GenMode>('worldPack');
+  const [designPrompt, setDesignPrompt] = useState('');
+  const [targetBiome, setTargetBiome] = useState<string>('campus');
+  const [recommendedLevel, setRecommendedLevel] = useState(5);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [existingWorldSummary, setExistingWorldSummary] = useState(EXISTING_WORLD_DEFAULT);
+  // Indoor form
+  const [buildingType, setBuildingType] = useState<string>('old_library');
+  const [floorCount, setFloorCount] = useState(2);
+  const [indoorTheme, setIndoorTheme] = useState('library');
+  // Outdoor form
+  const [outdoorBiome, setOutdoorBiome] = useState<string>('mountain');
+  // Shared size/density
+  const [size, setSize] = useState<string>('medium');
+  const [density, setDensity] = useState<string>('medium');
+
+  // Generation state
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [rawText, setRawText] = useState<string | null>(null);
+  const [currentDraft, setCurrentDraft] = useState<AnyGeneratedDraft | null>(null);
+  const [currentReport, setCurrentReport] = useState<ValidationReport | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>('draft');
+
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (isOpen && promptRef.current) promptRef.current.focus();
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleGenerate = async () => {
+    if (!designPrompt.trim()) return;
+    setGenerating(true);
+    setError(null);
+    setRawText(null);
+    setCurrentDraft(null);
+    setCurrentReport(null);
+
+    try {
+      const prompt = designPrompt.trim();
+      let result;
+      let report: ValidationReport;
+      let draft: AnyGeneratedDraft;
+
+      if (mode === 'indoor') {
+        result = await generateIndoorLevel({
+          designPrompt: prompt, buildingType, floorCount, theme: indoorTheme,
+          size, density, recommendedLevel,
+        });
+        setRawText(result.rawText);
+        if (!result.success || !result.parsedDraft) {
+          setError(result.errorMessage ?? 'Generation failed — no parsed draft returned.');
+          return;
+        }
+        draft = result.parsedDraft as IndoorLevelDraft;
+        report = validateIndoorLevel(draft as IndoorLevelDraft);
+      } else if (mode === 'outdoor') {
+        result = await generateOutdoorRegion({
+          designPrompt: prompt, targetBiome: outdoorBiome, size, density,
+          recommendedLevel, existingWorldSummary,
+        });
+        setRawText(result.rawText);
+        if (!result.success || !result.parsedDraft) {
+          setError(result.errorMessage ?? 'Generation failed — no parsed draft returned.');
+          return;
+        }
+        draft = result.parsedDraft as OutdoorRegionDraft;
+        report = validateOutdoorRegion(draft as OutdoorRegionDraft);
+      } else {
+        result = await generateWorldPack({
+          designPrompt: prompt, targetBiome, recommendedLevel, existingWorldSummary,
+        });
+        setRawText(result.rawText);
+        if (!result.success || !result.parsedDraft) {
+          setError(result.errorMessage ?? 'Generation failed — no parsed draft returned.');
+          return;
+        }
+        draft = result.parsedDraft as GeneratedWorldPackDraft;
+        report = validateWorldPack(draft as GeneratedWorldPackDraft);
+      }
+
+      setCurrentDraft(draft);
+      setCurrentReport(report);
+      setActiveTab('draft');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleSaveDraft = () => {
+    if (!currentDraft || !currentReport) return;
+    const saved = { ...currentDraft, validationReport: currentReport };
+    addDraft(saved);
+    updateValidationReport(saved.id, currentReport);
+  };
+
+  // Persist the in-view draft to the store (if not already there) so status
+  // changes (approve/reject) have a record to act on. Returns the draft snapshot.
+  const ensureSaved = (): AnyGeneratedDraft | null => {
+    if (!currentDraft) return null;
+    const snapshot: AnyGeneratedDraft = { ...currentDraft, validationReport: currentReport };
+    if (!drafts.some((d) => d.id === currentDraft.id)) {
+      addDraft(snapshot);
+      if (currentReport) updateValidationReport(currentDraft.id, currentReport);
+    }
+    return snapshot;
+  };
+
+  // Preview uses a snapshot directly — no need for the draft to be saved first.
+  const handlePreview = (draft: AnyGeneratedDraft, report?: ValidationReport | null) => {
+    enterPreview({ ...draft, validationReport: report ?? draft.validationReport ?? null });
+  };
+
+  const handleApprove = () => {
+    const saved = ensureSaved();
+    if (saved) markApproved(saved.id);
+  };
+
+  const handleReject = () => {
+    const saved = ensureSaved();
+    if (saved) rejectDraft(saved.id);
+  };
+
+  const handleApply = () => {
+    const saved = ensureSaved();
+    if (saved) applyPackToRuntime(saved.id);
+  };
+
+  const handleRemove = () => {
+    if (currentDraft) removeAppliedPack(currentDraft.id);
+  };
+
+  const handleExport = (id: string) => {
+    const json = exportPack(id) ?? (currentDraft ? JSON.stringify(currentDraft, null, 2) : null);
+    if (!json) return;
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const selectedDraft = drafts.find((d) => d.id === selectedDraftId) ?? null;
+
+  // Canonical status for the in-view draft (store wins over the local snapshot).
+  const currentIsValid = !!(currentReport?.isValid ?? currentDraft?.validationReport?.isValid);
+  const storedCurrent = currentDraft
+    ? approvedDrafts.find((d) => d.id === currentDraft.id) ??
+      drafts.find((d) => d.id === currentDraft.id) ??
+      currentDraft
+    : null;
+  const currentStatus = storedCurrent?.contentStatus ?? 'draft';
+  const currentApplied = currentDraft ? appliedPackIds.includes(currentDraft.id) : false;
+
+  return (
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
+      <div className="flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-indigo-700/40 bg-slate-950 shadow-2xl">
+
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-gradient-to-r from-indigo-900/25 via-slate-900 to-slate-900 px-5 py-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 ring-1 ring-indigo-400/30">
+              <PackagePlus className="h-5 w-5 text-indigo-300" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-50">LLM World Pack Generator</h2>
+              <p className="text-[10px] text-slate-500">Developer · F2 · drafts only — no world apply</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+        </div>
+
+        {/* Safety banner */}
+        <div className="shrink-0 flex items-center gap-2 border-b border-yellow-800/30 bg-yellow-950/20 px-5 py-1.5">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-yellow-400" />
+          <span className="text-[10px] text-yellow-300">
+            LLM generates <strong>draft content only</strong> — needsReview:true, no auto-apply.
+            All new yokai are marked <strong>Speculative</strong>.
+          </span>
+        </div>
+
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+
+          {/* Left: form + saved drafts */}
+          <div className="flex w-72 shrink-0 flex-col border-r border-slate-800">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {/* Mode selector */}
+              <div className="flex gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-1">
+                {([
+                  ['worldPack', 'World'],
+                  ['indoor', 'Indoor'],
+                  ['outdoor', 'Outdoor'],
+                ] as [GenMode, string][]).map(([m, label]) => (
+                  <button
+                    key={m}
+                    onClick={() => setMode(m)}
+                    className={`flex-1 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide transition-colors ${
+                      mode === m ? 'bg-indigo-700 text-white' : 'text-slate-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-indigo-400">
+                  Design Prompt *
+                </label>
+                <textarea
+                  ref={promptRef}
+                  value={designPrompt}
+                  onChange={(e) => setDesignPrompt(e.target.value)}
+                  placeholder='e.g. "Generate a small shrine forest side area with hidden yokai and one exploration quest."'
+                  rows={5}
+                  className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              {mode === 'worldPack' && (
+                <Field label="Biome">
+                  <Select value={targetBiome} onChange={setTargetBiome} options={[...BIOME_OPTIONS]} />
+                </Field>
+              )}
+
+              {mode === 'indoor' && (
+                <>
+                  <Field label="Building Type">
+                    <Select value={buildingType} onChange={setBuildingType} options={[...INDOOR_BUILDING_TYPES]} />
+                  </Field>
+                  <Field label="Floors (1–6)">
+                    <input
+                      type="number" min={1} max={6} value={floorCount}
+                      onChange={(e) => setFloorCount(Math.max(1, Math.min(6, Number(e.target.value))))}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </Field>
+                  <Field label="Theme">
+                    <input
+                      type="text" value={indoorTheme} onChange={(e) => setIndoorTheme(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </Field>
+                </>
+              )}
+
+              {mode === 'outdoor' && (
+                <Field label="Biome">
+                  <Select value={outdoorBiome} onChange={setOutdoorBiome} options={[...OUTDOOR_BIOMES]} />
+                </Field>
+              )}
+
+              {mode !== 'worldPack' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Size">
+                    <Select value={size} onChange={setSize} options={[...SIZE_OPTIONS]} />
+                  </Field>
+                  <Field label="Density">
+                    <Select value={density} onChange={setDensity} options={[...DENSITY_OPTIONS]} />
+                  </Field>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Recommended Level (1–50)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={recommendedLevel}
+                  onChange={(e) => setRecommendedLevel(Number(e.target.value))}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Advanced (world pack + outdoor reference existing zones) */}
+              {mode !== 'indoor' && (
+              <button
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="flex w-full items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-slate-300"
+              >
+                {showAdvanced ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                Advanced Context
+              </button>
+              )}
+              {mode !== 'indoor' && showAdvanced && (
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Existing World Zones (for LLM context)
+                  </label>
+                  <textarea
+                    value={existingWorldSummary}
+                    onChange={(e) => setExistingWorldSummary(e.target.value)}
+                    rows={4}
+                    className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <button
+                onClick={handleGenerate}
+                disabled={generating || !designPrompt.trim()}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {generating
+                  ? <><Loader2 className="h-4 w-4 animate-spin" />Generating…</>
+                  : <><Layers className="h-4 w-4" />{mode === 'indoor' ? 'Generate Indoor Level' : mode === 'outdoor' ? 'Generate Outdoor Region' : 'Generate Pack'}</>}
+              </button>
+            </div>
+
+            {/* Saved drafts */}
+            {drafts.length > 0 && (
+              <div className="shrink-0 border-t border-slate-800 p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Saved Drafts ({drafts.length})
+                    {appliedPackIds.length > 0 && (
+                      <span className="ml-1 text-emerald-400">· {appliedPackIds.length} applied</span>
+                    )}
+                  </span>
+                  <button
+                    onClick={clearDrafts}
+                    className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] text-slate-500 hover:bg-slate-800 hover:text-red-400"
+                  >
+                    <Trash2 className="h-3 w-3" /> Clear
+                  </button>
+                </div>
+                <div className="max-h-40 space-y-1 overflow-y-auto">
+                  {drafts.map((d) => (
+                    <button
+                      key={d.id}
+                      onClick={() => selectDraft(d.id)}
+                      className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-[10px] ${
+                        selectedDraftId === d.id
+                          ? 'border-indigo-600/50 bg-indigo-900/20 text-indigo-200'
+                          : 'border-slate-800 text-slate-400 hover:bg-slate-900'
+                      }`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                      <StatusBadge status={d.contentStatus} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right: results */}
+          <div className="flex min-h-0 flex-1 flex-col">
+
+            {/* If a saved draft is selected and it differs from current generation */}
+            {selectedDraft && selectedDraft !== currentDraft && (
+              <div className="shrink-0 border-b border-indigo-800/30 bg-indigo-950/15 px-5 py-2 flex items-center gap-3">
+                <span className="text-[10px] text-indigo-300">
+                  Viewing saved draft: <strong>{selectedDraft.title}</strong>
+                </span>
+                <button
+                  onClick={() => { setCurrentDraft(selectedDraft); setCurrentReport(selectedDraft.validationReport); setRawText(null); }}
+                  className="rounded px-2 py-0.5 text-[9px] font-semibold bg-indigo-800/30 text-indigo-300 hover:bg-indigo-700/40"
+                >
+                  Load into view
+                </button>
+                <button
+                  onClick={() => handlePreview(selectedDraft)}
+                  className="flex items-center gap-1 rounded px-2 py-0.5 text-[9px] font-semibold bg-sky-800/30 text-sky-300 hover:bg-sky-700/40"
+                >
+                  <Eye className="h-3 w-3" /> Preview
+                </button>
+                {selectedDraft.contentStatus === 'draft' && (
+                  <button
+                    onClick={() => rejectDraft(selectedDraft.id)}
+                    className="rounded px-2 py-0.5 text-[9px] font-semibold bg-red-900/20 text-red-400 hover:bg-red-800/30"
+                  >
+                    Reject
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Error */}
+            {error && (
+              <div className="shrink-0 flex items-start gap-2 border-b border-red-800/30 bg-red-950/15 px-5 py-2">
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <p className="text-xs text-red-300">{error}</p>
+              </div>
+            )}
+
+            {currentDraft ? (
+              <>
+                {/* Tabs */}
+                <div className="shrink-0 flex items-center gap-0.5 border-b border-slate-800 px-4 pt-2">
+                  {(['draft', 'validation', 'raw'] as TabId[]).map((tab) => (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className={`rounded-t-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                        activeTab === tab
+                          ? 'bg-slate-800 text-slate-100'
+                          : 'text-slate-500 hover:text-slate-300'
+                      }`}
+                    >
+                      {tab === 'validation' ? (
+                        <span className="flex items-center gap-1">
+                          <ShieldCheck className="h-3 w-3" />
+                          Validation
+                          {currentReport && (
+                            <span className={`ml-0.5 rounded px-1 text-[8px] font-bold ${
+                              currentReport.isValid ? 'bg-emerald-900/40 text-emerald-400' : 'bg-red-900/40 text-red-400'
+                            }`}>
+                              {currentReport.score}
+                            </span>
+                          )}
+                        </span>
+                      ) : tab === 'draft' ? 'Draft Summary' : 'Raw LLM Output'}
+                    </button>
+                  ))}
+
+                  <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                    <span className={`text-[9px] ${currentApplied ? 'text-emerald-400' : 'text-slate-600'}`}>
+                      {currentApplied ? 'APPLIED to runtime' : 'NOT applied'}
+                    </span>
+                    <button
+                      onClick={() => handlePreview(currentDraft, currentReport)}
+                      className="flex items-center gap-1.5 rounded-lg border border-sky-700/50 bg-sky-700/15 px-2.5 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-700/25"
+                    >
+                      <Eye className="h-3 w-3" /> Preview
+                    </button>
+                    <button
+                      onClick={handleSaveDraft}
+                      className="flex items-center gap-1.5 rounded-lg border border-indigo-700/50 bg-indigo-700/15 px-2.5 py-1 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-700/25"
+                    >
+                      <Save className="h-3 w-3" /> Save
+                    </button>
+                    <button
+                      onClick={handleApprove}
+                      disabled={!currentIsValid || currentStatus === 'approved' || currentApplied}
+                      title={!currentIsValid ? 'Validation must pass before approving' : undefined}
+                      className="flex items-center gap-1.5 rounded-lg border border-emerald-700/50 bg-emerald-700/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-700/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ThumbsUp className="h-3 w-3" /> Approve
+                    </button>
+                    <button
+                      onClick={handleApply}
+                      disabled={currentStatus !== 'approved' || currentApplied}
+                      title={currentStatus !== 'approved' ? 'Approve the pack first' : undefined}
+                      className="flex items-center gap-1.5 rounded-lg border border-amber-600/50 bg-amber-600/15 px-2.5 py-1 text-[10px] font-semibold text-amber-200 hover:bg-amber-600/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Rocket className="h-3 w-3" /> Apply to Runtime
+                    </button>
+                    <button
+                      onClick={handleRemove}
+                      disabled={!currentApplied}
+                      className="flex items-center gap-1.5 rounded-lg border border-orange-700/50 bg-orange-900/15 px-2.5 py-1 text-[10px] font-semibold text-orange-300 hover:bg-orange-800/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Undo2 className="h-3 w-3" /> Remove
+                    </button>
+                    <button
+                      onClick={() => handleExport(currentDraft.id)}
+                      className="flex items-center gap-1.5 rounded-lg border border-slate-600/50 bg-slate-700/15 px-2.5 py-1 text-[10px] font-semibold text-slate-300 hover:bg-slate-700/25"
+                    >
+                      <Download className="h-3 w-3" /> Export JSON
+                    </button>
+                    <button
+                      onClick={handleReject}
+                      disabled={currentApplied}
+                      className="flex items-center gap-1.5 rounded-lg border border-red-800/50 bg-red-900/15 px-2.5 py-1 text-[10px] font-semibold text-red-300 hover:bg-red-800/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <XCircle className="h-3 w-3" /> Reject
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4">
+                  {activeTab === 'draft' && <PackSummary draft={currentDraft} />}
+                  {activeTab === 'validation' && currentReport && (
+                    <ValidationReportView report={currentReport} />
+                  )}
+                  {activeTab === 'raw' && rawText !== null && (
+                    <pre className="whitespace-pre-wrap break-all rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-[10px] leading-relaxed text-slate-400">
+                      {rawText}
+                    </pre>
+                  )}
+                  {activeTab === 'raw' && rawText === null && (
+                    <p className="text-xs text-slate-600">Raw text not available for saved drafts.</p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                {generating ? (
+                  <>
+                    <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
+                    <p className="text-sm text-slate-400">Asking LLM to design a new zone…</p>
+                    <p className="text-xs text-slate-600">This may take 10–60 seconds depending on the model.</p>
+                  </>
+                ) : (
+                  <>
+                    <Layers className="h-10 w-10 text-slate-700" />
+                    <p className="text-sm text-slate-500">Enter a design prompt and click Generate Pack.</p>
+                    <p className="text-xs text-slate-700">
+                      Results will show a draft summary, validation report, and raw LLM output.
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
