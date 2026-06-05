@@ -40,6 +40,7 @@ export interface ResolvedYokaiVisual {
   modelStatus: YokaiModelStatus;
   shadowMode: YokaiShadowMode;
   futureModelPath?: string;
+  modelAssetId?: string;
 }
 
 export interface ResolveInput {
@@ -103,5 +104,6 @@ export function resolveYokaiVisual(input: ResolveInput): ResolvedYokaiVisual {
     modelStatus,
     shadowMode: model?.shadowMode ?? 'cast',
     futureModelPath: model?.futureModelPath,
+    modelAssetId: model?.modelAssetId,
   };
 }

@@ -36,6 +36,7 @@ import { DispatchPanel } from './ui/DispatchPanel';
 import { DispatchResultToast } from './ui/DispatchResultToast';
 import { BossStrategyPanel } from './ui/BossStrategyPanel';
 import { YokaiManagerPanel } from './ui/YokaiManagerPanel';
+import { ModelStudioPanel } from './ui/ModelStudioPanel';
 import { YokaiInteractionPanel } from './ui/YokaiInteractionPanel';
 import { FriendshipPanel } from './ui/FriendshipPanel';
 import { RecruitmentResultToast } from './ui/RecruitmentResultToast';
@@ -88,6 +89,7 @@ const App: React.FC = () => {
   const [isDispatchOpen, setIsDispatchOpen] = useState(false);
   const [isBossStrategyOpen, setIsBossStrategyOpen] = useState(false);
   const [isManagerOpen, setIsManagerOpen] = useState(false);
+  const [isModelStudioOpen, setIsModelStudioOpen] = useState(false);
   const [isFriendshipOpen, setIsFriendshipOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
@@ -157,6 +159,9 @@ const App: React.FC = () => {
       if (isDeveloperToolsEnabled && e.code === 'F8' && !e.repeat && !isInEncounter) {
         setIsYokaiSpawnDebugOpen(prev => !prev);
       }
+      if (isDeveloperToolsEnabled && e.code === 'F9' && !e.repeat && !isInEncounter) {
+        setIsModelStudioOpen(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -181,7 +186,7 @@ const App: React.FC = () => {
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
             <p className="text-xs text-yellow-400 mt-1">
               [E] Interact · [C] Codex · [G] Yokai · [V] Team · [F] Dispatch · [X] Boss · [H] Friends ·[I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
-              {isDeveloperToolsEnabled ? ' · [T] Time · [U] Weather · [Y] Yokai Mgr · [F8] Spawns · [F10] Dev Data' : ''}
+              {isDeveloperToolsEnabled ? ' · [T] Time · [U] Weather · [Y] Yokai Mgr · [F8] Spawns · [F9] Model Studio · [F10] Dev Data' : ''}
             </p>
           </div>
           <InteractionPrompt />
@@ -209,6 +214,9 @@ const App: React.FC = () => {
           isOpen={isYokaiSpawnDebugOpen}
           onClose={() => setIsYokaiSpawnDebugOpen(false)}
         />
+      )}
+      {isDeveloperToolsEnabled && (
+        <ModelStudioPanel isOpen={isModelStudioOpen} onClose={() => setIsModelStudioOpen(false)} />
       )}
       <LevelUpNotification />
       <RandomEventToast />

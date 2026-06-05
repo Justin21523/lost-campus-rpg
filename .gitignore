@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Phase 42: local-only 3D model assets (~170MB, not version-controlled)
+public/models/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

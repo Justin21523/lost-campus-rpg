@@ -1,9 +1,10 @@
-import { useMemo, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { resolveYokaiVisual } from './YokaiModelResolver';
 import type { YokaiVisualPurpose, YokaiVisualTags } from './YokaiModelResolver';
 import { YokaiStubModel } from './YokaiStubModel';
+import { YokaiGlbModel } from './YokaiGlbModel';
 import { YokaiLabel } from './YokaiLabel';
 import { YokaiDebugInfo } from './YokaiDebugInfo';
 
@@ -47,9 +48,18 @@ export const YokaiRenderer = ({
     }
   });
 
+  // Phase 42: render the real GLB when the model is marked ready; otherwise stub.
+  const useGlb = visual.modelStatus === 'ready' && !!visual.modelAssetId;
+
   return (
     <group ref={groupRef} position={position}>
-      <YokaiStubModel visual={visual} />
+      {useGlb ? (
+        <Suspense fallback={<YokaiStubModel visual={visual} />}>
+          <YokaiGlbModel assetId={visual.modelAssetId!} motion="idle" />
+        </Suspense>
+      ) : (
+        <YokaiStubModel visual={visual} />
+      )}
       {showLabel && <YokaiLabel visual={visual} discovered={tags?.isDiscovered} isBoss={visual.marker === 'boss'} />}
       <YokaiDebugInfo visual={visual} purpose={purpose} />
     </group>

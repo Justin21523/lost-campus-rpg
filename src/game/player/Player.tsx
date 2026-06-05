@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CapsuleCollider, RapierRigidBody } from '@react-three/rapier';
-import { Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { PlayerModel } from './PlayerModel';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
@@ -29,6 +29,8 @@ export const Player = () => {
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   // Visual rotation state (separated from physics to prevent rolling)
   const [rotation, setRotation] = useState(0);
+  // Whether the player is moving (drives idle vs walk animation)
+  const [moving, setMoving] = useState(false);
 
   useFrame((state) => {
     if (!rigidBodyRef.current) return;
@@ -85,9 +87,11 @@ export const Player = () => {
       // Rotate visual mesh to face movement direction
       const angle = Math.atan2(moveDirection.x, moveDirection.z);
       setRotation(angle);
+      setMoving(true);
     } else {
       // Stop horizontal movement but preserve gravity (Y velocity)
       rigidBodyRef.current.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
+      setMoving(false);
     }
 
     // 3. Update Zustand Store for UI/Debug
@@ -115,15 +119,9 @@ export const Player = () => {
       {/* Physics Collider */}
       <CapsuleCollider args={[0.5, 0.5]} />
       
-      {/* Visual Mesh (Rotates independently of physics body) */}
-      <group rotation={[0, rotation, 0]}>
-        <mesh castShadow>
-          <capsuleGeometry args={[0.5, 1, 4, 8]} />
-          <meshStandardMaterial color="#3b82f6" />
-        </mesh>
-        <Text position={[0, 1.2, 0]} fontSize={0.3} color="white" anchorX="center" anchorY="middle">
-          Player
-        </Text>
+      {/* Visual model — the player is a yokai (rotates independently of physics). */}
+      <group rotation={[0, rotation, 0]} position={[0, -1, 0]}>
+        <PlayerModel moving={moving} />
       </group>
     </RigidBody>
   );

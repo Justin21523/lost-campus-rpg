@@ -24,6 +24,8 @@ export interface YokaiModelProfile {
   colliderProfileId?: string;
   shadowMode?: YokaiShadowMode;
   modelStatus: YokaiModelStatus;
+  // Phase 42: when modelStatus === 'ready', the real GLB to render (see MODEL_ASSETS).
+  modelAssetId?: string;
   notes?: string;
   replacementNotes?: string;
 }
