@@ -1,3 +1,5 @@
+import type { YokaiTribe } from './yokai';
+
 export type BattlePhase =
   | 'None'
   | 'PlayerTurn'
@@ -17,6 +19,22 @@ export type BattleVisualEventType =
   | 'PlayerItem'
   | 'EnemyAttack'
   | 'Analyze';
+
+// Lines an enemy can say during battle. Each array is a random-pick pool.
+export interface EnemySpeechDef {
+  onBattleStart?: string[];
+  onPlayerAttack?: string[];   // triggered ~60% of the time when hit
+  onEnemyAttack?: string[];    // triggered ~80% of the time when attacking
+  onPhaseTwoEnter?: string[];  // boss only
+  onPhaseThreeEnter?: string[]; // boss only
+  onDefeat?: string[];
+}
+
+// Damage values from the most recent exchange — consumed by floater UI.
+export interface LastDamageResult {
+  playerDealt: number;  // damage dealt to the enemy this exchange
+  enemyDealt: number;   // damage dealt to the player side this exchange
+}
 
 export interface EncounterRule {
   id: string;
@@ -59,6 +77,7 @@ export interface BattleMember {
   color: string;               // stub color for the UI
   soultimateSkillId: string | null;
   roles: string[];
+  tribe?: YokaiTribe;
 }
 
 export interface BattleState {
@@ -77,6 +96,8 @@ export interface BattleState {
   // line is the first BATTLE_FRONT_LINE living members.
   members: BattleMember[];
   enemyName: string;
+  // Damage values from the latest exchange — drives floating damage numbers in the UI.
+  lastDamageResult: LastDamageResult | null;
 }
 
 export interface BattleRewardSummary {

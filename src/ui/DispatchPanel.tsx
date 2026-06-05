@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Send, Sparkles, Truck, X, Zap } from 'lucide-react';
 import { useDispatchStore } from '../stores/dispatchStore';
+
 import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { DISPATCH_TASKS, getDispatchTask } from '../data/dispatchTasks';
 import { getYokaiDefinition } from '../data/yokaiDefinitions';
@@ -28,6 +29,7 @@ export const DispatchPanel = ({ isOpen, onClose }: DispatchPanelProps) => {
   const debugComplete = useDispatchStore((s) => s.debugComplete);
   const canStart = useDispatchStore((s) => s.canStart);
   const isOnMission = useDispatchStore((s) => s.isOnMission);
+  const llmReport = useDispatchStore((s) => s.lastLLMReport);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [assigned, setAssigned] = useState<string[]>([]);
@@ -274,6 +276,35 @@ export const DispatchPanel = ({ isOpen, onClose }: DispatchPanelProps) => {
             )}
           </div>
         </div>
+
+        {/* LLM Mission Report */}
+        {llmReport && (
+          <section className="border-t border-slate-800 px-5 py-3">
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                Last Mission Report
+              </span>
+              <span className="rounded border border-yellow-700/40 bg-yellow-950/20 px-1 py-px text-[8px] font-bold text-yellow-400">
+                needsReview
+              </span>
+            </div>
+            <p className="text-xs font-medium text-violet-100">{llmReport.data.shortSummary}</p>
+            {llmReport.data.fullReport && (
+              <p className="mt-1 text-xs leading-relaxed text-slate-300">{llmReport.data.fullReport}</p>
+            )}
+            {llmReport.data.clueText && (
+              <p className="mt-1 text-xs italic text-amber-400">→ {llmReport.data.clueText}</p>
+            )}
+            {(llmReport.data.yokaiCommentLines?.length ?? 0) > 0 && (
+              <div className="mt-1.5 space-y-0.5">
+                {llmReport.data.yokaiCommentLines!.map((line, i) => (
+                  <p key={i} className="text-[11px] italic text-slate-400">&ldquo;{line}&rdquo;</p>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

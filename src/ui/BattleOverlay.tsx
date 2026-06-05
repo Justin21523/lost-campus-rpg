@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Gift,
@@ -21,6 +21,14 @@ import { useEncounterStore, SOUL_MAX } from '../stores/encounterStore';
 import { useInventoryStore } from '../stores/inventoryStore';
 import { BATTLE_FRONT_LINE } from '../types/yokaiTeam';
 import type { BattleMember, BossPhase } from '../types/encounter';
+import {
+  BattleIntroCard,
+  DamageFloaterLayer,
+  EnemySpeechBubble,
+  HitFlashOverlay,
+  SoultimateCinematicCard,
+} from '../game/core/BattleEffects';
+import { useTransitionStore } from '../stores/transitionStore';
 
 const BATTLE_ITEM_IDS = ['item_chocolate_bar', 'item_herbal_tea', 'item_bean_bun', 'item_rice_cracker_pack'];
 
@@ -109,17 +117,50 @@ const RewardLine = ({ icon, label, value, tone }: { icon: ReactNode; label: stri
 export const BattleOverlay = () => {
   const {
     isInEncounter, currentEnemyId, battlePhase, enemyHp, enemyMaxHp, enemyName, bossPhase,
-    members, battleLog, rewardItemId, rewardSummary,
+    members, battleLog, rewardItemId, rewardSummary, visualEventId, visualEventType, lastDamageResult,
     attackEnemy, castSoultimate, guard, consumeBattleItem, rotateWheel, analyze, run, endEncounter,
   } = useEncounterStore();
   const itemQty = useInventoryStore((s) => s.items);
   const [picker, setPicker] = useState<'none' | 'soul' | 'item'>('none');
+
+  // Intro card — visible for 1.8s when a new enemy appears.
+  const [showIntro, setShowIntro] = useState(false);
+  const lastEnemyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (currentEnemyId && currentEnemyId !== lastEnemyRef.current) {
+      lastEnemyRef.current = currentEnemyId;
+      setShowIntro(true);
+      const t = setTimeout(() => setShowIntro(false), 1800);
+      return () => clearTimeout(t);
+    }
+  }, [currentEnemyId]);
+
+  // Soultimate cinematic — shown for 1.5s on PlayerSkill visual event.
+  const [soulCinematic, setSoulCinematic] = useState<{ yokaiName: string; skillName: string; yokaiColor: string } | null>(null);
+  const lastSoulEventRef = useRef(-1);
+  useEffect(() => {
+    if (visualEventType !== 'PlayerSkill' || visualEventId === lastSoulEventRef.current) return;
+    lastSoulEventRef.current = visualEventId;
+    const front = members.filter((m) => !m.fainted).slice(0, 3);
+    // Find the member that just cast — the one whose soul was drained (soul = 0 after cast).
+    const caster = front.find((m) => m.soul === 0) ?? front[0];
+    if (!caster) return;
+    setSoulCinematic({ yokaiName: caster.name, skillName: 'Soultimate', yokaiColor: caster.color });
+    const t = setTimeout(() => setSoulCinematic(null), 1500);
+    return () => clearTimeout(t);
+  }, [visualEventId, visualEventType]);
+
+  const handleReturnToOverworld = () => {
+    useTransitionStore.getState().trigger();
+    endEncounter();
+  };
 
   if (!isInEncounter || !currentEnemyId) return null;
   const enemyStats = getEnemyStats(currentEnemyId);
   if (!enemyStats) return null;
 
   const boss = SEED_BOSS_ENCOUNTERS.find((entry) => entry.enemyYokaiId === currentEnemyId);
+  const isBoss = !!boss;
   const summaryItem = rewardSummary?.itemRewardId ? SEED_ITEMS.find((i) => i.id === rewardSummary.itemRewardId) : null;
   const rewardItem = rewardItemId ? SEED_ITEMS.find((i) => i.id === rewardItemId) : null;
 
@@ -139,6 +180,38 @@ export const BattleOverlay = () => {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-50 text-white">
+      {/* Battle intro card */}
+      <BattleIntroCard enemyName={enemyStats.displayName} isBoss={isBoss} visible={showIntro} />
+
+      {/* Soultimate cinematic */}
+      {soulCinematic && (
+        <SoultimateCinematicCard
+          yokaiName={soulCinematic.yokaiName}
+          skillName={soulCinematic.skillName}
+          yokaiColor={soulCinematic.yokaiColor}
+          visible
+        />
+      )}
+
+      {/* Floating damage numbers */}
+      <DamageFloaterLayer
+        visualEventId={visualEventId}
+        visualEventType={visualEventType}
+        lastDamageResult={lastDamageResult}
+      />
+
+      {/* Red screen flash when enemy attacks */}
+      <HitFlashOverlay visualEventId={visualEventId} visualEventType={visualEventType} />
+
+      {/* Enemy speech bubble */}
+      <EnemySpeechBubble
+        battlePhase={battlePhase}
+        visualEventId={visualEventId}
+        visualEventType={visualEventType}
+        bossPhase={bossPhase}
+        speechDef={enemyStats.speechDef}
+        enemyName={enemyStats.displayName}
+      />
       {/* Enemy panel */}
       <header className="pointer-events-auto absolute left-4 right-4 top-4">
         <div className="mx-auto max-w-2xl rounded-lg border border-red-700/50 bg-slate-950/75 p-3 shadow-2xl backdrop-blur-md">
@@ -193,7 +266,15 @@ export const BattleOverlay = () => {
         {/* Command deck */}
         <div className="rounded-lg border border-cyan-700/50 bg-slate-950/90 p-4 shadow-2xl backdrop-blur-md">
           <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3">
-            <h2 className="text-sm font-black uppercase tracking-[0.22em] text-cyan-200">Command Deck</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-black uppercase tracking-[0.22em] text-cyan-200">Command Deck</h2>
+              {front[0] && (
+                <span className="flex items-center gap-1 rounded-full border border-yellow-500/40 bg-yellow-950/40 px-2 py-0.5 text-[10px] font-bold text-yellow-300">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-yellow-400" />
+                  {front[0].name}
+                </span>
+              )}
+            </div>
             {picker !== 'none' && (
               <button onClick={() => setPicker('none')} className="text-xs text-slate-400 hover:text-white">Cancel</button>
             )}
@@ -275,10 +356,15 @@ export const BattleOverlay = () => {
               )}
 
               {battlePhase === 'Defeat' && (
-                <p className="text-center text-sm text-slate-300">Your team was overwhelmed. Heal up and try again.</p>
+                <div className="space-y-1.5 text-center">
+                  <p className="text-sm text-slate-300">Your team was knocked out. They recovered just enough to keep going.</p>
+                  {members.every((m) => m.hp <= 1) && !availableItems.length && (
+                    <p className="text-xs text-amber-400">Tip: find a rest spot or use items to fully recover.</p>
+                  )}
+                </div>
               )}
 
-              <button onClick={endEncounter} className="mt-1 rounded-md bg-cyan-700 px-8 py-2 font-bold text-white shadow-lg transition-colors hover:bg-cyan-600">
+              <button onClick={handleReturnToOverworld} className="mt-1 rounded-md bg-cyan-700 px-8 py-2 font-bold text-white shadow-lg transition-colors hover:bg-cyan-600">
                 Return to Overworld
               </button>
             </div>

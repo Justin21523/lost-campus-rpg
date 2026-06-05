@@ -51,6 +51,7 @@ export function buildBattleMembers(): BattleMember[] {
       color,
       soultimateSkillId: pickSoultimate(inst.learnedSkillIds),
       roles: def.roles,
+      tribe: def.tribeByGame?.['mainline'] ?? undefined,
     });
   });
 

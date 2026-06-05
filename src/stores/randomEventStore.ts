@@ -5,6 +5,7 @@ import type {
   RandomEventRule,
   RandomEventTriggerKind,
 } from '../types/randomEvent';
+import type { LLMContentMetadata } from '../types/llm';
 import { useInventoryStore } from './inventoryStore';
 import { useCodexStore } from './codexStore';
 import { useQuestStore } from './questStore';
@@ -31,6 +32,13 @@ interface RandomEventState {
   tryTrigger: (trigger: RandomEventTriggerKind, ctx: TriggerContext) => void;
   fireEvent: (rule: RandomEventRule) => void;
   dismissToast: () => void;
+  setLLMNarration: (firedAt: string, data: {
+    narration: string;
+    shortToast: string;
+    logText: string;
+    followUpHint: string;
+    metadata: LLMContentMetadata;
+  }) => void;
 
   getSaveData: () => Pick<RandomEventState, 'eventLog' | 'firedOnceOnlyIds'>;
   loadSaveData: (data: {
@@ -130,6 +138,21 @@ export const useRandomEventStore = create<RandomEventState>((set, get) => ({
   },
 
   dismissToast: () => set({ activeToast: null }),
+
+  setLLMNarration: (firedAt, data) => set((s) => ({
+    eventLog: s.eventLog.map((entry) =>
+      entry.firedAt === firedAt
+        ? {
+            ...entry,
+            llmNarration:    data.narration,
+            llmShortToast:   data.shortToast,
+            llmLogText:      data.logText,
+            llmFollowUpHint: data.followUpHint,
+            llmMetadata:     data.metadata,
+          }
+        : entry,
+    ),
+  })),
 
   getSaveData: () => {
     const { eventLog, firedOnceOnlyIds } = get();

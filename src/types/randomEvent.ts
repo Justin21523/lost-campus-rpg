@@ -1,4 +1,5 @@
 import type { QuestStatus } from './quest';
+import type { LLMContentMetadata } from './llm';
 
 // ── Phase 18: Random Event System ──────────────────────────────────────────────
 
@@ -58,5 +59,11 @@ export interface RandomEventLogEntry {
   description: string;
   eventType: RandomEventType;
   zoneId: string;
-  firedAt: string;   // ISO timestamp
+  firedAt: string;   // ISO timestamp — used as unique key for LLM narration updates
+  // LLM-enhanced narration (populated asynchronously by LLMEventNarrator)
+  llmNarration?: string;
+  llmShortToast?: string;
+  llmLogText?: string;
+  llmFollowUpHint?: string;
+  llmMetadata?: LLMContentMetadata;
 }

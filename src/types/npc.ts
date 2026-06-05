@@ -4,4 +4,8 @@ export interface NPCProfile {
   role: string;
   associatedYokaiId: string | null;
   dialogueTreeId: string | null;
+  // Model-ready slot — mirrors the YokaiRenderer stub/ready pattern.
+  // Set modelStatus to 'ready' and provide modelAssetId to load a GLB instead of the capsule stub.
+  modelAssetId?: string;
+  modelStatus?: 'stub' | 'ready';
 }

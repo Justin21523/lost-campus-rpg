@@ -1,4 +1,4 @@
-import { ScrollText } from 'lucide-react';
+import { ScrollText, Sparkles } from 'lucide-react';
 import { SEED_AREAS } from '../data/areas';
 import { useRandomEventStore } from '../stores/randomEventStore';
 import { useWorldClockStore } from '../stores/worldClockStore';
@@ -61,6 +61,22 @@ export const EventLogPanel = ({ isOpen, onClose }: EventLogPanelProps) => {
                   <div className="min-w-0">
                     <p className="font-bold text-amber-200">{entry.title}</p>
                     <p className="text-sm text-gray-300 leading-snug">{entry.description}</p>
+                    {entry.llmNarration && (
+                      <div className="mt-1.5 rounded border border-violet-700/30 bg-violet-950/15 px-2 py-1.5">
+                        <div className="mb-0.5 flex items-center gap-1">
+                          <Sparkles className="h-3 w-3 text-violet-400" />
+                          <span className="text-[9px] font-semibold uppercase tracking-widest text-violet-400">
+                            LLM Narration
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-violet-200">{entry.llmNarration}</p>
+                        {entry.llmFollowUpHint && (
+                          <p className="mt-0.5 text-[10px] italic text-slate-500">
+                            → {entry.llmFollowUpHint}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <p className="text-[11px] text-gray-500 mt-1">
                       {areaName(entry.zoneId)} · {formatTime(entry.firedAt)}
                     </p>

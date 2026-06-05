@@ -6,6 +6,7 @@ import {
   BattleMember,
   BossEncounter,
   BossPhase,
+  LastDamageResult,
 } from '../types/encounter';
 import { getEnemyStats } from '../game/yokai/enemyStats';
 import { getYokaiFriendshipProfile } from '../data/yokaiFriendshipProfiles';
@@ -32,6 +33,7 @@ import { getYokaiSkill } from '../data/yokaiSkills';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { buildBattleMembers } from '../game/yokai/battleParty';
 import { BATTLE_FRONT_LINE } from '../types/yokaiTeam';
+import { getTribeMultiplier } from '../data/tribeAffinity';
 
 const MAX_LOG_LINES = 6;
 const PLAYER_RESOLVE_DELAY_MS = 650;
@@ -127,6 +129,7 @@ const EMPTY_BATTLE: BattleState = {
   rewardSummary: null,
   members: [],
   enemyName: '',
+  lastDamageResult: null,
 };
 
 interface EncounterState extends BattleState {
@@ -143,6 +146,7 @@ interface EncounterState extends BattleState {
   rotateWheel: () => void;
   analyze: () => void;
   run: () => void;
+  healAllMembers: (pct: number) => void;
   isEnemyDefeated: (enemyId: string) => boolean;
 }
 
@@ -206,7 +210,12 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
   },
 
   endEncounter: () => {
-    set({ isInEncounter: false, currentEnemyId: null, battlePhase: 'None', ...EMPTY_BATTLE });
+    const { battlePhase, members } = get();
+    // Defeat: revive all fainted members to 15% HP so they can still fight next time.
+    const recoveredMembers = battlePhase === 'Defeat'
+      ? members.map((m) => m.fainted ? { ...m, fainted: false, hp: Math.max(1, Math.floor(m.maxHp * 0.15)) } : m)
+      : members;
+    set({ isInEncounter: false, currentEnemyId: null, battlePhase: 'None', ...EMPTY_BATTLE, members: recoveredMembers });
   },
 
   attackEnemy: () => {
@@ -220,10 +229,14 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
 
     const members = st.members.map((m) => ({ ...m }));
     const targetDef = mods ? enemyStats.defense * (1 - mods.defenseReductionPct) : enemyStats.defense;
-    let total = 0;
+    // Active member (front[0]) deals full damage; supporting members add 15% each.
+    const active = front[0];
+    const activeRaw = (mods ? active.attack * (1 + mods.playerDamageBonusPct) : active.attack)
+      + Math.floor((front.length - 1) * active.attack * 0.15);
+    const { multiplier: tribeMult, label: tribeLabel } = getTribeMultiplier(active.tribe, enemyStats.tribe);
+    const total = Math.max(1, Math.round(calcDamage(activeRaw, targetDef) * tribeMult));
+    // All front members gain soul regardless of who attacks.
     front.forEach((fm) => {
-      const raw = mods ? fm.attack * (1 + mods.playerDamageBonusPct) : fm.attack;
-      total += calcDamage(raw, targetDef);
       const mm = members.find((x) => x.instanceId === fm.instanceId);
       if (mm) mm.soul = Math.min(SOUL_MAX, mm.soul + SOUL_PER_ATTACK);
     });
@@ -231,9 +244,11 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     const newEnemyHp = Math.max(0, st.enemyHp - total);
     const nextBossPhase = getBossPhase(st.currentEnemyId, newEnemyHp, st.enemyMaxHp);
     const phaseChanged = nextBossPhase !== null && nextBossPhase !== st.bossPhase;
+    const supportNote = front.length > 1 ? ` (${front.length - 1} ally supporting)` : '';
     const log = appendLog(
       st.battleLog,
-      `Your front line strikes for ${total} damage!`,
+      `${active.name} strikes for ${total} damage!${supportNote}`,
+      ...(tribeLabel ? [tribeLabel] : []),
       ...(phaseChanged ? [`${st.enemyName} shifts to ${getBossPhaseLabel(nextBossPhase)}.`] : []),
     );
 
@@ -250,6 +265,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       bossPhase: nextBossPhase,
       battleLog: log,
       battlePhase: 'Resolving',
+      lastDamageResult: { playerDealt: total, enemyDealt: 0 },
     });
     scheduleEnemyTurnStart();
   },
@@ -288,9 +304,10 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       const power = skill?.power ?? 60;
       const raw = (m.spirit * 1.5 + power) * (mods ? 1 + mods.playerDamageBonusPct : 1);
       const def = mods ? enemyStats.defense * (1 - mods.defenseReductionPct) : enemyStats.defense;
-      const dmg = calcDamage(raw, def);
+      const { multiplier: tribeMult, label: tribeLabel } = getTribeMultiplier(m.tribe, enemyStats.tribe);
+      const dmg = Math.max(1, Math.round(calcDamage(raw, def) * tribeMult));
       newEnemyHp = Math.max(0, st.enemyHp - dmg);
-      line = `${m.name}'s Soultimate ${skillName} blasts for ${dmg} damage!`;
+      line = `${m.name}'s Soultimate ${skillName} blasts for ${dmg} damage!${tribeLabel ? ` ${tribeLabel}` : ''}`;
     }
 
     const nextBossPhase = getBossPhase(st.currentEnemyId, newEnemyHp, st.enemyMaxHp);
@@ -309,6 +326,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       bossPhase: nextBossPhase,
       battleLog: log,
       battlePhase: 'Resolving',
+      lastDamageResult: { playerDealt: isSupport ? 0 : (st.enemyHp - newEnemyHp), enemyDealt: 0 },
     });
     scheduleEnemyTurnStart();
   },
@@ -316,16 +334,19 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
   guard: () => {
     const st = get();
     if (st.battlePhase !== 'PlayerTurn' || !st.currentEnemyId) return;
-    const frontIds = new Set(frontLiving(st.members).map((m) => m.instanceId));
+    const active = frontLiving(st.members)[0];
+    if (!active) return;
     const members = st.members.map((m) =>
-      frontIds.has(m.instanceId) ? { ...m, guarding: true, soul: Math.min(SOUL_MAX, m.soul + SOUL_ON_GUARD) } : m,
+      m.instanceId === active.instanceId
+        ? { ...m, guarding: true, soul: Math.min(SOUL_MAX, m.soul + SOUL_ON_GUARD) }
+        : m,
     );
     set({
       ...nextVisualEvent(st.visualEventId, 'PlayerDefend'),
       members,
       ...mirror(members),
       battlePhase: 'Resolving',
-      battleLog: appendLog(st.battleLog, 'Your front line braces for impact!'),
+      battleLog: appendLog(st.battleLog, `${active.name} braces for the hit!`),
     });
     scheduleEnemyTurnStart();
   },
@@ -380,6 +401,13 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
 
   run: () => {
     set({ isInEncounter: false, currentEnemyId: null, battlePhase: 'None', ...EMPTY_BATTLE });
+  },
+
+  healAllMembers: (pct) => {
+    const members = get().members.map((m) =>
+      m.fainted ? m : { ...m, hp: Math.min(m.maxHp, m.hp + Math.max(1, Math.floor(m.maxHp * pct))) },
+    );
+    set({ members, ...mirror(members) });
   },
 
   isEnemyDefeated: (enemyId) => get().defeatedEnemyIds.includes(enemyId),
@@ -537,6 +565,7 @@ function scheduleEnemyTurnResolution(): void {
       ...(faintedName ? [`${faintedName} fainted!`] : []),
     );
 
+    const damageResult: LastDamageResult = { playerDealt: 0, enemyDealt: dmg };
     if (allFainted) {
       useEncounterStore.setState({
         ...nextVisualEvent(st.visualEventId, 'EnemyAttack'),
@@ -544,6 +573,7 @@ function scheduleEnemyTurnResolution(): void {
         ...mirror(members),
         battlePhase: 'Defeat',
         battleLog: appendLog(log, 'Your whole team has fainted...'),
+        lastDamageResult: damageResult,
       });
     } else {
       useEncounterStore.setState({
@@ -552,6 +582,7 @@ function scheduleEnemyTurnResolution(): void {
         ...mirror(members),
         battlePhase: 'PlayerTurn',
         battleLog: log,
+        lastDamageResult: damageResult,
       });
     }
   }, ENEMY_RESOLVE_DELAY_MS);

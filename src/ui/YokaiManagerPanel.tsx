@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Database, Download, Search, X } from 'lucide-react';
+import { Database, Download, Search, Sparkles, X } from 'lucide-react';
+import { generateYokaiCodex } from '../services/llmService';
+import type { YokaiCodexGenerationResult } from '../types/llm';
 import type { VerificationStatus } from '../types/source';
 import type { YokaiDefinition, YokaiRole } from '../types/yokai';
 import type { YokaiModelStatus } from '../types/yokaiModel';
@@ -315,6 +317,163 @@ const Inspector = ({
       </section>
 
       <p className="text-[10px] text-slate-600">Dispatch slots: {DISPATCH_SIZE}. Changes are in-memory; press 💾 Save (HUD) to persist owned/level/friendship. Model status persists to its own localStorage.</p>
+
+      <CodexAISection def={def} />
     </div>
+  );
+};
+
+// ── Codex AI section (LLM draft writer) ──────────────────────────────────────
+
+const CODEX_TONES = ['atmospheric', 'whimsical', 'eerie', 'serious'] as const;
+type CodexTone = typeof CODEX_TONES[number];
+
+const DRAFT_FIELDS: { key: keyof YokaiCodexGenerationResult; label: string }[] = [
+  { key: 'shortDescription', label: 'Short' },
+  { key: 'longDescription',  label: 'Long' },
+  { key: 'habitatHint',      label: 'Habitat' },
+  { key: 'friendshipHint',   label: 'Friendship' },
+  { key: 'dispatchHint',     label: 'Dispatch' },
+  { key: 'battleHint',       label: 'Battle' },
+  { key: 'bossHint',         label: 'Boss' },
+  { key: 'discoveryHint',    label: 'Discovery' },
+];
+
+const CodexAISection = ({ def }: { def: YokaiDefinition }) => {
+  const [generating, setGenerating] = useState(false);
+  const [draft, setDraft] = useState<YokaiCodexGenerationResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tone, setTone] = useState<CodexTone>('atmospheric');
+  const appliedDraft = useCodexStore((s) => s.llmDrafts[def.id]);
+
+  const handleGenerate = async () => {
+    setGenerating(true);
+    setError(null);
+    try {
+      const friendship = getYokaiFriendshipProfile(def.friendshipProfileId);
+      const dispatch = getYokaiDispatchProfile(def.dispatchProfileId);
+      const result = await generateYokaiCodex({
+        yokaiId: def.id,
+        yokaiName: def.commonEnglishName || def.romajiName,
+        romajiName: def.romajiName,
+        tribe: def.tribeByGame?.['mainline'] ?? 'Unknown',
+        roles: def.roles,
+        biomeTags: def.defaultBiomeTags,
+        personalityTags: def.defaultPersonalityTags,
+        statsSummary: `HP:${def.baseStats.hp} ATK:${def.baseStats.attack} DEF:${def.baseStats.defense} SPD:${def.baseStats.speed}`,
+        friendshipProfileSummary: friendship?.notes ?? `recruit ${Math.round((friendship?.baseRecruitChance ?? 0.3) * 100)}%`,
+        dispatchProfileSummary: dispatch?.name ?? 'standard',
+        verificationStatus: def.verificationStatus,
+        tone,
+        language: 'en',
+      });
+      setDraft(result);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleApply = () => {
+    if (!draft) return;
+    useCodexStore.getState().setLLMDraft(def.id, draft);
+    setDraft(null);
+  };
+
+  const handleExport = () => {
+    if (!draft) return;
+    const payload = { yokaiId: def.id, yokaiName: def.commonEnglishName || def.romajiName, ...draft };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `codex_draft_${def.id}.json`;
+    a.click();
+  };
+
+  return (
+    <section className="rounded-lg border border-violet-800/40 bg-violet-950/20 p-2 text-xs">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-violet-300">Codex AI</span>
+        </div>
+        {appliedDraft && (
+          <span className="rounded border border-emerald-700/40 bg-emerald-950/20 px-1.5 py-0.5 text-[9px] text-emerald-400">
+            Applied ✓
+          </span>
+        )}
+      </div>
+
+      {/* Controls */}
+      <div className="mb-2 flex items-center gap-2">
+        <select
+          value={tone}
+          onChange={(e) => setTone(e.target.value as CodexTone)}
+          className="rounded bg-slate-800 px-1.5 py-1 text-[11px] text-white outline-none focus:ring-1 focus:ring-violet-600"
+        >
+          {CODEX_TONES.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <button
+          onClick={handleGenerate}
+          disabled={generating}
+          className="flex items-center gap-1 rounded-md bg-violet-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-violet-600 disabled:opacity-50"
+        >
+          <Sparkles className={`h-3 w-3 ${generating ? 'animate-pulse' : ''}`} />
+          {generating ? 'Generating…' : 'Generate Codex Draft'}
+        </button>
+      </div>
+
+      {error && (
+        <div className="mb-2 rounded border border-red-700/40 bg-red-950/30 px-2 py-1 font-mono text-[10px] text-red-300">
+          {error}
+        </div>
+      )}
+
+      {/* Draft review */}
+      {draft && (
+        <div className="space-y-2">
+          <div className="rounded border border-violet-700/40 bg-violet-950/30 p-2">
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <span className="rounded border border-yellow-700/40 bg-yellow-950/20 px-1.5 py-0.5 text-[9px] font-bold text-yellow-400">
+                llmGenerated · needsReview
+              </span>
+            </div>
+            {DRAFT_FIELDS.map(({ key, label }) => {
+              const val = draft[key] as string | undefined;
+              if (!val) return null;
+              return (
+                <div key={key} className="mt-1 flex gap-2 text-[11px]">
+                  <span className="w-20 shrink-0 text-slate-500">{label}</span>
+                  <span className="text-slate-200">{val}</span>
+                </div>
+              );
+            })}
+            {(draft.warningNotes?.length ?? 0) > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {draft.warningNotes!.map((w, i) => (
+                  <span key={i} className="rounded border border-orange-700/40 bg-orange-950/20 px-1.5 py-0.5 text-[9px] text-orange-300">
+                    ⚠ {w}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-1.5">
+            <button onClick={handleApply} className="flex items-center gap-1 rounded-md bg-emerald-700 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-600">
+              Apply to Runtime
+            </button>
+            <button onClick={handleExport} className="flex items-center gap-1 rounded-md bg-slate-700 px-2 py-1 text-[11px] font-semibold text-white hover:bg-slate-600">
+              <Download className="h-3 w-3" />
+              Export JSON
+            </button>
+            <button onClick={() => { setDraft(null); setError(null); }} className="rounded-md bg-slate-800 px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-700">
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 };

@@ -779,4 +779,16 @@ export const SEED_DIALOGUES: DialogueTree[] = [
       },
     },
   },
+  {
+    id: 'dialogue_rest_recovered',
+    rootNodeId: 'node_1',
+    nodes: {
+      node_1: {
+        id: 'node_1',
+        speaker: 'System',
+        text: 'Your team rests for a moment. Everyone feels restored and ready to continue.',
+        nextNodeId: null,
+      },
+    },
+  },
 ];

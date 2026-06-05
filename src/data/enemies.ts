@@ -1,3 +1,6 @@
+import type { EnemySpeechDef } from '../types/encounter';
+import type { YokaiTribe } from '../types/yokai';
+
 export interface EnemyStats {
   displayName: string;
   playerSkillName: string;
@@ -6,6 +9,8 @@ export interface EnemyStats {
   defense: number;
   lootItemId?: string;
   expReward: number;
+  tribe?: YokaiTribe;
+  speechDef?: EnemySpeechDef;
 }
 
 export const SEED_ENEMIES: Record<string, EnemyStats> = {
@@ -15,7 +20,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     maxHp: 30,
     attack: 6,
     defense: 2,
+    tribe: 'Brave',
     expReward: 50,
+    speechDef: {
+      onBattleStart: ['Scorching...', 'Stay back!', 'I burn bright!'],
+      onPlayerAttack: ['Ow!', 'That stings...', 'You dare?'],
+      onEnemyAttack: ['Burn!', 'Feel the heat!', 'Ember strike!'],
+      onDefeat: ['Fading...', 'Too bright...'],
+    },
   },
   yokai_roughraff_placeholder: {
     displayName: 'Alley Glitch',
@@ -24,7 +36,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 10,
     defense: 4,
     lootItemId: 'item_chocolate_bar',
+    tribe: 'Shady',
     expReward: 30,
+    speechDef: {
+      onBattleStart: ['Bug in the system!', 'Glitch detected.', 'Corrupting...'],
+      onPlayerAttack: ['Error!', 'That hurt, okay?', 'Data corrupted!'],
+      onEnemyAttack: ['System override!', 'Crash incoming!', 'Corrupting your data...'],
+      onDefeat: ['...buffer overflow.', 'Shutting down...'],
+    },
   },
   yokai_jibanyan_placeholder: {
     displayName: 'Gate Spark',
@@ -32,7 +51,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     maxHp: 35,
     attack: 8,
     defense: 3,
+    tribe: 'Charming',
     expReward: 80,
+    speechDef: {
+      onBattleStart: ['Zap!', 'No one passes the gate!', 'Charged up!'],
+      onPlayerAttack: ['Short circuit!', 'Ow, static!'],
+      onEnemyAttack: ['Discharge!', 'Lightning gate!'],
+      onDefeat: ['Fuse blown...', 'Power down...'],
+    },
   },
   yokai_receipt_sprite_placeholder: {
     displayName: 'Receipt Sprite',
@@ -41,7 +67,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 9,
     defense: 3,
     lootItemId: 'item_bean_bun',
+    tribe: 'Slippery',
     expReward: 70,
+    speechDef: {
+      onBattleStart: ['Your balance is ZERO!', 'Unpaid debts!', 'The ledger never lies!'],
+      onPlayerAttack: ['Invalid transaction!', 'Dispute filed!'],
+      onEnemyAttack: ['Fee applied!', 'Interest charges!', 'Overdue notice!'],
+      onDefeat: ['Account closed...', 'Voided...'],
+    },
   },
   yokai_shadow_moth_placeholder: {
     displayName: 'Shadow Moth',
@@ -50,7 +83,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 11,
     defense: 4,
     lootItemId: 'item_herbal_tea',
+    tribe: 'Eerie',
     expReward: 95,
+    speechDef: {
+      onBattleStart: ['The dark calls...', 'Wings of shadow!', 'Drawn to your light...'],
+      onPlayerAttack: ['The dark endures.', 'Shadows hold.'],
+      onEnemyAttack: ['Into darkness!', 'Shadow dive!', 'Blind them!'],
+      onDefeat: ['Light... wins...', 'Dissolving...'],
+    },
   },
   yokai_gate_lurker_placeholder: {
     displayName: 'Gate Lurker',
@@ -59,7 +99,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 10,
     defense: 4,
     lootItemId: 'item_rice_cracker_pack',
+    tribe: 'Shady',
     expReward: 85,
+    speechDef: {
+      onBattleStart: ['No entry!', 'Lurking... watching...', 'The gate is mine!'],
+      onPlayerAttack: ['Trespasser!', 'Warning issued!'],
+      onEnemyAttack: ['Lock them out!', 'Denied!'],
+      onDefeat: ['Gate... breached...'],
+    },
   },
   yokai_root_murmur_placeholder: {
     displayName: 'Root Murmur',
@@ -68,7 +115,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 8,
     defense: 5,
     lootItemId: 'item_field_herb_bundle',
+    tribe: 'Heartful',
     expReward: 75,
+    speechDef: {
+      onBattleStart: ['The roots speak...', 'Ancient ground...', 'Feel the earth.'],
+      onPlayerAttack: ['Unshaken.', 'Roots run deep.'],
+      onEnemyAttack: ['Entangle!', 'Root pulse!'],
+      onDefeat: ['...returning to soil.'],
+    },
   },
   yokai_puddle_peeper_placeholder: {
     displayName: 'Puddle Peeper',
@@ -77,7 +131,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 8,
     defense: 3,
     lootItemId: 'item_smooth_shell',
+    tribe: 'Slippery',
     expReward: 72,
+    speechDef: {
+      onBattleStart: ['Peeping from the deep!', 'Ripples...', 'Splash!'],
+      onPlayerAttack: ['Wet! Cold!', 'Splashed back!'],
+      onEnemyAttack: ['Wave crash!', 'Puddle splash!'],
+      onDefeat: ['Evaporating...', 'Just a puddle now.'],
+    },
   },
   yokai_stream_tap_placeholder: {
     displayName: 'Stream Tap',
@@ -86,7 +147,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 9,
     defense: 4,
     lootItemId: 'item_harbor_rope_tag',
+    tribe: 'Mysterious',
     expReward: 88,
+    speechDef: {
+      onBattleStart: ['Flow and strike!', 'The harbor calls!', 'Current rising!'],
+      onPlayerAttack: ['Absorbed!', 'Flowing past!'],
+      onEnemyAttack: ['Rip current!', 'Harbor surge!'],
+      onDefeat: ['Drained...', 'Ebbing away.'],
+    },
   },
   yokai_moss_pebble_placeholder: {
     displayName: 'Moss Pebble',
@@ -95,7 +163,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 10,
     defense: 6,
     lootItemId: 'item_mountain_stone_shard',
+    tribe: 'Tough',
     expReward: 92,
+    speechDef: {
+      onBattleStart: ['Stone and moss!', 'Unmovable...', 'Ancient peak!'],
+      onPlayerAttack: ['Cracked, not broken.', 'Boulders hold.'],
+      onEnemyAttack: ['Rockslide!', 'Stone crush!'],
+      onDefeat: ['Crumbling...', 'To gravel now.'],
+    },
   },
   yokai_archivist_shade_placeholder: {
     displayName: 'Archivist Shade',
@@ -104,7 +179,14 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 13,
     defense: 5,
     lootItemId: 'item_research_notes',
+    tribe: 'Eerie',
     expReward: 130,
+    speechDef: {
+      onBattleStart: ['This knowledge is forbidden!', 'The archives are closed!', 'You should not be here.'],
+      onPlayerAttack: ['Impudence!', 'That data... corrupts!', 'The records resist!'],
+      onEnemyAttack: ['Index strike!', 'Classified force!', 'Sealed knowledge, unleashed!'],
+      onDefeat: ['The archives... open.', 'Knowledge... freed.'],
+    },
   },
   boss_old_library_warden_placeholder: {
     displayName: 'Old Library Warden',
@@ -113,7 +195,20 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 12,
     defense: 5,
     lootItemId: 'item_warden_seal',
+    tribe: 'Enma',
     expReward: 220,
+    speechDef: {
+      onBattleStart: [
+        'These halls have slept for decades. You will not disturb them!',
+        'The seal holds for a reason, child.',
+        'Turn back. This is your only warning.',
+      ],
+      onPlayerAttack: ['You think that hurts?', 'The seal protects me!', 'Desperate strikes!'],
+      onEnemyAttack: ['Archive Crush!', 'The weight of knowledge!', 'Sealed judgment!'],
+      onPhaseTwoEnter: ['You have forced my hand. The Warden awakens fully!', 'Phase two — the real battle begins!'],
+      onPhaseThreeEnter: ['FINAL DECREE! This ends NOW!', 'The old library WILL NOT FALL!'],
+      onDefeat: ['The seal... is broken. Perhaps... it was time.', 'Go. Take the knowledge. Use it well.'],
+    },
   },
   boss_forest_stump_placeholder: {
     displayName: 'Forest Stump Sentinel',
@@ -122,6 +217,19 @@ export const SEED_ENEMIES: Record<string, EnemyStats> = {
     attack: 13,
     defense: 6,
     lootItemId: 'item_forest_survey_notes',
+    tribe: 'Tough',
     expReward: 180,
+    speechDef: {
+      onBattleStart: [
+        'The forest does not forgive trespassers.',
+        'Roots and stone — I am ancient. You are not.',
+        'Survey THIS!',
+      ],
+      onPlayerAttack: ['Bark holds!', 'Tree-rings absorb!', 'The forest endures!'],
+      onEnemyAttack: ['Root slam!', 'Timber strike!', 'Ancient growth!'],
+      onPhaseTwoEnter: ['The forest ROARS! Feel its fury!'],
+      onPhaseThreeEnter: ['FINAL GROWTH! The ancient heart awakens!'],
+      onDefeat: ['The survey... is complete. The forest... yields.', 'Champion. The trees... remember you.'],
+    },
   },
 };

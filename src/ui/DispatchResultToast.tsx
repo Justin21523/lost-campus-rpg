@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
+import { Sparkles } from 'lucide-react';
 import { useDispatchStore } from '../stores/dispatchStore';
 import { SEED_ITEMS } from '../data/items';
 
 const itemName = (id: string): string => SEED_ITEMS.find((i) => i.id === id)?.name ?? id;
 
-// Phase 37 — shows the outcome of the most recently claimed dispatch mission.
 export const DispatchResultToast = () => {
   const result = useDispatchStore((s) => s.lastResult);
   const dismiss = useDispatchStore((s) => s.dismissResult);
+  const llmReport = useDispatchStore((s) => s.lastLLMReport);
+  const currentLLM = llmReport?.taskId === result?.taskId ? llmReport?.data : null;
 
   useEffect(() => {
     if (!result) return;
@@ -44,6 +46,22 @@ export const DispatchResultToast = () => {
               {result.bossWeakening.length > 0 && <li>• Boss weakened</li>}
               {result.codexClues.length > 0 && <li>• Codex clue found</li>}
             </ul>
+            {currentLLM && (
+              <div className="mt-1.5 rounded border border-violet-700/30 bg-violet-950/20 px-2 py-1.5">
+                <div className="mb-0.5 flex items-center gap-1">
+                  <Sparkles className="h-3 w-3 text-violet-400" />
+                  <span className="text-[9px] font-semibold uppercase tracking-widest text-violet-400">
+                    Mission Report
+                  </span>
+                </div>
+                <p className="text-xs text-violet-200">{currentLLM.shortSummary}</p>
+                {currentLLM.yokaiCommentLines?.map((line, i) => (
+                  <p key={i} className="mt-0.5 text-[10px] italic text-slate-400">
+                    &ldquo;{line}&rdquo;
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

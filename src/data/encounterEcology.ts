@@ -1,7 +1,15 @@
 import type { YokaiRarityTier } from '../types/yokai';
 import type { YokaiSpawnRuleDef } from '../types/worldContent';
+import type { TimeOfDay } from '../types/randomEvent';
 import { YOKAI_DEFINITIONS } from './yokaiDefinitions';
 import { getYokaiModelProfile } from './yokaiModelProfiles';
+
+function timeConditionForTribe(tribe: string | undefined): TimeOfDay | 'any' {
+  if (tribe === 'Eerie') return 'night';
+  if (tribe === 'Mysterious') return 'night';
+  if (tribe === 'Brave' || tribe === 'Tough' || tribe === 'Charming') return 'day';
+  return 'any';
+}
 
 // Phase 43 — map real areas to a biome so we can place biome-appropriate
 // wild yokai encounters in them.
@@ -69,7 +77,7 @@ function buildRules(): YokaiSpawnRuleDef[] {
         position: SPOT_POSITIONS[i % SPOT_POSITIONS.length],
         color,
         minPlayerLevel: RARITY_MIN_LEVEL[def.rarityTier] ?? 1,
-        timeCondition: 'any',
+        timeCondition: timeConditionForTribe(def.tribeByGame?.['mainline']),
         weatherCondition: 'any',
         spawnChance: 0.85,
         maxActiveCount: 1,

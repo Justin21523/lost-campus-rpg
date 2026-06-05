@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { useCodexStore } from '../stores/codexStore';
 import { SEED_YOKAI } from '../data/yokai';
 import { YOKAI_DEFINITIONS } from '../data/yokaiDefinitions';
@@ -41,6 +42,7 @@ const CODEX_ENTRIES: CodexEntry[] = (() => {
 
 export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const unlockedYokaiIds = useCodexStore((state) => state.unlockedYokaiIds);
+  const llmDrafts = useCodexStore((state) => state.llmDrafts);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const isUnlocked = (id: string) => unlockedYokaiIds.includes(id);
@@ -152,6 +154,40 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
                   <h4 className="text-yellow-500 font-semibold mb-2 text-sm">Canon Notes</h4>
                   <p className="text-gray-300 text-sm leading-relaxed">{selectedYokai.canonNotes}</p>
                 </div>
+
+                {llmDrafts[selectedYokai.id] && (() => {
+                  const d = llmDrafts[selectedYokai.id];
+                  return (
+                    <div className="rounded-lg border border-violet-700/50 bg-violet-950/20 p-4">
+                      <div className="mb-2 flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                        <h4 className="text-sm font-semibold text-violet-300">LLM Codex Draft</h4>
+                        <span className="rounded border border-yellow-700/40 bg-yellow-950/20 px-1.5 py-0.5 text-[9px] font-bold text-yellow-400">
+                          needsReview
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium leading-relaxed text-violet-100">{d.shortDescription}</p>
+                      {d.longDescription && (
+                        <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{d.longDescription}</p>
+                      )}
+                      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                        {d.habitatHint   && <><span className="text-slate-500">Habitat</span>   <span className="text-slate-300">{d.habitatHint}</span></>}
+                        {d.discoveryHint && <><span className="text-slate-500">Discovery</span> <span className="text-slate-300">{d.discoveryHint}</span></>}
+                        {d.friendshipHint && <><span className="text-slate-500">Friendship</span> <span className="text-slate-300">{d.friendshipHint}</span></>}
+                        {d.battleHint    && <><span className="text-slate-500">Battle</span>    <span className="text-slate-300">{d.battleHint}</span></>}
+                        {d.dispatchHint  && <><span className="text-slate-500">Dispatch</span>  <span className="text-slate-300">{d.dispatchHint}</span></>}
+                        {d.bossHint      && <><span className="text-slate-500">Boss</span>      <span className="text-violet-300 font-medium">{d.bossHint}</span></>}
+                      </div>
+                      {(d.warningNotes?.length ?? 0) > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {d.warningNotes!.map((w, i) => (
+                            <span key={i} className="rounded border border-orange-700/40 bg-orange-950/20 px-1.5 py-0.5 text-[10px] text-orange-300">⚠ {w}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="bg-gray-800/30 p-4 rounded-lg border border-gray-700">
                   <h4 className="text-blue-400 font-semibold mb-2 text-sm">

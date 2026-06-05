@@ -1,15 +1,28 @@
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SEED_BOSS_ENCOUNTERS } from '../../data/encounters';
 import { getEnemyStats } from '../yokai/enemyStats';
 import { useEncounterStore } from '../../stores/encounterStore';
-import type { BattleVisualEventType } from '../../types/encounter';
+import type { BattlePhase, BattleVisualEventType } from '../../types/encounter';
 import { resolveYokaiVisual } from '../yokai/YokaiModelResolver';
-import type { ResolvedModelType } from '../yokai/YokaiModelResolver';
+import type { ResolvedModelType, ResolvedYokaiVisual } from '../yokai/YokaiModelResolver';
+import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
+import { PLAYER_MEMBER_ID } from '../yokai/battleParty';
+import { PLAYER_MODEL_ASSET_ID } from '../../data/yokaiModelAssets';
 
-const enemyGeometry = (modelType: ResolvedModelType | undefined) => {
+type Vec3 = [number, number, number];
+
+const PLAYER_SLOTS: Vec3[] = [
+  [-3.0, 1.15, 0],
+  [-4.2, 1.15, -1.7],
+  [-4.2, 1.15, 1.7],
+];
+const ENEMY_POSITION: Vec3 = [3.2, 1.15, 0];
+const ATTACK_MS = 650;
+
+const stubGeometry = (modelType: ResolvedModelType | undefined) => {
   switch (modelType) {
     case 'capsule': return <capsuleGeometry args={[0.6, 1.1, 8, 18]} />;
     case 'box': return <boxGeometry args={[1.3, 1.3, 1.3]} />;
@@ -19,17 +32,12 @@ const enemyGeometry = (modelType: ResolvedModelType | undefined) => {
   }
 };
 
-const playerPosition = new THREE.Vector3(-3.2, 1.15, 0);
-const enemyPosition = new THREE.Vector3(3.2, 1.15, 0);
-
 const BattleCamera = () => {
   const { camera } = useThree();
-
   useFrame(() => {
     camera.position.lerp(new THREE.Vector3(0, 4.2, 8.5), 0.08);
     camera.lookAt(0, 1.1, 0);
   });
-
   return null;
 };
 
@@ -51,29 +59,14 @@ const ArenaRing = () => (
       <planeGeometry args={[18, 18]} />
       <meshStandardMaterial color="#050816" roughness={0.9} />
     </mesh>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-      <ringGeometry args={[1.55, 1.62, 64]} />
-      <meshStandardMaterial color="#facc15" emissive="#ca8a04" emissiveIntensity={0.22} />
-    </mesh>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-      <planeGeometry args={[0.08, 9.4]} />
-      <meshStandardMaterial color="#64748b" emissive="#334155" emissiveIntensity={0.2} />
-    </mesh>
   </group>
 );
 
-const CombatantPlatform = ({
-  side,
-  isBoss,
-}: {
-  side: 'player' | 'enemy';
-  isBoss?: boolean;
-}) => {
+const CombatantPlatform = ({ side, isBoss }: { side: 'player' | 'enemy'; isBoss?: boolean }) => {
   const position = side === 'player' ? [-3.2, 0.08, 0] : [3.2, 0.08, 0];
   const color = side === 'player' ? '#0e7490' : isBoss ? '#86198f' : '#991b1b';
-
   return (
-    <group position={position as [number, number, number]}>
+    <group position={position as Vec3}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <cylinderGeometry args={[1.55, 1.8, 0.16, 40]} />
         <meshStandardMaterial color="#111827" roughness={0.62} metalness={0.18} />
@@ -88,21 +81,11 @@ const CombatantPlatform = ({
 
 const ArenaBackdrop = ({ isBoss }: { isBoss: boolean }) => {
   const accent = isBoss ? '#a21caf' : '#0e7490';
-
   return (
     <group position={[0, 2.4, -3.6]}>
       <mesh>
         <boxGeometry args={[9.5, 3.2, 0.12]} />
         <meshStandardMaterial color="#0f172a" roughness={0.7} metalness={0.12} />
-      </mesh>
-      <mesh position={[0, 0, 0.08]}>
-        <boxGeometry args={[8.6, 2.35, 0.08]} />
-        <meshStandardMaterial
-          color="#111827"
-          emissive={accent}
-          emissiveIntensity={0.08}
-          roughness={0.55}
-        />
       </mesh>
       {[-3.8, -1.9, 1.9, 3.8].map((x) => (
         <mesh key={x} position={[x, 0, 0.16]}>
@@ -114,60 +97,84 @@ const ArenaBackdrop = ({ isBoss }: { isBoss: boolean }) => {
   );
 };
 
-const RotatingArenaAccents = ({ isBoss }: { isBoss: boolean }) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const color = isBoss ? '#d946ef' : '#38bdf8';
-
-  useFrame(({ clock }) => {
-    if (!groupRef.current) return;
-    groupRef.current.rotation.y = clock.elapsedTime * 0.22;
-  });
-
+// Primitive fallback fighter (used when a yokai has no ready GLB model).
+const StubFighterMesh = ({ side, visual, isBoss, active, isLead, isHit }: { side: 'player' | 'enemy'; visual: ResolvedYokaiVisual | null; isBoss?: boolean; active: boolean; isLead?: boolean; isHit?: boolean }) => {
+  const color = side === 'player' ? '#22d3ee' : visual?.color ?? (isBoss ? '#c026d3' : '#ef4444');
+  const emissive = isHit ? '#ffffff' : (side === 'player' ? '#0e7490' : isBoss ? '#7e22ce' : '#991b1b');
+  const emissiveIntensity = isHit ? 1.8 : (active && isLead ? 1.1 : active ? 0.75 : 0.38);
   return (
-    <group ref={groupRef}>
-      {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle) => (
-        <mesh
-          key={angle}
-          rotation={[0, angle, 0]}
-          position={[Math.cos(angle) * 4.35, 0.55, Math.sin(angle) * 4.35]}
-        >
-          <boxGeometry args={[0.16, 1.05, 0.16]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
+    <>
+      <mesh castShadow>
+        {side === 'player' ? <capsuleGeometry args={[0.62, 1.15, 8, 18]} /> : stubGeometry(visual?.modelType)}
+        <meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={emissiveIntensity} roughness={0.45} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.05, 0]}>
+        <ringGeometry args={[0.95, 1.08, 32]} />
+        <meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={active && isLead ? 1.2 : active ? 0.75 : 0.25} transparent opacity={0.8} />
+      </mesh>
+      {isLead && active && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.04, 0]}>
+          <ringGeometry args={[1.15, 1.32, 40]} />
+          <meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={0.9} transparent opacity={0.7} />
         </mesh>
-      ))}
-    </group>
+      )}
+    </>
   );
 };
 
-const CombatantModel = ({
-  name,
-  side,
-  active,
-  visualEventId,
-  visualEventType,
-  isBoss,
-  yokaiId,
-}: {
+interface FighterProps {
+  yokaiId?: string;
   name: string;
   side: 'player' | 'enemy';
+  basePosition: Vec3;
+  isBoss?: boolean;
+  isActor: boolean;
+  isTarget: boolean;
   active: boolean;
+  isLead?: boolean;
   visualEventId: number;
   visualEventType: BattleVisualEventType;
-  isBoss?: boolean;
-  yokaiId?: string;
-}) => {
+  phase: BattlePhase;
+  isHit: boolean;
+}
+
+const BattleFighter = ({
+  yokaiId, name, side, basePosition, isBoss, isActor, isTarget, active, isLead, visualEventId, visualEventType, phase, isHit,
+}: FighterProps) => {
   const groupRef = useRef<THREE.Group>(null);
   const lastEventIdRef = useRef(0);
   const eventStartRef = useRef(-10);
-  const position = side === 'player' ? playerPosition : enemyPosition;
-  // Enemy stub visual comes from its model profile (Phase 33); player stays a capsule.
-  const enemyVisual = useMemo(
-    () => (side === 'enemy' && yokaiId ? resolveYokaiVisual({ yokaiId, purpose: isBoss ? 'boss' : 'enemy', tags: { isDiscovered: true } }) : null),
-    [side, yokaiId, isBoss],
+  const [motion, setMotion] = useState('idle');
+
+  const visual = useMemo(
+    () => (yokaiId ? resolveYokaiVisual({ yokaiId, purpose: side === 'enemy' ? (isBoss ? 'boss' : 'enemy') : 'field', tags: { isDiscovered: true } }) : null),
+    [yokaiId, side, isBoss],
   );
-  const color = side === 'player' ? '#22d3ee' : enemyVisual?.color ?? (isBoss ? '#c026d3' : '#ef4444');
-  const emissive = side === 'player' ? '#0e7490' : isBoss ? '#7e22ce' : '#991b1b';
-  const scale = isBoss ? 1.35 : 1;
+  // Player fallback member uses the player avatar model directly.
+  const assetId = yokaiId === PLAYER_MEMBER_ID
+    ? PLAYER_MODEL_ASSET_ID
+    : (visual && visual.modelStatus === 'ready' ? visual.modelAssetId : undefined);
+  const scale = isBoss ? 1.3 : 1;
+
+  // Transient named animation: pick the motion when a new visual event arrives
+  // (adjust-state-during-render), then revert to idle after a short window.
+  const [seenEventId, setSeenEventId] = useState(visualEventId);
+  if (visualEventId !== seenEventId) {
+    setSeenEventId(visualEventId);
+    const m = isActor ? (visualEventType === 'PlayerSkill' ? 'skill' : 'attack') : isTarget ? 'hurt' : 'idle';
+    setMotion(m);
+  }
+  useEffect(() => {
+    if (motion === 'idle') return;
+    const t = setTimeout(() => setMotion('idle'), ATTACK_MS);
+    return () => clearTimeout(t);
+  }, [motion, seenEventId]);
+
+  // Phase-level animation override (win/lose poses).
+  const phaseMotion = phase === 'Victory' && side === 'player' ? 'victory'
+    : phase === 'Defeat' && side === 'player' ? 'hurt'
+      : null;
+  const playMotion = phaseMotion ?? motion;
 
   useFrame(({ clock }) => {
     if (!groupRef.current) return;
@@ -175,91 +182,40 @@ const CombatantModel = ({
       lastEventIdRef.current = visualEventId;
       eventStartRef.current = clock.elapsedTime;
     }
-
     const eventAge = clock.elapsedTime - eventStartRef.current;
     const eventActive = eventAge >= 0 && eventAge < 0.55;
-    const eventProgress = eventActive ? eventAge / 0.55 : 1;
-    const attackArc = eventActive ? Math.sin(eventProgress * Math.PI) : 0;
-
-    const isPlayerAction =
-      visualEventType === 'PlayerAttack' ||
-      visualEventType === 'PlayerSkill' ||
-      visualEventType === 'PlayerDefend' ||
-      visualEventType === 'PlayerItem' ||
-      visualEventType === 'Analyze';
-    const isEnemyAction = visualEventType === 'EnemyAttack';
-    const isActor =
-      (side === 'player' && isPlayerAction) || (side === 'enemy' && isEnemyAction);
-    const isTarget =
-      (side === 'enemy' &&
-        (visualEventType === 'PlayerAttack' || visualEventType === 'PlayerSkill')) ||
-      (side === 'player' && isEnemyAction);
+    const arc = eventActive ? Math.sin((eventAge / 0.55) * Math.PI) : 0;
 
     let xOffset = 0;
     let zOffset = 0;
-    let scaleBoost = 0;
-
-    if (eventActive && isActor) {
-      const direction = side === 'player' ? 1 : -1;
-      const lungeDistance =
-        visualEventType === 'PlayerDefend' ||
-        visualEventType === 'PlayerItem' ||
-        visualEventType === 'Analyze'
-          ? 0.1
-          : 0.58;
-      xOffset += direction * attackArc * lungeDistance;
-      scaleBoost +=
-        visualEventType === 'PlayerSkill' || visualEventType === 'PlayerItem'
-          ? attackArc * 0.18
-          : attackArc * 0.08;
-    }
-
+    if (eventActive && isActor) xOffset += (side === 'player' ? 1 : -1) * arc * 0.55;
     if (eventActive && isTarget) {
       xOffset += Math.sin(eventAge * 46) * 0.08;
       zOffset += Math.cos(eventAge * 38) * 0.05;
-      scaleBoost += attackArc * 0.05;
     }
-
-    const pulse = active ? Math.sin(clock.elapsedTime * 6) * 0.06 : 0;
-    groupRef.current.position.set(
-      position.x + xOffset,
-      position.y + Math.sin(clock.elapsedTime * 2) * 0.04,
-      position.z + zOffset
-    );
-    groupRef.current.scale.setScalar(scale + pulse + scaleBoost);
+    const bob = Math.sin(clock.elapsedTime * 2) * 0.04;
+    groupRef.current.position.set(basePosition[0] + xOffset, basePosition[1] + bob, basePosition[2] + zOffset);
   });
 
   return (
-    <group ref={groupRef} position={position}>
-      <mesh castShadow>
-        {side === 'player' ? (
-          <capsuleGeometry args={[0.62, 1.15, 8, 18]} />
-        ) : (
-          enemyGeometry(enemyVisual?.modelType)
-        )}
-        <meshStandardMaterial
-          color={color}
-          emissive={emissive}
-          emissiveIntensity={active ? 0.75 : 0.38}
-          roughness={0.45}
-        />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.05, 0]}>
-        <ringGeometry args={[0.95, 1.08, 32]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={emissive}
-          emissiveIntensity={active ? 0.75 : 0.25}
-          transparent
-          opacity={0.8}
-        />
-      </mesh>
+    <group ref={groupRef} position={basePosition} rotation={[0, side === 'player' ? Math.PI / 2 : -Math.PI / 2, 0]} scale={scale}>
+      {assetId ? (
+        <Suspense fallback={<StubFighterMesh side={side} visual={visual} isBoss={isBoss} active={active} isLead={isLead} isHit={isHit} />}>
+          <YokaiGlbModel assetId={assetId} motion={playMotion} />
+        </Suspense>
+      ) : (
+        <StubFighterMesh side={side} visual={visual} isBoss={isBoss} active={active} isLead={isLead} isHit={isHit} />
+      )}
+      {/* Name faces the camera regardless of fighter facing. */}
       <Text
-        position={[0, side === 'player' ? 1.55 : 1.75, 0]}
-        fontSize={0.28}
+        position={[0, side === 'player' ? 1.7 : 1.9, 0]}
+        rotation={[0, side === 'player' ? -Math.PI / 2 : Math.PI / 2, 0]}
+        fontSize={0.26}
         color="#f8fafc"
         anchorX="center"
         anchorY="middle"
+        outlineWidth={0.02}
+        outlineColor="#000000"
       >
         {name}
       </Text>
@@ -268,24 +224,33 @@ const CombatantModel = ({
 };
 
 export const BattleScene = () => {
-  const currentEnemyId = useEncounterStore((state) => state.currentEnemyId);
-  const battlePhase = useEncounterStore((state) => state.battlePhase);
-  const visualEventId = useEncounterStore((state) => state.visualEventId);
-  const visualEventType = useEncounterStore((state) => state.visualEventType);
+  const members = useEncounterStore((s) => s.members);
+  const currentEnemyId = useEncounterStore((s) => s.currentEnemyId);
+  const battlePhase = useEncounterStore((s) => s.battlePhase);
+  const visualEventId = useEncounterStore((s) => s.visualEventId);
+  const visualEventType = useEncounterStore((s) => s.visualEventType);
 
   const enemyStats = currentEnemyId ? getEnemyStats(currentEnemyId) : null;
   const isBoss = useMemo(
-    () => !!currentEnemyId && SEED_BOSS_ENCOUNTERS.some((boss) => boss.enemyYokaiId === currentEnemyId),
-    [currentEnemyId]
+    () => !!currentEnemyId && SEED_BOSS_ENCOUNTERS.some((b) => b.enemyYokaiId === currentEnemyId),
+    [currentEnemyId],
   );
 
-  if (!enemyStats) return null;
+  if (!enemyStats || !currentEnemyId) return null;
+
+  const front = members.filter((m) => !m.fainted).slice(0, PLAYER_SLOTS.length);
+  const playerActs = visualEventType === 'PlayerAttack' || visualEventType === 'PlayerSkill';
+  const enemyActs = visualEventType === 'EnemyAttack';
+
+  // Hit flash: active for the duration of the visual event window (≈ 550ms).
+  const playerHit = enemyActs;
+  const enemyHit = playerActs;
 
   return (
     <>
       <color attach="background" args={['#050816']} />
       <fog attach="fog" args={['#050816', 7, 18]} />
-      <ambientLight intensity={0.45} />
+      <ambientLight intensity={0.5} />
       <directionalLight position={[0, 7, 5]} intensity={1.4} castShadow />
       <pointLight position={[-3, 2.8, 2.5]} intensity={2.5} color="#22d3ee" />
       <pointLight position={[3, 2.8, 2.5]} intensity={2.5} color={isBoss ? '#d946ef' : '#ef4444'} />
@@ -295,22 +260,38 @@ export const BattleScene = () => {
       <ArenaRing />
       <CombatantPlatform side="player" />
       <CombatantPlatform side="enemy" isBoss={isBoss} />
-      <RotatingArenaAccents isBoss={isBoss} />
-      <CombatantModel
-        name="You"
-        side="player"
-        active={battlePhase === 'PlayerTurn'}
-        visualEventId={visualEventId}
-        visualEventType={visualEventType}
-      />
-      <CombatantModel
+
+      {front.map((m, i) => (
+        <BattleFighter
+          key={m.instanceId}
+          yokaiId={m.yokaiId}
+          name={m.name}
+          side="player"
+          basePosition={PLAYER_SLOTS[i]}
+          isActor={playerActs}
+          isTarget={enemyActs && i === 0}
+          active={battlePhase === 'PlayerTurn'}
+          isLead={i === 0}
+          visualEventId={visualEventId}
+          visualEventType={visualEventType}
+          phase={battlePhase}
+          isHit={playerHit && i === 0}
+        />
+      ))}
+
+      <BattleFighter
+        yokaiId={currentEnemyId}
         name={enemyStats.displayName}
         side="enemy"
+        basePosition={ENEMY_POSITION}
+        isBoss={isBoss}
+        isActor={enemyActs}
+        isTarget={playerActs}
         active={battlePhase === 'EnemyTurn' || battlePhase === 'Resolving'}
         visualEventId={visualEventId}
         visualEventType={visualEventType}
-        isBoss={isBoss}
-        yokaiId={currentEnemyId ?? undefined}
+        phase={battlePhase}
+        isHit={enemyHit}
       />
     </>
   );

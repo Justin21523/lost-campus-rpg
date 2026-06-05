@@ -7,6 +7,7 @@ import type {
   DispatchStatus,
   DispatchTask,
 } from '../types/dispatch';
+import type { DispatchReportGenerationResult } from '../types/llm';
 import { getDispatchTask } from '../data/dispatchTasks';
 import { computeDispatchSuccess } from '../game/yokai/dispatchSuccess';
 import { useYokaiRosterStore } from './yokaiRosterStore';
@@ -32,6 +33,8 @@ interface DispatchState {
   bossWeakening: Record<string, number>;
   claimedTaskIds: string[];
   lastResult: DispatchResult | null;
+  // Runtime-only LLM narration — not persisted to save.
+  lastLLMReport: { taskId: string; data: DispatchReportGenerationResult } | null;
 
   isOnMission: (instanceId: string) => boolean;
   canStart: (task: DispatchTask, instanceIds: string[]) => StartCheck;
@@ -41,6 +44,7 @@ interface DispatchState {
   debugComplete: (missionId: string) => void;
   claim: (missionId: string) => DispatchResult | null;
   dismissResult: () => void;
+  setLastLLMReport: (taskId: string, data: DispatchReportGenerationResult) => void;
 
   getSaveData: () => DispatchSaveData;
   loadSaveData: (data?: Partial<DispatchSaveData>) => void;
@@ -87,6 +91,7 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
   bossWeakening: {},
   claimedTaskIds: [],
   lastResult: null,
+  lastLLMReport: null,
 
   isOnMission: (instanceId) => get().missions.some((m) => m.instanceIds.includes(instanceId)),
 
@@ -225,6 +230,7 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
   },
 
   dismissResult: () => set({ lastResult: null }),
+  setLastLLMReport: (taskId, data) => set({ lastLLMReport: { taskId, data } }),
 
   getSaveData: () => {
     const { missions, completedOnceTaskIds, bossWeakening, claimedTaskIds } = get();
@@ -247,5 +253,5 @@ export const useDispatchStore = create<DispatchState>((set, get) => ({
     }));
   },
 
-  reset: () => set({ missions: [], completedOnceTaskIds: [], bossWeakening: {}, claimedTaskIds: [], lastResult: null }),
+  reset: () => set({ missions: [], completedOnceTaskIds: [], bossWeakening: {}, claimedTaskIds: [], lastResult: null, lastLLMReport: null }),
 }));
