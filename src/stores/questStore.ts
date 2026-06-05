@@ -3,6 +3,7 @@ import { Quest } from '../types/quest';
 import { SEED_QUESTS } from '../data/quests';
 import { useInventoryStore } from './inventoryStore';
 import { useProgressionStore } from './progressionStore';
+import { grantExpToActiveParty } from '../game/yokai/grantPartyExp';
 
 interface QuestState {
   quests: Record<string, Quest>;
@@ -60,6 +61,8 @@ export const useQuestStore = create<QuestState>((set, get) => ({
       });
     }
     useProgressionStore.getState().addQuestExp(questId);
+    // Phase 36: the active party shares quest exp.
+    grantExpToActiveParty('quest');
 
     return {
       quests: {

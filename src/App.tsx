@@ -29,6 +29,14 @@ import { useWorldClockStore } from './stores/worldClockStore';
 import { AmbientAudioController } from './game/audio/AmbientAudioController';
 import { useAudioStore } from './stores/audioStore';
 import { SettingsPanel } from './ui/SettingsPanel';
+import { YokaiRosterPanel } from './ui/YokaiRosterPanel';
+import { YokaiTeamPanel } from './ui/YokaiTeamPanel';
+import { YokaiLevelUpToast } from './ui/YokaiLevelUpToast';
+import { YokaiManagerPanel } from './ui/YokaiManagerPanel';
+import { YokaiInteractionPanel } from './ui/YokaiInteractionPanel';
+import { FriendshipPanel } from './ui/FriendshipPanel';
+import { RecruitmentResultToast } from './ui/RecruitmentResultToast';
+import { useRecruitmentStore } from './stores/recruitmentStore';
 import { useWorldDebug } from './game/debug/useWorldDebug';
 
 const isDeveloperToolsEnabled = import.meta.env.DEV;
@@ -72,8 +80,13 @@ const App: React.FC = () => {
   const [isYokaiSpawnDebugOpen, setIsYokaiSpawnDebugOpen] = useState(false);
   const [isEventLogOpen, setIsEventLogOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isRosterOpen, setIsRosterOpen] = useState(false);
+  const [isTeamOpen, setIsTeamOpen] = useState(false);
+  const [isManagerOpen, setIsManagerOpen] = useState(false);
+  const [isFriendshipOpen, setIsFriendshipOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
+  const interactingYokaiId = useRecruitmentStore((state) => state.interactingYokaiId);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -102,8 +115,11 @@ const App: React.FC = () => {
       if (isDeveloperToolsEnabled && e.code === 'KeyT' && !e.repeat && !isInEncounter) {
         useWorldClockStore.getState().advanceTime();
       }
-      if (isDeveloperToolsEnabled && e.code === 'KeyY' && !e.repeat && !isInEncounter) {
+      if (isDeveloperToolsEnabled && e.code === 'KeyU' && !e.repeat && !isInEncounter) {
         useWorldClockStore.getState().cycleWeather();
+      }
+      if (isDeveloperToolsEnabled && e.code === 'KeyY' && !e.repeat && !isInEncounter) {
+        setIsManagerOpen(prev => !prev);
       }
       if (e.code === 'KeyN' && !e.repeat && !isInEncounter) {
         useAudioStore.getState().toggleAudio();
@@ -113,6 +129,15 @@ const App: React.FC = () => {
       }
       if (e.code === 'KeyO' && !e.repeat && !isInEncounter) {
         setIsSettingsOpen(prev => !prev);
+      }
+      if (e.code === 'KeyG' && !e.repeat && !isInEncounter) {
+        setIsRosterOpen(prev => !prev);
+      }
+      if (e.code === 'KeyH' && !e.repeat && !isInEncounter) {
+        setIsFriendshipOpen(prev => !prev);
+      }
+      if (e.code === 'KeyV' && !e.repeat && !isInEncounter) {
+        setIsTeamOpen(prev => !prev);
       }
       if (isDeveloperToolsEnabled && e.code === 'F10' && !e.repeat && !isInEncounter) {
         setIsDeveloperDataPanelOpen(prev => !prev);
@@ -136,15 +161,15 @@ const App: React.FC = () => {
       <AmbientAudioController />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && !isEventLogOpen && !isSettingsOpen && (
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && !isEventLogOpen && !isSettingsOpen && !isRosterOpen && !isTeamOpen && !isManagerOpen && !isFriendshipOpen && !interactingYokaiId && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
             <p className="text-xs text-yellow-400 mt-1">
-              [E] Interact · [C] Codex · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
-              {isDeveloperToolsEnabled ? ' · [T] Time · [Y] Weather · [F8] Spawns · [F10] Dev Data' : ''}
+              [E] Interact · [C] Codex · [G] Yokai · [V] Team · [H] Friends · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
+              {isDeveloperToolsEnabled ? ' · [T] Time · [U] Weather · [Y] Yokai Mgr · [F8] Spawns · [F10] Dev Data' : ''}
             </p>
           </div>
           <InteractionPrompt />
@@ -177,6 +202,15 @@ const App: React.FC = () => {
       <RandomEventToast />
       <EventLogPanel isOpen={isEventLogOpen} onClose={() => setIsEventLogOpen(false)} />
       <SettingsPanel isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <YokaiRosterPanel isOpen={isRosterOpen} onClose={() => setIsRosterOpen(false)} />
+      <YokaiTeamPanel isOpen={isTeamOpen} onClose={() => setIsTeamOpen(false)} />
+      <FriendshipPanel isOpen={isFriendshipOpen} onClose={() => setIsFriendshipOpen(false)} />
+      <YokaiInteractionPanel />
+      <RecruitmentResultToast />
+      <YokaiLevelUpToast />
+      {isDeveloperToolsEnabled && (
+        <YokaiManagerPanel isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
+      )}
       
       {/* [NEW] 全域 Inventory Panel */}
       <InventoryPanel 

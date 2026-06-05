@@ -24,6 +24,8 @@ export interface WorldDebugControls {
   showPropLabels: boolean;
   showInteractableProps: boolean;
   showBlockingProps: boolean;
+  // Phase 33 yokai renderer debug
+  showYokaiDebug: boolean;
 }
 
 // Shared Leva hook — single source of truth for the "World Debug" folder.
@@ -50,5 +52,6 @@ export function useWorldDebug(): WorldDebugControls {
     showPropLabels: false,
     showInteractableProps: false,
     showBlockingProps: false,
+    showYokaiDebug: false,
   }) as WorldDebugControls;
 }

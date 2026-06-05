@@ -10,6 +10,7 @@ export const YOKAI_FRIENDSHIP_PROFILES: YokaiFriendshipProfile[] = [
     friendshipGrowthRate: 1.3,
     recruitmentRequirements: [{ type: 'minFriendship', value: 1 }],
     friendshipQuestIds: [],
+    foodGains: { favorite: 18, neutral: 8, disliked: -2 },
     notes: 'Easy-going; befriends quickly.',
   },
   {

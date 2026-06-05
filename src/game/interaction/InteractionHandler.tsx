@@ -22,6 +22,10 @@ import { executeEffect } from '../executeEffect';
 import { evaluateCondition } from '../evaluateCondition';
 import { useFlagStore } from '../../stores/flagStore';
 import { useRandomEventStore } from '../../stores/randomEventStore';
+import { useFriendshipStore } from '../../stores/friendshipStore';
+import { useRecruitmentStore } from '../../stores/recruitmentStore';
+import { getYokaiDefinition } from '../../data/yokaiDefinitions';
+import { FRIENDSHIP_GAINS } from '../../types/yokaiSocial';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
@@ -63,6 +67,13 @@ export const InteractionHandler = () => {
           }
           unlockYokai(currentTargetId);
           useProgressionStore.getState().addFriendshipExp(currentTargetId, 10);
+
+          // Phase 34: discovery + friendship + open the interaction panel
+          useFriendshipStore.getState().markDiscovered(currentTargetId);
+          useFriendshipStore.getState().addFriendship(currentTargetId, FRIENDSHIP_GAINS.talk);
+          if (getYokaiDefinition(currentTargetId)) {
+            useRecruitmentStore.getState().openInteraction(currentTargetId);
+          }
 
           const placement = areaDef?.yokai?.find((p) => p.yokaiId === currentTargetId);
           placement?.onObserveEffects?.forEach(executeEffect);

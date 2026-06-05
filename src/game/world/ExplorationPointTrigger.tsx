@@ -3,6 +3,7 @@ import { Text } from '@react-three/drei';
 import { ExplorationPointDef } from '../../types/worldContent';
 import { useInteractionStore } from '../../stores/interactionStore';
 import { useFlagStore } from '../../stores/flagStore';
+import { useYokaiTeamStore } from '../../stores/yokaiTeamStore';
 import { evaluateCondition } from '../evaluateCondition';
 
 interface ExplorationPointTriggerProps {
@@ -13,6 +14,8 @@ export const ExplorationPointTrigger = ({ point }: ExplorationPointTriggerProps)
   const setTarget = useInteractionStore((s) => s.setTarget);
   const clearTarget = useInteractionStore((s) => s.clearTarget);
   const isExplored = useFlagStore((s) => s.hasFlag(point.id));
+  // Phase 35: support-slot yokai with detectExplorationPoint widen the sensor.
+  const rangeBonus = useYokaiTeamStore((s) => s.getSupportBonuses().explorationRangeBonus);
 
   // If a condition is present and evaluates false, don't render this point at all
   if (point.condition && !evaluateCondition(point.condition)) return null;
@@ -25,7 +28,7 @@ export const ExplorationPointTrigger = ({ point }: ExplorationPointTriggerProps)
     <RigidBody type="fixed" position={point.position} colliders={false}>
       {!isExplored && (
         <CuboidCollider
-          args={[1.2, 1, 1.2]}
+          args={[1.2 + rangeBonus, 1, 1.2 + rangeBonus]}
           sensor
           onIntersectionEnter={() => setTarget(point.id, 'explorationPoint', `[E] ${point.label}`)}
           onIntersectionExit={() => clearTarget(point.id)}

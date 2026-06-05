@@ -5,6 +5,7 @@ import { Player } from '../player/Player';
 import { FollowCamera } from '../camera/FollowCamera';
 import { DynamicAmbience } from '../world/DynamicAmbience';
 import { WeatherParticles } from '../world/WeatherParticles';
+import { CompanionFollower } from '../yokai/CompanionFollower';
 
 export const Scene: React.FC = () => {
   return (
@@ -20,6 +21,9 @@ export const Scene: React.FC = () => {
         <Environment />
         <Player />
       </Physics>
+
+      {/* Companion-slot yokai following the player on the map (Phase 35) */}
+      <CompanionFollower />
 
       {/* Camera System */}
       <FollowCamera />

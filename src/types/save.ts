@@ -1,6 +1,9 @@
 import type { QuestStatus } from './quest'
 import type { DailyQuestSaveState } from './dailyQuest';
 import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from './randomEvent';
+import type { YokaiRosterSaveData } from '../stores/yokaiRosterStore';
+import type { FriendshipSaveData } from '../stores/friendshipStore';
+import type { YokaiTeamSaveData } from '../stores/yokaiTeamStore';
 
 export interface SaveData {
   saveVersion: number;
@@ -25,5 +28,8 @@ export interface SaveData {
   timeMinutes?: number;
   timeOfDay?: TimeOfDay;
   weather?: WeatherCondition;
+  yokaiRoster?: YokaiRosterSaveData;
+  yokaiSocial?: FriendshipSaveData;
+  yokaiTeam?: YokaiTeamSaveData;
   lastSavedAt: string;
 }

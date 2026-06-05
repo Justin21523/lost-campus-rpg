@@ -1,6 +1,9 @@
 import type { SaveData } from '../../types/save';
 import type { QuestStatus } from '../../types/quest';
 import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from '../../types/randomEvent';
+import type { YokaiRosterSaveData } from '../../stores/yokaiRosterStore';
+import type { FriendshipSaveData } from '../../stores/friendshipStore';
+import type { YokaiTeamSaveData } from '../../stores/yokaiTeamStore';
 
 const VALID_TIMES_OF_DAY: TimeOfDay[] = ['dawn', 'day', 'evening', 'night'];
 const VALID_WEATHER: WeatherCondition[] = ['clear', 'rain', 'fog'];
@@ -107,6 +110,15 @@ export function validateSaveData(raw: unknown): SaveData | null {
       typeof raw.weather === 'string' && VALID_WEATHER.includes(raw.weather as WeatherCondition)
         ? (raw.weather as WeatherCondition)
         : undefined,
+    yokaiRoster: isRecord(raw.yokaiRoster) && Array.isArray(raw.yokaiRoster.instances)
+      ? (raw.yokaiRoster as unknown as YokaiRosterSaveData)
+      : undefined,
+    yokaiSocial: isRecord(raw.yokaiSocial) && isRecord(raw.yokaiSocial.discovery) && isRecord(raw.yokaiSocial.friendship)
+      ? (raw.yokaiSocial as unknown as FriendshipSaveData)
+      : undefined,
+    yokaiTeam: isRecord(raw.yokaiTeam) && isRecord(raw.yokaiTeam.team)
+      ? (raw.yokaiTeam as unknown as YokaiTeamSaveData)
+      : undefined,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

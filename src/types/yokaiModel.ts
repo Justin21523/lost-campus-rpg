@@ -6,14 +6,24 @@ export type YokaiPlaceholderModelType = 'sphere' | 'capsule' | 'box' | 'cone' | 
 
 export type YokaiModelStatus = 'stub' | 'inProgress' | 'ready' | 'needsRigging';
 
+export type YokaiShadowMode = 'none' | 'cast' | 'receive' | 'both';
+
 export interface YokaiModelProfile {
   id: string;
   placeholderModelType: YokaiPlaceholderModelType;
   placeholderColor: string;
   placeholderScale: number;
   placeholderLabel: string;
-  futureModelPath?: string;       // path to the self-made model when available
-  futureAnimationSetId?: string;  // animation set to bind once the model is ready
+  // ── Future model replacement hooks (data only; no loader yet) ──
+  futureModelPath?: string;
+  futureTexturePath?: string;
+  futureAnimationSetId?: string;
+  modelScale?: number;
+  modelOffset?: [number, number, number];
+  modelRotation?: [number, number, number];
+  colliderProfileId?: string;
+  shadowMode?: YokaiShadowMode;
   modelStatus: YokaiModelStatus;
   notes?: string;
+  replacementNotes?: string;
 }

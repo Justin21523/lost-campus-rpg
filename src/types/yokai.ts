@@ -106,6 +106,7 @@ export interface YokaiFriendshipProfile {
   friendshipGrowthRate: number;    // multiplier
   recruitmentRequirements: YokaiRecruitmentRequirement[];
   friendshipQuestIds: string[];
+  foodGains?: { favorite: number; neutral: number; disliked: number }; // overrides default feed deltas
   notes?: string;
 }
 
@@ -155,7 +156,7 @@ export interface YokaiDefinition {
 export type YokaiInstanceStatus = 'idle' | 'inParty' | 'dispatched' | 'resting' | 'injured' | 'locked';
 
 export interface YokaiAssignmentStatus {
-  assignedTo: 'none' | 'party' | 'dispatch' | 'boss' | 'support';
+  assignedTo: 'none' | 'party' | 'companion' | 'dispatch' | 'boss' | 'support';
   slotIndex: number | null;
   taskId?: string;
 }

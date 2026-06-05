@@ -34,6 +34,22 @@ export const YOKAI_GROWTH_PROFILES: YokaiGrowthProfile[] = [
     baseExpToLevel: 110,
     statGrowthPerLevel: { hp: 11, attack: 2, defense: 3, spirit: 5, speed: 2, luck: 2, supportPower: 3, friendshipPower: 2 },
   },
+  {
+    id: 'growth_explorer',
+    name: 'Explorer',
+    maxLevel: 50,
+    expCurve: 'linear',
+    baseExpToLevel: 90,
+    statGrowthPerLevel: { hp: 10, attack: 3, defense: 2, spirit: 3, speed: 5, luck: 4, explorationPower: 4 },
+  },
+  {
+    id: 'growth_bossKiller',
+    name: 'Boss Slayer',
+    maxLevel: 50,
+    expCurve: 'quadratic',
+    baseExpToLevel: 130,
+    statGrowthPerLevel: { hp: 14, attack: 7, defense: 4, spirit: 3, speed: 2, luck: 1, bossPower: 5 },
+  },
 ];
 
 export function getYokaiGrowthProfile(id: string): YokaiGrowthProfile | undefined {
@@ -50,4 +66,13 @@ export function expToReachLevel(profile: YokaiGrowthProfile, level: number): num
     else total += Math.round(profile.baseExpToLevel * Math.pow(1.35, l - 1));
   }
   return total;
+}
+
+// Phase 36 — the highest level reachable with a given cumulative exp (capped at maxLevel).
+export function levelForExp(profile: YokaiGrowthProfile, totalExp: number): number {
+  let level = 1;
+  while (level < profile.maxLevel && expToReachLevel(profile, level + 1) <= totalExp) {
+    level++;
+  }
+  return level;
 }

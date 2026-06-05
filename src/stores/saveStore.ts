@@ -10,6 +10,10 @@ import { useDailyQuestStore } from './dailyQuestStore';
 import { useFlagStore } from './flagStore';
 import { useRandomEventStore } from './randomEventStore';
 import { useWorldClockStore } from './worldClockStore';
+import { useYokaiRosterStore } from './yokaiRosterStore';
+import { useFriendshipStore } from './friendshipStore';
+import { useYokaiTeamStore } from './yokaiTeamStore';
+import { useYokaiLevelUpStore } from './yokaiLevelUpStore';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
 
@@ -59,6 +63,9 @@ export const useSaveStore = create<SaveState>((set) => ({
       timeMinutes: clock.timeMinutes,
       timeOfDay: clock.timeOfDay,
       weather: clock.weather,
+      yokaiRoster: useYokaiRosterStore.getState().getSaveData(),
+      yokaiSocial: useFriendshipStore.getState().getSaveData(),
+      yokaiTeam: useYokaiTeamStore.getState().getSaveData(),
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -138,6 +145,11 @@ export const useSaveStore = create<SaveState>((set) => ({
         weather: data.weather,
       });
 
+      useYokaiRosterStore.getState().loadSaveData(data.yokaiRoster);
+      useFriendshipStore.getState().loadSaveData(data.yokaiSocial);
+      // Team must load after the roster (validateTeam reads roster instances).
+      useYokaiTeamStore.getState().loadSaveData(data.yokaiTeam);
+
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
       return true;
@@ -162,6 +174,10 @@ export const useSaveStore = create<SaveState>((set) => ({
     useFlagStore.getState().reset();
     useRandomEventStore.getState().reset();
     useWorldClockStore.getState().reset();
+    useYokaiRosterStore.getState().reset();
+    useFriendshipStore.getState().reset();
+    useYokaiTeamStore.getState().reset();
+    useYokaiLevelUpStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

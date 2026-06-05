@@ -13,10 +13,13 @@ import { SEED_DAILY_QUESTS } from '../data/dailyQuests';
 import { useCodexStore } from './codexStore';
 import { useInventoryStore } from './inventoryStore';
 import { useProgressionStore } from './progressionStore';
+import { useFriendshipStore } from './friendshipStore';
+import { FRIENDSHIP_GAINS } from '../types/yokaiSocial';
 import { useQuestStore } from './questStore';
 import { useWorldStore } from './worldStore';
 import { useDailyQuestStore } from './dailyQuestStore';
 import { autoSave } from '../game/save/autoSave';
+import { grantExpToActiveParty } from '../game/yokai/grantPartyExp';
 
 const PLAYER_MAX_HP = 50; // base HP used for EMPTY_BATTLE reset state
 const MAX_LOG_LINES = 6;
@@ -261,6 +264,15 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       }
       useProgressionStore.getState().addExp(enemyStats.expReward);
       useProgressionStore.getState().addFriendshipExp(currentEnemyId, 15);
+      // Phase 36: the active party yokai also gain exp from the victory.
+      grantExpToActiveParty('battle');
+      // Phase 34: battle win discovers + a chance to grow friendship (v2)
+      useFriendshipStore.getState().markDiscovered(currentEnemyId);
+      useFriendshipStore.getState().addFriendship(
+        currentEnemyId,
+        FRIENDSHIP_GAINS.battleWinMin +
+          Math.floor(Math.random() * (FRIENDSHIP_GAINS.battleWinMax - FRIENDSHIP_GAINS.battleWinMin + 1)),
+      );
       useDailyQuestStore.getState().recordTaskProgress('winBattle');
       const dailyWinQuest = SEED_DAILY_QUESTS.find((quest) => quest.taskType === 'winBattle');
       const dailyWinProgress = dailyWinQuest

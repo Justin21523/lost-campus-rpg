@@ -4,6 +4,7 @@ import type {
   IndoorQuestMarker,
   IndoorYokaiPlacement,
 } from '../../../types/interior';
+import { YokaiRenderer } from '../../yokai/YokaiRenderer';
 
 interface IndoorPlacementsRendererProps {
   npcs: IndoorNPCPlacement[];
@@ -38,14 +39,8 @@ export const IndoorPlacementsRenderer = ({
     ))}
 
     {yokai.map((y) => (
-      <group key={y.id} position={y.position}>
-        <mesh castShadow position={[0, 0.8, 0]}>
-          <octahedronGeometry args={[0.5, 0]} />
-          <meshStandardMaterial color={y.color} emissive={y.color} emissiveIntensity={0.5} />
-        </mesh>
-        <Text position={[0, 1.7, 0]} fontSize={0.26} color={y.color} outlineWidth={0.02} outlineColor="#000" anchorX="center" anchorY="middle">
-          {y.name}
-        </Text>
+      <group key={y.id} position={[y.position[0], y.position[1] + 0.8, y.position[2]]}>
+        <YokaiRenderer yokaiId={y.yokaiId} purpose="field" colorOverride={y.color} labelOverride={y.name} />
       </group>
     ))}
 

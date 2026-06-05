@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCodexStore } from '../stores/codexStore';
 import { SEED_YOKAI } from '../data/yokai';
+import { YokaiStubSwatch } from './YokaiStubSwatch';
 import { X } from 'lucide-react';
 
 const STATUS_STYLE: Record<string, string> = {
@@ -84,7 +85,9 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
             {selectedYokai ? (
               <div className="space-y-4">
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="flex items-start gap-3">
+                    <YokaiStubSwatch yokaiId={selectedYokai.id} size={52} />
+                    <div>
                     <h3 className="text-3xl font-bold text-white mb-1">
                       {selectedYokai.chineseNameTW}
                     </h3>
@@ -92,6 +95,7 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
                       {selectedYokai.japaneseName}{' '}
                       <span className="text-gray-500 text-base">({selectedYokai.romajiName})</span>
                     </p>
+                    </div>
                   </div>
                   <div
                     className={`px-3 py-1 rounded-full text-xs font-bold border ${

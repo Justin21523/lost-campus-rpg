@@ -1,0 +1,57 @@
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import type { Group } from 'three';
+import { resolveYokaiVisual } from './YokaiModelResolver';
+import type { YokaiVisualPurpose, YokaiVisualTags } from './YokaiModelResolver';
+import { YokaiStubModel } from './YokaiStubModel';
+import { YokaiLabel } from './YokaiLabel';
+import { YokaiDebugInfo } from './YokaiDebugInfo';
+
+interface YokaiRendererProps {
+  yokaiId?: string;
+  position?: [number, number, number];
+  purpose: YokaiVisualPurpose;
+  tags?: YokaiVisualTags;
+  colorOverride?: string;
+  labelOverride?: string;
+  scaleOverride?: number;
+  showLabel?: boolean;
+  floating?: boolean; // gentle bob (default true for field/companion)
+}
+
+// Phase 33 — single entry point for rendering a yokai as a stub (visual only).
+// Physics/sensors are added by callers (e.g. YokaiPlaceholder wraps this).
+export const YokaiRenderer = ({
+  yokaiId,
+  position,
+  purpose,
+  tags,
+  colorOverride,
+  labelOverride,
+  scaleOverride,
+  showLabel = true,
+  floating,
+}: YokaiRendererProps) => {
+  const groupRef = useRef<Group>(null);
+  const visual = useMemo(
+    () => resolveYokaiVisual({ yokaiId, purpose, tags, colorOverride, labelOverride, scaleOverride }),
+    [yokaiId, purpose, tags, colorOverride, labelOverride, scaleOverride],
+  );
+
+  const doBob = floating ?? (purpose === 'field' || purpose === 'companion');
+  const baseY = position?.[1] ?? 0;
+
+  useFrame(({ clock }) => {
+    if (doBob && groupRef.current) {
+      groupRef.current.position.y = baseY + Math.sin(clock.elapsedTime * 1.6) * 0.06;
+    }
+  });
+
+  return (
+    <group ref={groupRef} position={position}>
+      <YokaiStubModel visual={visual} />
+      {showLabel && <YokaiLabel visual={visual} discovered={tags?.isDiscovered} isBoss={visual.marker === 'boss'} />}
+      <YokaiDebugInfo visual={visual} purpose={purpose} />
+    </group>
+  );
+};

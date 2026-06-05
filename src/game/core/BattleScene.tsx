@@ -6,6 +6,18 @@ import { SEED_BOSS_ENCOUNTERS } from '../../data/encounters';
 import { SEED_ENEMIES } from '../../data/enemies';
 import { useEncounterStore } from '../../stores/encounterStore';
 import type { BattleVisualEventType } from '../../types/encounter';
+import { resolveYokaiVisual } from '../yokai/YokaiModelResolver';
+import type { ResolvedModelType } from '../yokai/YokaiModelResolver';
+
+const enemyGeometry = (modelType: ResolvedModelType | undefined) => {
+  switch (modelType) {
+    case 'capsule': return <capsuleGeometry args={[0.6, 1.1, 8, 18]} />;
+    case 'box': return <boxGeometry args={[1.3, 1.3, 1.3]} />;
+    case 'cone': return <coneGeometry args={[0.85, 1.7, 16]} />;
+    case 'customStub': return <octahedronGeometry args={[1.0, 0]} />;
+    default: return <sphereGeometry args={[0.95, 32, 32]} />;
+  }
+};
 
 const playerPosition = new THREE.Vector3(-3.2, 1.15, 0);
 const enemyPosition = new THREE.Vector3(3.2, 1.15, 0);
@@ -134,6 +146,7 @@ const CombatantModel = ({
   visualEventId,
   visualEventType,
   isBoss,
+  yokaiId,
 }: {
   name: string;
   side: 'player' | 'enemy';
@@ -141,12 +154,18 @@ const CombatantModel = ({
   visualEventId: number;
   visualEventType: BattleVisualEventType;
   isBoss?: boolean;
+  yokaiId?: string;
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const lastEventIdRef = useRef(0);
   const eventStartRef = useRef(-10);
   const position = side === 'player' ? playerPosition : enemyPosition;
-  const color = side === 'player' ? '#22d3ee' : isBoss ? '#c026d3' : '#ef4444';
+  // Enemy stub visual comes from its model profile (Phase 33); player stays a capsule.
+  const enemyVisual = useMemo(
+    () => (side === 'enemy' && yokaiId ? resolveYokaiVisual({ yokaiId, purpose: isBoss ? 'boss' : 'enemy', tags: { isDiscovered: true } }) : null),
+    [side, yokaiId, isBoss],
+  );
+  const color = side === 'player' ? '#22d3ee' : enemyVisual?.color ?? (isBoss ? '#c026d3' : '#ef4444');
   const emissive = side === 'player' ? '#0e7490' : isBoss ? '#7e22ce' : '#991b1b';
   const scale = isBoss ? 1.35 : 1;
 
@@ -216,7 +235,7 @@ const CombatantModel = ({
         {side === 'player' ? (
           <capsuleGeometry args={[0.62, 1.15, 8, 18]} />
         ) : (
-          <sphereGeometry args={[0.95, 32, 32]} />
+          enemyGeometry(enemyVisual?.modelType)
         )}
         <meshStandardMaterial
           color={color}
@@ -291,6 +310,7 @@ export const BattleScene = () => {
         visualEventId={visualEventId}
         visualEventType={visualEventType}
         isBoss={isBoss}
+        yokaiId={currentEnemyId ?? undefined}
       />
     </>
   );
