@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
@@ -8,7 +8,9 @@ import { InteractionPrompt } from './ui/InteractionPrompt';
 import { DialogueBox } from './ui/DialogueBox';
 import { QuestTracker } from './ui/QuestTracker'
 import { CodexPanel } from './ui/CodexPanel';
-import { SaveLoadHUD } from './ui/SaveLoadHUD';
+import { Dock } from './ui/Dock';
+import { HintsOverlay } from './ui/HintsOverlay';
+import { useUiStore } from './stores/uiStore';
 import { InteractionHandler } from './game/interaction/InteractionHandler';
 import { BattleOverlay } from './ui/BattleOverlay';
 import { useEncounterStore } from './stores/encounterStore';
@@ -74,50 +76,41 @@ const DebugHUD = () => {
 };
 
 const App: React.FC = () => {
-  const [isCodexOpen, setIsCodexOpen] = useState(false);
-  const [isInventoryOpen, setIsInventoryOpen] = useState(false); // [NEW]
-  const [isQuestPanelOpen, setIsQuestPanelOpen] = useState(false);
-  const [isDailyQuestPanelOpen, setIsDailyQuestPanelOpen] = useState(false);
-  const [isMapOpen, setIsMapOpen] = useState(false);
-  const [isStatsPanelOpen, setIsStatsPanelOpen] = useState(false);
-  const [isDeveloperDataPanelOpen, setIsDeveloperDataPanelOpen] = useState(false);
-  const [isYokaiSpawnDebugOpen, setIsYokaiSpawnDebugOpen] = useState(false);
-  const [isEventLogOpen, setIsEventLogOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isRosterOpen, setIsRosterOpen] = useState(false);
-  const [isTeamOpen, setIsTeamOpen] = useState(false);
-  const [isDispatchOpen, setIsDispatchOpen] = useState(false);
-  const [isBossStrategyOpen, setIsBossStrategyOpen] = useState(false);
-  const [isManagerOpen, setIsManagerOpen] = useState(false);
-  const [isModelStudioOpen, setIsModelStudioOpen] = useState(false);
-  const [isFriendshipOpen, setIsFriendshipOpen] = useState(false);
+  // Phase 44: panel state centralised in the UI store; the dock is the primary nav.
+  const activePanel = useUiStore((s) => s.activePanel);
+  const closePanel = useUiStore((s) => s.closePanel);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
   const interactingYokaiId = useRecruitmentStore((state) => state.interactingYokaiId);
 
   useEffect(() => {
+    const toggle = (id: import('./stores/uiStore').PanelId) => useUiStore.getState().togglePanel(id);
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Phase 45: Esc closes the active panel (website-style).
+      if (e.code === 'Escape' && !e.repeat) {
+        useUiStore.getState().closePanel();
+      }
       if (e.code === 'KeyC' && !e.repeat) {
-        setIsCodexOpen(prev => !prev);
+        toggle('codex');
       }
       // [NEW] 'I' 鍵打開背包
       if (e.code === 'KeyI' && !e.repeat && !isInEncounter) {
-        setIsInventoryOpen(prev => !prev);
+        toggle('inventory');
       }
       if (e.code === 'KeyJ' && !e.repeat && !isInEncounter) {
-        setIsQuestPanelOpen(prev => !prev);
+        toggle('quests');
       }
       if (e.code === 'KeyL' && !e.repeat && !isInEncounter) {
-        setIsDailyQuestPanelOpen(prev => !prev);
+        toggle('daily');
       }
       if (e.code === 'KeyM' && !e.repeat && !isInEncounter) {
-        setIsMapOpen(prev => !prev);
+        toggle('map');
       }
       if (e.code === 'KeyP' && !e.repeat && !isInEncounter) {
-        setIsStatsPanelOpen(prev => !prev);
+        toggle('stats');
       }
       if (e.code === 'KeyK' && !e.repeat && !isInEncounter) {
-        setIsEventLogOpen(prev => !prev);
+        toggle('eventLog');
       }
       if (isDeveloperToolsEnabled && e.code === 'KeyT' && !e.repeat && !isInEncounter) {
         useWorldClockStore.getState().advanceTime();
@@ -126,7 +119,7 @@ const App: React.FC = () => {
         useWorldClockStore.getState().cycleWeather();
       }
       if (isDeveloperToolsEnabled && e.code === 'KeyY' && !e.repeat && !isInEncounter) {
-        setIsManagerOpen(prev => !prev);
+        toggle('manager');
       }
       if (e.code === 'KeyN' && !e.repeat && !isInEncounter) {
         useAudioStore.getState().toggleAudio();
@@ -135,32 +128,32 @@ const App: React.FC = () => {
         useAudioStore.getState().toggleParticles();
       }
       if (e.code === 'KeyO' && !e.repeat && !isInEncounter) {
-        setIsSettingsOpen(prev => !prev);
+        toggle('settings');
       }
       if (e.code === 'KeyG' && !e.repeat && !isInEncounter) {
-        setIsRosterOpen(prev => !prev);
+        toggle('roster');
       }
       if (e.code === 'KeyH' && !e.repeat && !isInEncounter) {
-        setIsFriendshipOpen(prev => !prev);
+        toggle('friendship');
       }
       if (e.code === 'KeyV' && !e.repeat && !isInEncounter) {
-        setIsTeamOpen(prev => !prev);
+        toggle('team');
       }
       // [F] for dispatch — [D] is reserved for WASD strafe movement.
       if (e.code === 'KeyF' && !e.repeat && !isInEncounter) {
-        setIsDispatchOpen(prev => !prev);
+        toggle('dispatch');
       }
       if (e.code === 'KeyX' && !e.repeat && !isInEncounter) {
-        setIsBossStrategyOpen(prev => !prev);
+        toggle('boss');
       }
       if (isDeveloperToolsEnabled && e.code === 'F10' && !e.repeat && !isInEncounter) {
-        setIsDeveloperDataPanelOpen(prev => !prev);
+        toggle('devData');
       }
       if (isDeveloperToolsEnabled && e.code === 'F8' && !e.repeat && !isInEncounter) {
-        setIsYokaiSpawnDebugOpen(prev => !prev);
+        toggle('spawnDebug');
       }
       if (isDeveloperToolsEnabled && e.code === 'F9' && !e.repeat && !isInEncounter) {
-        setIsModelStudioOpen(prev => !prev);
+        toggle('modelStudio');
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -177,70 +170,57 @@ const App: React.FC = () => {
       <RandomEventSystem />
       <AmbientAudioController />
       
-      {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && !isEventLogOpen && !isSettingsOpen && !isRosterOpen && !isTeamOpen && !isDispatchOpen && !isBossStrategyOpen && !isManagerOpen && !isFriendshipOpen && !interactingYokaiId && (
+      {/* Persistent overworld HUD + dock — hidden during battle / dialogue / recruit */}
+      {!isInEncounter && !isDialogueActive && !interactingYokaiId && (
         <>
-          {/* Battle Overlay (conditionally rendered) */}
-          <div className="absolute top-4 left-4 z-10 pointer-events-none">
-            <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
-            <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
-            <p className="text-xs text-yellow-400 mt-1">
-              [E] Interact · [C] Codex · [G] Yokai · [V] Team · [F] Dispatch · [X] Boss · [H] Friends ·[I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
-              {isDeveloperToolsEnabled ? ' · [T] Time · [U] Weather · [Y] Yokai Mgr · [F8] Spawns · [F9] Model Studio · [F10] Dev Data' : ''}
-            </p>
-          </div>
-          <InteractionPrompt />
-          <QuestTracker />
-          <SaveLoadHUD />
-          <WorldClockHUD />
+          {activePanel === null && (
+            <>
+              <InteractionPrompt />
+              <QuestTracker />
+              <WorldClockHUD />
+            </>
+          )}
+          <Dock />
         </>
       )}
 
-
       <DialogueBox />
-      <CodexPanel isOpen={isCodexOpen} onClose={() => setIsCodexOpen(false)} />
-      <QuestPanel isOpen={isQuestPanelOpen} onClose={() => setIsQuestPanelOpen(false)} />
-      <DailyQuestPanel isOpen={isDailyQuestPanelOpen} onClose={() => setIsDailyQuestPanelOpen(false)} />
-      <MapPanel isOpen={isMapOpen} onClose={() => setIsMapOpen(false)} />
-      <StatsPanel isOpen={isStatsPanelOpen} onClose={() => setIsStatsPanelOpen(false)} />
+      <CodexPanel isOpen={activePanel === 'codex'} onClose={closePanel} />
+      <QuestPanel isOpen={activePanel === 'quests'} onClose={closePanel} />
+      <DailyQuestPanel isOpen={activePanel === 'daily'} onClose={closePanel} />
+      <MapPanel isOpen={activePanel === 'map'} onClose={closePanel} />
+      <StatsPanel isOpen={activePanel === 'stats'} onClose={closePanel} />
       {isDeveloperToolsEnabled && (
-        <DeveloperDataPanel
-          isOpen={isDeveloperDataPanelOpen}
-          onClose={() => setIsDeveloperDataPanelOpen(false)}
-        />
+        <DeveloperDataPanel isOpen={activePanel === 'devData'} onClose={closePanel} />
       )}
       {isDeveloperToolsEnabled && (
-        <YokaiSpawnDebugPanel
-          isOpen={isYokaiSpawnDebugOpen}
-          onClose={() => setIsYokaiSpawnDebugOpen(false)}
-        />
+        <YokaiSpawnDebugPanel isOpen={activePanel === 'spawnDebug'} onClose={closePanel} />
       )}
       {isDeveloperToolsEnabled && (
-        <ModelStudioPanel isOpen={isModelStudioOpen} onClose={() => setIsModelStudioOpen(false)} />
+        <ModelStudioPanel isOpen={activePanel === 'modelStudio'} onClose={closePanel} />
       )}
       <LevelUpNotification />
       <RandomEventToast />
-      <EventLogPanel isOpen={isEventLogOpen} onClose={() => setIsEventLogOpen(false)} />
-      <SettingsPanel isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-      <YokaiRosterPanel isOpen={isRosterOpen} onClose={() => setIsRosterOpen(false)} />
-      <YokaiTeamPanel isOpen={isTeamOpen} onClose={() => setIsTeamOpen(false)} />
-      <DispatchPanel isOpen={isDispatchOpen} onClose={() => setIsDispatchOpen(false)} />
-      <BossStrategyPanel isOpen={isBossStrategyOpen} onClose={() => setIsBossStrategyOpen(false)} />
-      <FriendshipPanel isOpen={isFriendshipOpen} onClose={() => setIsFriendshipOpen(false)} />
+      <EventLogPanel isOpen={activePanel === 'eventLog'} onClose={closePanel} />
+      <SettingsPanel isOpen={activePanel === 'settings'} onClose={closePanel} />
+      <YokaiRosterPanel isOpen={activePanel === 'roster'} onClose={closePanel} />
+      <YokaiTeamPanel isOpen={activePanel === 'team'} onClose={closePanel} />
+      <DispatchPanel isOpen={activePanel === 'dispatch'} onClose={closePanel} />
+      <BossStrategyPanel isOpen={activePanel === 'boss'} onClose={closePanel} />
+      <FriendshipPanel isOpen={activePanel === 'friendship'} onClose={closePanel} />
       <YokaiInteractionPanel />
       <RecruitmentResultToast />
       <YokaiLevelUpToast />
       <DispatchResultToast />
       {isDeveloperToolsEnabled && (
-        <YokaiManagerPanel isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
+        <YokaiManagerPanel isOpen={activePanel === 'manager'} onClose={closePanel} />
       )}
-      
-      {/* [NEW] 全域 Inventory Panel */}
-      <InventoryPanel 
-        isOpen={isInventoryOpen} 
-        onClose={() => setIsInventoryOpen(false)} 
-      />
-      
+
+      <InventoryPanel isOpen={activePanel === 'inventory'} onClose={closePanel} />
+
+      {/* Keybinding reference — default hidden, toggled from the dock */}
+      <HintsOverlay />
+
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />
 
