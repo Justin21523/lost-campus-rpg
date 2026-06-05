@@ -6,12 +6,21 @@ import { useInventoryStore } from '../../stores/inventoryStore';
 import {
   ZoneFloor,
   ZoneLabel,
-  Building,
   NpcPlaceholder,
   ItemPickup,
   LockedDoor,
   OutdoorBackdrop,
 } from './WorldPrimitives';
+import { ThemedBuilding } from '../environment/ThemedBuilding';
+import { EnvironmentDebugHelpers } from '../environment/EnvironmentDebugHelpers';
+import { getEnvironmentTheme } from '../environment/environmentTheme';
+import { useWorldDebug } from '../debug/useWorldDebug';
+import { getInteriorScene } from '../../data/interiorScenes';
+import { InteriorSceneRenderer } from './interior/InteriorSceneRenderer';
+import { getOutdoorZone } from '../../data/outdoorZones';
+import { OutdoorZoneRenderer } from './outdoor/OutdoorZoneRenderer';
+import { InteriorPropLayer } from '../environment/InteriorPropLayer';
+import { GATE_RADIUS, edgeGate, isDoorTarget } from './gateLayout';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
@@ -21,6 +30,7 @@ import { DecorationRenderer } from './DecorationRenderer';
 import { RoomRenderer } from './RoomRenderer';
 import { ExplorationPointTrigger } from './ExplorationPointTrigger';
 import { RandomEventTriggerRenderer } from './RandomEventTriggerRenderer';
+import { RandomEventVolumeRenderer } from './RandomEventVolumeRenderer';
 import { ProceduralOutdoorLayer } from './ProceduralOutdoorLayer';
 import { TerrainReliefLayer } from './TerrainReliefLayer';
 import { RegionalSetPieceLayer } from './RegionalSetPieceLayer';
@@ -39,6 +49,10 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
   const items = useInventoryStore((s) => s.items);
   const isNaturalOutdoor = isNaturalOutdoorArea(def.areaId);
   const outdoorKind = getOutdoorKind(def.areaId);
+  const theme = getEnvironmentTheme(def.areaId, def.areaThemeId);
+  const debug = useWorldDebug();
+  const interior = getInteriorScene(def.areaId);
+  const outdoor = getOutdoorZone(def.areaId);
 
   function isGateLocked(targetAreaId: string): boolean {
     if (DEBUG_EXPLORATION_ENABLED) return false;
@@ -52,8 +66,23 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
   return (
     <>
-      <ZoneFloor color={def.floorColor} size={isNaturalOutdoor ? 1000 : 50} />
-      {isNaturalOutdoor && (
+      {/* Effectively-infinite ground so the player can never fall off an edge */}
+      {!interior && (
+        <ZoneFloor
+          color={def.floorColor ?? theme.groundColor}
+          size={def.groundSize ?? 1000}
+        />
+      )}
+
+      {interior && <InteriorSceneRenderer scene={interior} theme={theme} />}
+
+      {/* Authored outdoor zone replaces the procedural natural layers when present */}
+      {outdoor && <OutdoorZoneRenderer zone={outdoor} theme={theme} />}
+
+      {/* ── Phase 28: data-driven detail props ── */}
+      <InteriorPropLayer areaId={def.areaId} />
+
+      {isNaturalOutdoor && !outdoor && (
         <>
           <TerrainReliefLayer areaId={def.areaId} kind={outdoorKind} />
           <OutdoorBackdrop kind={outdoorKind} />
@@ -61,10 +90,18 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
           <ProceduralOutdoorLayer areaId={def.areaId} kind={outdoorKind} />
         </>
       )}
-      <ZoneLabel name={areaName} />
+      {debug.showZoneLabels && <ZoneLabel name={areaName} />}
 
-      {!isNaturalOutdoor && def.buildings?.map((b, i) => (
-        <Building key={i} position={b.position} color={b.color} />
+      {!isNaturalOutdoor && !interior && def.buildings?.map((b, i) => (
+        <ThemedBuilding
+          key={i}
+          position={b.position}
+          theme={theme}
+          footprint={b.footprint}
+          height={b.height}
+          label={debug.showZoneLabels ? b.label : undefined}
+          showBounds={debug.showBuildingBounds}
+        />
       ))}
 
       {def.npcs?.map((p) => (
@@ -104,28 +141,72 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
         return <BossEncounterTrigger key={p.bossEncounterId} boss={boss} position={p.position} />;
       })}
 
-      {def.gates?.map((p) => (
-        <ZoneGate
-          key={p.targetAreaId}
-          targetAreaId={p.targetAreaId}
-          label={p.label}
-          position={p.position}
-          isLocked={isGateLocked(p.targetAreaId)}
-        />
-      ))}
+      {def.gates?.map((p) => {
+        // Outdoor-to-outdoor gates go to the map edge with a road; door gates stay put.
+        const layout = !interior && !isDoorTarget(p.targetAreaId) ? edgeGate(p.targetAreaId) : null;
+        const pos = layout ? layout.position : p.position;
+        return (
+          <group key={p.targetAreaId}>
+            {layout && (
+              <mesh
+                position={[
+                  (Math.cos(layout.angle) * GATE_RADIUS) / 2,
+                  0.06,
+                  (Math.sin(layout.angle) * GATE_RADIUS) / 2,
+                ]}
+                rotation={[0, -layout.angle, 0]}
+                receiveShadow
+              >
+                <boxGeometry args={[GATE_RADIUS, 0.08, 3.2]} />
+                <meshStandardMaterial color="#3f3f46" roughness={0.95} />
+              </mesh>
+            )}
+            <ZoneGate
+              targetAreaId={p.targetAreaId}
+              label={p.label}
+              position={pos}
+              isLocked={isGateLocked(p.targetAreaId)}
+            />
+          </group>
+        );
+      })}
 
       {/* ── Phase 15: new world content renderers ── */}
       {def.roads && <RoadRenderer roads={def.roads} />}
 
-      {def.decorations && <DecorationRenderer decorations={def.decorations} />}
+      {!interior && def.decorations && <DecorationRenderer decorations={def.decorations} />}
 
-      {def.rooms && <RoomRenderer rooms={def.rooms} />}
+      {!interior && def.rooms && <RoomRenderer rooms={def.rooms} />}
 
       {def.explorationPoints?.map((p) => (
         <ExplorationPointTrigger key={p.id} point={p} />
       ))}
 
       {def.randomEvents && <RandomEventTriggerRenderer events={def.randomEvents} />}
+
+      {/* ── Phase 18: rule-based random event trigger volumes ── */}
+      <RandomEventVolumeRenderer areaId={def.areaId} />
+
+      {/* ── Phase 23: environment debug visualizers ── */}
+      <EnvironmentDebugHelpers
+        theme={theme}
+        showThemeColors={debug.showThemeColors}
+        showLightingHelpers={debug.showLightingHelpers}
+      />
+      {debug.showTravelGates &&
+        def.gates?.map((g) => (
+          <mesh key={`gate-bound-${g.targetAreaId}`} position={g.position}>
+            <boxGeometry args={[2.4, 4, 2.4]} />
+            <meshBasicMaterial color={theme.portalColor} wireframe transparent opacity={0.6} />
+          </mesh>
+        ))}
+      {debug.showExplorationPoints &&
+        def.explorationPoints?.map((p) => (
+          <mesh key={`ep-bound-${p.id}`} position={p.position}>
+            <boxGeometry args={[2.4, 2.4, 2.4]} />
+            <meshBasicMaterial color={theme.interactableColor} wireframe transparent opacity={0.6} />
+          </mesh>
+        ))}
     </>
   );
 };

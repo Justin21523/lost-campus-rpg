@@ -4,10 +4,13 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
   // ── Central Courtyard ────────────────────────────────────────────────────
   {
     areaId: 'area_central_courtyard',
-    floorColor: '#808080',
+    // floorColor omitted → uses the campus theme groundColor
+    // groundSize omitted → effectively-infinite ground (no falling off the edge)
     buildings: [
-      { position: [-10, 2.5, -10] },
-      { position: [10, 2.5, -10] },
+      { position: [-22, 0, -22], footprint: [16, 14], height: 9, label: 'Classroom Building A' },
+      { position: [22, 0, -22], footprint: [16, 14], height: 9, label: 'Old Library' },
+      { position: [-22, 0, 22], footprint: [16, 14], height: 8, label: 'Cafeteria' },
+      { position: [22, 0, 22], footprint: [14, 12], height: 7, label: 'Gymnasium' },
     ],
     npcs: [
       {
@@ -49,23 +52,47 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       },
     ],
     encounters: [
-      { enemyId: 'yokai_komasan_placeholder', position: [0, 1, 15], label: 'Hostile Campus Shade [E]' },
+      { enemyId: 'yokai_komasan_placeholder', position: [0, 1, 14], label: 'Hostile Campus Shade [E]' },
     ],
     gates: [
-      { targetAreaId: 'area_old_library_entrance', label: 'Old Library Entrance', position: [0,   2, -22] },
-      { targetAreaId: 'area_school_entrance',      label: 'School Entrance',       position: [22,  2,  0] },
-      { targetAreaId: 'area_shrine_path',          label: 'Shrine Path',           position: [0,   2,  22] },
-      { targetAreaId: 'area_shopping_street',      label: 'Shopping Street',       position: [-22, 2,  0] },
+      // ── Enter the campus buildings (Phase 24 large interiors) ──
+      { targetAreaId: 'area_classroom_b_floor_1', label: 'Enter Classroom Building A', position: [-22, 2, -12] },
+      { targetAreaId: 'area_old_library_floor_1', label: 'Enter Old Library',          position: [22,  2, -12] },
+      { targetAreaId: 'area_cafeteria',           label: 'Enter Cafeteria',            position: [-22, 2,  12] },
+      // ── Walk out of school to other places ──
+      { targetAreaId: 'area_school_entrance',      label: 'School Gate',          position: [30,  2,  0] },
+      { targetAreaId: 'area_shrine_path',          label: 'Shrine Path',          position: [0,   2,  30] },
+      { targetAreaId: 'area_shopping_street',      label: 'Shopping Street',      position: [-30, 2,  0] },
     ],
     roads: [
-      { id: 'road_court_ns', position: [0, 0.05,  0], length: 20, width: 4, orientation: 'z', color: '#374151' },
-      { id: 'road_court_ew', position: [0, 0.05,  0], length: 20, width: 4, orientation: 'x', color: '#374151' },
+      { id: 'road_court_ns', position: [0, 0.05, 0], length: 60, width: 5, orientation: 'z', color: '#374151' },
+      { id: 'road_court_ew', position: [0, 0.05, 0], length: 60, width: 5, orientation: 'x', color: '#374151' },
     ],
     decorations: [
-      { id: 'deco_court_bench_1', type: 'bench', position: [6,   0.2,  8], color: '#92400e' },
-      { id: 'deco_court_bench_2', type: 'bench', position: [-6,  0.2,  8], color: '#92400e' },
-      { id: 'deco_court_tree_1',  type: 'tree',  position: [12,  0,    8], color: '#15803d' },
-      { id: 'deco_court_rock_1',  type: 'rock',  position: [3,   0,   -8], color: '#78716c', rotation: [0, 0.4, 0] as [number, number, number] },
+      // central lanterns ringing the old fountain
+      { id: 'deco_court_lantern_n', type: 'lantern', position: [0, 0.2, -4], color: '#fbbf24' },
+      { id: 'deco_court_lantern_s', type: 'lantern', position: [0, 0.2,  4], color: '#fbbf24' },
+      { id: 'deco_court_lantern_e', type: 'lantern', position: [4, 0.2,  0], color: '#fbbf24' },
+      { id: 'deco_court_lantern_w', type: 'lantern', position: [-4, 0.2, 0], color: '#fbbf24' },
+      // street lamps lining the main axes
+      { id: 'deco_court_lamp_n1', type: 'street_lamp', position: [3,  0, -12], color: '#fde68a' },
+      { id: 'deco_court_lamp_n2', type: 'street_lamp', position: [-3, 0, -12], color: '#fde68a' },
+      { id: 'deco_court_lamp_s1', type: 'street_lamp', position: [3,  0,  12], color: '#fde68a' },
+      { id: 'deco_court_lamp_s2', type: 'street_lamp', position: [-3, 0,  12], color: '#fde68a' },
+      // benches flanking the centre
+      { id: 'deco_court_bench_e', type: 'bench', position: [8,  0.2, 0], color: '#92400e', rotation: [0, Math.PI / 2, 0] as [number, number, number] },
+      { id: 'deco_court_bench_w', type: 'bench', position: [-8, 0.2, 0], color: '#92400e', rotation: [0, Math.PI / 2, 0] as [number, number, number] },
+      // trees framing the corners
+      { id: 'deco_court_tree_nw', type: 'tree', position: [-13, 0, -13], color: '#15803d', scale: 1.3 },
+      { id: 'deco_court_tree_ne', type: 'tree', position: [13,  0, -13], color: '#15803d', scale: 1.3 },
+      { id: 'deco_court_tree_sw', type: 'tree', position: [-13, 0,  13], color: '#15803d', scale: 1.3 },
+      { id: 'deco_court_tree_se', type: 'tree', position: [13,  0,  13], color: '#15803d', scale: 1.3 },
+      // south entrance dressing
+      { id: 'deco_court_notice',  type: 'notice_board', position: [4,  0, 18], color: '#3f6212', label: 'Campus Map' },
+      { id: 'deco_court_plant_1', type: 'plant', position: [-4, 0, 18], color: '#4d7c0f' },
+      { id: 'deco_court_plant_2', type: 'plant', position: [6,  0, -8], color: '#4d7c0f' },
+      { id: 'deco_court_plant_3', type: 'plant', position: [-6, 0, -8], color: '#4d7c0f' },
+      { id: 'deco_court_rock_1',  type: 'rock',  position: [10, 0, -6], color: '#78716c', rotation: [0, 0.4, 0] as [number, number, number] },
     ],
     explorationPoints: [
       {
@@ -477,33 +504,58 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_old_classroom_floor_2',
     floorColor: '#d6d3d1',
     rooms: [
-      { id: 'room_classroom_2a', label: 'Classroom 2A', position: [-4, 1.5, -4], size: [6, 3, 5], color: '#fef9c3' },
-      { id: 'room_classroom_2b', label: 'Classroom 2B', position: [4,  1.5, -4], size: [6, 3, 5], color: '#fef9c3' },
-      { id: 'room_art_room',     label: 'Art Room',     position: [0,  1.5,  5], size: [8, 3, 4], color: '#fce7f3' },
+      { id: 'room_f2_hallway',   label: 'Upper Hallway',     position: [0,  1.5,  0], size: [3, 4, 28], color: '#cbd5e1' },
+      { id: 'room_classroom_2a', label: 'Classroom 2A',      position: [10,  1.5, -10], size: [12, 3, 10], color: '#fef9c3' },
+      { id: 'room_classroom_2b', label: 'Classroom 2B',      position: [10,  1.5,  2], size: [12, 3, 10], color: '#fef9c3' },
+      { id: 'room_art_room',     label: 'Fine Arts Studio',  position: [-10, 1.5, -8], size: [14, 3, 12], color: '#fce7f3' },
+      { id: 'room_science_lab',  label: 'Abandoned Lab',     position: [-10, 1.5,  8], size: [12, 3, 14], color: '#dcfce7' },
     ],
     yokai: [
-      { yokaiId: 'yokai_lantern_puff_placeholder', name: 'Lantern Puff', position: [5, 0.5, 3], color: '#facc15' },
+      { yokaiId: 'yokai_lantern_puff_placeholder', name: 'Lantern Puff', position: [8, 0.5, -10], color: '#facc15' },
     ],
     decorations: [
-      { id: 'deco_f2_bench_1',   type: 'bench',   position: [-8, 0.2,  2], color: '#6b7280' },
-      { id: 'deco_f2_lantern_1', type: 'lantern', position: [6,  0,    5], color: '#fde68a' },
-      { id: 'deco_f2_lantern_2', type: 'lantern', position: [-6, 0,    5], color: '#fde68a' },
-      { id: 'deco_f2_rock_1',    type: 'rock',    position: [8,  0.2, -2], color: '#57534e', rotation: [0, 0.8, 0] as [number, number, number] },
+      { id: 'deco_f2_bench_1',   type: 'bench',   position: [-2, 0.2,  10], color: '#6b7280' },
+      { id: 'deco_f2_lantern_1', type: 'lantern', position: [-6, 0,    -8], color: '#fde68a' },
+      { id: 'deco_f2_lantern_2', type: 'lantern', position: [-14, 0,   -8], color: '#fde68a' },
+      { id: 'deco_f2_pillar_1',  type: 'pillar',  position: [0, 2, -12], color: '#94a3b8' },
+      { id: 'deco_f2_pillar_2',  type: 'pillar',  position: [0, 2, 12], color: '#94a3b8' },
+      { id: 'deco_f2_locker_1',  type: 'locker',  position: [-1.8, 0, -6], color: '#94a3b8' },
+      { id: 'deco_f2_locker_2',  type: 'locker',  position: [-1.8, 0, -4], color: '#94a3b8' },
+      { id: 'deco_f2_desk_1',    type: 'desk',    position: [-10, 0, 10], color: '#78350f', label: 'Lab Station' },
     ],
     explorationPoints: [
       {
         id: 'explored_floor2_art_supplies',
         label: 'Examine Art Supplies',
-        position: [0, 1, 7],
+        position: [-10, 1, -10],
         discoveryText: 'Strange yokai-shaped brushes and paint bottles arranged on a dusty desk. Something about them feels deliberate.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_floor2_art_supplies' }],
+      },
+      {
+        id: 'explored_floor2_flask',
+        label: 'Inspect Cracked Flask',
+        position: [-12, 1.1, 10],
+        discoveryText: 'A flask labeled "Experimental Ecto-Refiner". A small amount of glowing purple liquid remains at the bottom.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_floor2_flask' },
+          { type: 'addItem', itemId: 'item_spirit_essence' },
+        ],
+      },
+      {
+        id: 'explored_floor2_window',
+        label: 'Look Out Window',
+        position: [15, 1.5, 0],
+        discoveryText: 'From here you can see the rooftop. A dark figure is standing near the railing, but vanishes when you blink.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_floor2_window' },
+        ],
       },
     ],
     randomEvents: [
       {
         id: 'event_f2_ghost_chalk',
-        position: [0, 1, -2],
-        radius: 2,
+        position: [10, 1, -10],
+        radius: 6,
         probability: 0.6,
         cooldownFlag: 'event_f2_ghost_chalk_fired',
         effectOnTrigger: { type: 'setWorldFlag', flag: 'event_f2_ghost_chalk_fired' },
@@ -511,7 +563,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       },
     ],
     gates: [
-      { targetAreaId: 'area_old_classroom_floor_1', label: 'Staircase (Floor 1)', position: [10, 2, 0] },
+      { targetAreaId: 'area_old_classroom_floor_1', label: 'Staircase (Floor 1)', position: [14, 2, 12] },
     ],
   },
 
@@ -573,8 +625,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_plaza_bench_3',   type: 'bench',        position: [0,   0.2, -5],  color: '#92400e' },
       { id: 'deco_plaza_tree_1',    type: 'tree',         position: [10,  0,    5],  color: '#15803d' },
       { id: 'deco_plaza_tree_2',    type: 'tree',         position: [-10, 0,    5],  color: '#166534' },
+      { id: 'deco_plaza_vending',   type: 'vending_machine', position: [8, 0, 8],    color: '#ef4444', scale: 0.8 },
       { id: 'deco_plaza_noticeboard',type: 'sign',        position: [-7,  1,    8],  color: '#1e40af', label: 'Student Notices' },
       { id: 'deco_plaza_lamp',      type: 'street_lamp',  position: [8,   0,   -4],  color: '#fde68a' },
+      { id: 'deco_plaza_statue',    type: 'pillar',       position: [0, 2, 0],      color: '#475569', label: 'Founder Statue' },
     ],
     npcs: [
       { npcId: 'npc_student_rio', position: [3, 1, 2], color: '#60a5fa' },
@@ -589,6 +643,23 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [-7, 1, 8],
         discoveryText: 'A crowded notice board. One slip reads: "Has anyone seen the student from Room 3-F? Last seen near the library." It is undated.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_plaza_notice_board' }],
+      },
+      {
+        id: 'explored_plaza_statue',
+        label: 'Examine Founder Statue',
+        position: [0, 1, 0],
+        discoveryText: 'The statue\'s eyes seem to follow you. A plaque at the base has been polished recently, except for a single character in the Founder\'s name.',
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_plaza_statue' }],
+      },
+      {
+        id: 'explored_plaza_vending_hidden',
+        label: 'Search Behind Vending Machine',
+        position: [8, 1, 8.5],
+        discoveryText: 'Tucked into a gap between the machine and the wall is a small, glowing sticker of a spirit face.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_plaza_vending_hidden' },
+          { type: 'addItem', itemId: 'item_glowing_sticker' },
+        ],
       },
     ],
     randomEvents: [
@@ -643,35 +714,58 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_classroom_b_floor_1',
     floorColor: '#e7e5e4',
     rooms: [
-      { id: 'room_b_lecture_hall', label: 'Lecture Hall', position: [-3, 1.5, -5], size: [8, 3, 6], color: '#dbeafe' },
-      { id: 'room_b_science_lab',  label: 'Science Lab',  position: [5,  1.5, -4], size: [6, 3, 5], color: '#dcfce7' },
-      { id: 'room_b_staff_room',   label: 'Staff Room',   position: [-6, 1.5,  3], size: [4, 3, 4], color: '#fef9c3' },
+      { id: 'room_b_f1_corridor', label: 'Main Hallway',    position: [0,  1.5,  0], size: [4, 4, 30], color: '#cbd5e1' },
+      { id: 'room_b_lecture_hall', label: 'Grand Lecture Hall', position: [12, 1.5, -8], size: [16, 4, 12], color: '#dbeafe' },
+      { id: 'room_b_science_lab',  label: 'Advanced Lab',    position: [-10, 1.5, -10], size: [12, 3, 10], color: '#dcfce7' },
+      { id: 'room_b_staff_room',   label: 'Faculty Office',  position: [-10, 1.5,  2], size: [10, 3, 8], color: '#fef9c3' },
+      { id: 'room_b_f1_storage',   label: 'Equipment Room',  position: [8,  1.5,  12], size: [8, 3, 8], color: '#f1f5f9' },
     ],
     npcs: [
-      { npcId: 'npc_student_hana', position: [-4, 1, 2], color: '#fb7185' },
+      { npcId: 'npc_student_hana', position: [-8, 1, 4], color: '#fb7185' },
     ],
     decorations: [
-      { id: 'deco_b_f1_desk_1',  type: 'desk',   position: [3,   0, -3], color: '#78350f' },
-      { id: 'deco_b_f1_desk_2',  type: 'desk',   position: [5,   0, -3], color: '#78350f' },
-      { id: 'deco_b_f1_desk_3',  type: 'desk',   position: [3,   0,  0], color: '#78350f' },
-      { id: 'deco_b_f1_desk_4',  type: 'desk',   position: [5,   0,  0], color: '#78350f' },
-      { id: 'deco_b_f1_chair_1', type: 'chair',  position: [3,   0, -4], color: '#6b7280' },
-      { id: 'deco_b_f1_chair_2', type: 'chair',  position: [5,   0, -4], color: '#6b7280' },
-      { id: 'deco_b_f1_locker_1',type: 'locker', position: [-9,  0, -2], color: '#9ca3af' },
-      { id: 'deco_b_f1_locker_2',type: 'locker', position: [-9,  0,  0], color: '#9ca3af' },
+      { id: 'deco_b_f1_pillar_1', type: 'pillar',   position: [0, 2, -10], color: '#94a3b8' },
+      { id: 'deco_b_f1_pillar_2', type: 'pillar',   position: [0, 2, 10], color: '#94a3b8' },
+      { id: 'deco_b_f1_desk_1',  type: 'desk',   position: [14, 0, -10], color: '#78350f' },
+      { id: 'deco_b_f1_desk_2',  type: 'desk',   position: [14, 0, -6], color: '#78350f' },
+      { id: 'deco_b_f1_desk_3',  type: 'desk',   position: [10, 0, -10], color: '#78350f' },
+      { id: 'deco_b_f1_locker_1',type: 'locker', position: [-1.8, 0, -4], color: '#9ca3af' },
+      { id: 'deco_b_f1_locker_2',type: 'locker', position: [-1.8, 0, -2], color: '#9ca3af' },
+      { id: 'deco_b_f1_vending', type: 'vending_machine', position: [2.2, 0, 8], color: '#ef4444' },
     ],
     explorationPoints: [
       {
         id: 'explored_cls_b_f1_desk',
         label: 'Search Old Desk',
-        position: [6, 1, -3],
-        discoveryText: 'A dusty desk in the back of the lab. Something scrawled on the underside: "It watches from the third floor."',
+        position: [15, 1, -8],
+        discoveryText: 'A dusty desk in the back of the lecture hall. Something scrawled on the underside: "It watches from the third floor."',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_cls_b_f1_desk' }],
+      },
+      {
+        id: 'explored_cls_b_f1_lab',
+        label: 'Inspect Lab Shelf',
+        position: [-14, 1.2, -12],
+        discoveryText: 'A shelf of chemical reagents. Most are empty, but one small vial contains a swirl of iridescent mist.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_cls_b_f1_lab' },
+          { type: 'addItem', itemId: 'item_spirit_essence' },
+        ],
+      },
+      {
+        id: 'explored_cls_b_f1_storage',
+        label: 'Check Equipment Box',
+        position: [10, 0.5, 14],
+        discoveryText: 'A box of old PE equipment. Tucked inside a deflated soccer ball is a small, silver whistle.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_cls_b_f1_storage' },
+          { type: 'addItem', itemId: 'item_lucky_coin' },
+        ],
       },
     ],
     gates: [
-      { targetAreaId: 'area_classroom_b_exterior', label: 'Exit Building',    position: [0,  2, 14] },
-      { targetAreaId: 'area_classroom_b_floor_2',  label: 'Staircase – F2',   position: [10, 2, 0] },
+      { targetAreaId: 'area_central_courtyard',     label: 'Exit to Campus',   position: [4,  2, 27] },
+      { targetAreaId: 'area_classroom_b_exterior', label: 'Exit Building',    position: [0,  2, 22] },
+      { targetAreaId: 'area_classroom_b_floor_2',  label: 'Staircase – F2',   position: [18, 2, 0] },
     ],
   },
 
@@ -680,9 +774,11 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_classroom_b_floor_2',
     floorColor: '#d6d3d1',
     rooms: [
-      { id: 'room_b_homeroom_2a',  label: 'Homeroom 2A',  position: [-3, 1.5, -5], size: [6, 3, 5], color: '#e0e7ff' },
-      { id: 'room_b_homeroom_2b',  label: 'Homeroom 2B',  position: [4,  1.5, -4], size: [6, 3, 5], color: '#e0e7ff' },
-      { id: 'room_b_computer_room',label: 'Computer Room', position: [0,  1.5,  5], size: [8, 3, 4], color: '#f0fdf4' },
+      { id: 'room_b_f2_hallway',   label: 'Upper Corridor',    position: [0,  1.5,  0], size: [4, 4, 30], color: '#cbd5e1' },
+      { id: 'room_b_homeroom_2a',  label: 'Homeroom 2A',       position: [12, 1.5, -10], size: [12, 3, 10], color: '#e0e7ff' },
+      { id: 'room_b_homeroom_2b',  label: 'Homeroom 2B',       position: [12, 1.5,  2], size: [12, 3, 10], color: '#e0e7ff' },
+      { id: 'room_b_computer_lab', label: 'Advanced IT Lab',   position: [-10, 1.5, -6], size: [14, 3, 12], color: '#f0fdf4' },
+      { id: 'room_b_f2_storage',   label: 'Records Archive',   position: [-10, 1.5,  10], size: [8, 3, 8], color: '#f1f5f9' },
     ],
     yokai: [
       { yokaiId: 'yokai_gate_rattle_placeholder', name: 'Gate Rattle', position: [5, 0.5, 3], color: '#fb7185' },
@@ -691,16 +787,36 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { enemyId: 'yokai_roughraff_placeholder', position: [0, 1, -8], label: 'Corridor Glitch [E]' },
     ],
     decorations: [
-      { id: 'deco_b_f2_desk_1',      type: 'desk',           position: [-4, 0, -3], color: '#78350f' },
-      { id: 'deco_b_f2_desk_2',      type: 'desk',           position: [-4, 0,  0], color: '#78350f' },
-      { id: 'deco_b_f2_desk_3',      type: 'desk',           position: [-4, 0,  3], color: '#78350f' },
-      { id: 'deco_b_f2_locker_1',    type: 'locker',         position: [-9, 0, -2], color: '#9ca3af' },
-      { id: 'deco_b_f2_locker_2',    type: 'locker',         position: [-9, 0,  2], color: '#9ca3af' },
-      { id: 'deco_b_f2_vending',     type: 'vending_machine',position: [9,  0,  5], color: '#3b82f6' },
+      { id: 'deco_b_f2_pillar_1',    type: 'pillar',         position: [0, 2, -10], color: '#94a3b8' },
+      { id: 'deco_b_f2_pillar_2',    type: 'pillar',         position: [0, 2, 10], color: '#94a3b8' },
+      { id: 'deco_b_f2_desk_1',      type: 'desk',           position: [14, 0, -12], color: '#78350f' },
+      { id: 'deco_b_f2_desk_2',      type: 'desk',           position: [10, 0, -12], color: '#78350f' },
+      { id: 'deco_b_f2_desk_3',      type: 'desk',           position: [-12, 0, -6], color: '#334155', label: 'Workstation' },
+      { id: 'deco_b_f2_locker_1',    type: 'locker',         position: [-1.8, 0, -4], color: '#9ca3af' },
+      { id: 'deco_b_f2_vending',     type: 'vending_machine',position: [2.2, 0, 8], color: '#3b82f6' },
+    ],
+    explorationPoints: [
+      {
+        id: 'explored_cls_b_f2_pc',
+        label: 'Check Terminal 04',
+        position: [-10, 1, -6],
+        discoveryText: 'A computer terminal still hums with power. The screen shows a local map with strange distortion patterns centered on the mountain ridge.',
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_cls_b_f2_pc' }],
+      },
+      {
+        id: 'explored_cls_b_f2_drawer',
+        label: 'Open Homeroom Desk',
+        position: [14, 1, -10],
+        discoveryText: 'Inside a student\'s desk is a collection of rare trading cards. One has been replaced by a small, wooden charm.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_cls_b_f2_drawer' },
+          { type: 'addItem', itemId: 'item_defense_talisman' },
+        ],
+      },
     ],
     gates: [
-      { targetAreaId: 'area_classroom_b_floor_1', label: 'Staircase – F1', position: [10,  2, 0] },
-      { targetAreaId: 'area_classroom_b_floor_3', label: 'Staircase – F3', position: [-10, 2, 0] },
+      { targetAreaId: 'area_classroom_b_floor_1', label: 'Staircase – F1', position: [18, 2, 12] },
+      { targetAreaId: 'area_classroom_b_floor_3', label: 'Staircase – F3', position: [-18, 2, 12] },
     ],
   },
 
@@ -709,29 +825,49 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_classroom_b_floor_3',
     floorColor: '#c4bfb9',
     rooms: [
-      { id: 'room_b_nurse_room',    label: 'Nurse Room',    position: [-5, 1.5, -3], size: [5, 3, 4], color: '#fce7f3' },
-      { id: 'room_b_rooftop_access',label: 'Rooftop Access',position: [5,  1.5, -3], size: [4, 3, 4], color: '#e5e7eb' },
+      { id: 'room_b_f3_corridor', label: 'Top Floor Corridor', position: [0,  1.5,  0], size: [4, 4, 24], color: '#cbd5e1' },
+      { id: 'room_b_nurse_room',    label: 'Medical Clinic',    position: [-10, 1.5, -6], size: [12, 3, 10], color: '#fce7f3' },
+      { id: 'room_b_rooftop_foyer',label: 'Rooftop Entrance',  position: [10,  1.5, -6], size: [10, 3, 8], color: '#e5e7eb' },
+      { id: 'room_b_counselor',    label: 'Counselor Office',  position: [0,  1.5,  10], size: [8, 3, 6], color: '#fef3c7' },
     ],
     npcs: [
       { npcId: 'npc_club_president_dai', position: [0, 1, 2], color: '#a78bfa' },
     ],
     decorations: [
-      { id: 'deco_b_f3_bench_1', type: 'bench',  position: [5,  0.2, 4],  color: '#6b7280' },
-      { id: 'deco_b_f3_bench_2', type: 'bench',  position: [-5, 0.2, 4],  color: '#6b7280' },
-      { id: 'deco_b_f3_sign',    type: 'sign',   position: [5,  1,  -6],  color: '#6b7280', label: 'Rooftop Access' },
-      { id: 'deco_b_f3_locker',  type: 'locker', position: [-9, 0,  -1],  color: '#78716c' },
+      { id: 'deco_b_f3_pillar_1', type: 'pillar',    position: [0, 2, -8], color: '#94a3b8' },
+      { id: 'deco_b_f3_bed_1',    type: 'desk',      position: [-12, 0, -8], color: '#f1f5f9', label: 'Infirmary Bed' },
+      { id: 'deco_b_f3_bed_2',    type: 'desk',      position: [-8, 0, -8], color: '#f1f5f9', label: 'Infirmary Bed' },
+      { id: 'deco_b_f3_locker_1', type: 'locker',    position: [-1.8, 0, -2], color: '#9ca3af' },
+      { id: 'deco_b_f3_sign_exit',type: 'sign',      position: [8, 1.2, -4], color: '#166534', label: 'Rooftop' },
     ],
     explorationPoints: [
       {
         id: 'explored_cls_b_f3_locker',
         label: 'Inspect Suspicious Locker',
-        position: [-9, 1, -1],
+        position: [-1.8, 1, -2],
         discoveryText: 'A locker with a sticker of a yokai on it — hand-drawn, not from any official material. The inside smells like old paper and something sweet.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_cls_b_f3_locker' }],
       },
+      {
+        id: 'explored_cls_b_f3_cabinet',
+        label: 'Search Medical Cabinet',
+        position: [-14, 1.1, -6],
+        discoveryText: 'The cabinet contains standard first aid supplies, but hidden at the back is a small bottle of "Vitality Drops" that smells of sweet blossoms.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_cls_b_f3_cabinet' },
+          { type: 'addItem', itemId: 'item_spirit_water' },
+        ],
+      },
+      {
+        id: 'explored_cls_b_f3_records',
+        label: 'Read Student Health Records',
+        position: [0, 1, 11],
+        discoveryText: 'Health records for several students mention "recurring nightmares of a white fox." The ink is fresh.',
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_cls_b_f3_records' }],
+      },
     ],
     gates: [
-      { targetAreaId: 'area_classroom_b_floor_2', label: 'Staircase – F2', position: [-10, 2, 0] },
+      { targetAreaId: 'area_classroom_b_floor_2', label: 'Staircase – F2', position: [-18, 2, 10] },
     ],
   },
 
@@ -809,6 +945,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       },
     ],
     gates: [
+      { targetAreaId: 'area_central_courtyard',     label: 'Exit to Campus',    position: [4,  2, 27] },
       { targetAreaId: 'area_old_library_entrance', label: 'Library Entrance',  position: [0,  2, 22] },
       { targetAreaId: 'area_old_library_floor_2',  label: 'Staircase – F2',    position: [15, 2, 0] },
     ],
@@ -819,39 +956,59 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_old_library_floor_2',
     floorColor: '#b5a58a',
     rooms: [
-      { id: 'room_library_archive',   label: 'Archive Room',      position: [-4, 1.5, -4], size: [6, 3, 5], color: '#d97706' },
-      { id: 'room_library_restricted',label: 'Restricted Section',position: [4,  1.5, -4], size: [6, 3, 5], color: '#dc2626' },
-      { id: 'room_library_catalog',   label: 'Card Catalog',      position: [0,  1.5,  5], size: [6, 3, 4], color: '#fde68a' },
+      { id: 'room_f2_archive_hall', label: 'Archive Grand Hall', position: [0,  1.5,  0], size: [16, 4, 12], color: '#d97706' },
+      { id: 'room_library_restricted',label: 'Forbidden Vault',  position: [12,  1.5, -6], size: [8, 3, 10], color: '#dc2626' },
+      { id: 'room_library_catalog',   label: 'Ancient Catalog',  position: [-12, 1.5, -6], size: [8, 3, 8], color: '#fde68a' },
+      { id: 'room_research_nook',    label: 'Hidden Research',   position: [0,  1.5,  12], size: [10, 3, 6], color: '#4b5563' },
     ],
     encounters: [
-      { enemyId: 'yokai_jibanyan_placeholder', position: [0, 1, -5], label: 'Archive Ghost [E]' },
+      { enemyId: 'yokai_jibanyan_placeholder', position: [0, 1, -4], label: 'Archive Sentinel [E]' },
     ],
     decorations: [
-      { id: 'deco_lib_f2_shelf_1', type: 'bookshelf', position: [-8, 0,  -4], color: '#78350f' },
-      { id: 'deco_lib_f2_shelf_2', type: 'bookshelf', position: [-8, 0,   0], color: '#78350f' },
-      { id: 'deco_lib_f2_shelf_3', type: 'bookshelf', position: [8,  0,  -4], color: '#78350f' },
-      { id: 'deco_lib_f2_desk_1',  type: 'desk',      position: [2,  0,   4], color: '#78350f' },
-      { id: 'deco_lib_f2_desk_2',  type: 'desk',      position: [-2, 0,   4], color: '#78350f' },
-      { id: 'deco_lib_f2_locker',  type: 'locker',    position: [9,  0,   3], color: '#57534e' },
+      { id: 'deco_lib_f2_shelf_1', type: 'bookshelf', position: [-14, 0,  -4], color: '#78350f' },
+      { id: 'deco_lib_f2_shelf_2', type: 'bookshelf', position: [-14, 0,   0], color: '#78350f' },
+      { id: 'deco_lib_f2_shelf_3', type: 'bookshelf', position: [14,  0,  -4], color: '#78350f' },
+      { id: 'deco_lib_f2_shelf_4', type: 'bookshelf', position: [14,  0,   0], color: '#78350f' },
+      { id: 'deco_lib_f2_desk_1',  type: 'desk',      position: [4,  0,   4], color: '#78350f', label: 'Lector Desk' },
+      { id: 'deco_lib_f2_desk_2',  type: 'desk',      position: [-4, 0,   4], color: '#78350f', label: 'Lector Desk' },
+      { id: 'deco_lib_f2_pillar_1', type: 'pillar',    position: [-8, 2, -10], color: '#57534e' },
+      { id: 'deco_lib_f2_pillar_2', type: 'pillar',    position: [8,  2, -10], color: '#57534e' },
     ],
     explorationPoints: [
       {
         id: 'explored_library_f2_cabinet',
         label: 'Try Archive Cabinet',
-        position: [6, 1, -7],
+        position: [-13, 1, -7],
         discoveryText: 'A locked archive cabinet. The lock is worn but solid. A small tag reads: "Cross-reference: Yokai incidents 1970–present. Access restricted."',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_library_f2_cabinet' }],
+      },
+      {
+        id: 'explored_library_f2_seal',
+        label: 'Examine Floor Seal',
+        position: [12, 0.2, -6],
+        discoveryText: 'A protective circle is drawn on the floor of the vault. It seems to be holding something in, rather than keeping things out.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_library_f2_seal' },
+          { type: 'addItem', itemId: 'item_spirit_essence' },
+        ],
+      },
+      {
+        id: 'explored_library_f2_microfilm',
+        label: 'Check Microfilm Reader',
+        position: [0, 1, 13],
+        discoveryText: 'The reader is frozen on an image of the school before the old library was built. There was a shrine where the courtyard is now.',
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_library_f2_microfilm' }],
       },
     ],
     randomEvents: [
       {
         id: 'event_library_f2_creak',
         position: [0, 1, 0],
-        radius: 2.5,
+        radius: 8,
         probability: 0.5,
         cooldownFlag: 'event_library_f2_creak_fired',
         effectOnTrigger: { type: 'setWorldFlag', flag: 'event_library_f2_creak_fired' },
-        label: 'Library Creak Zone',
+        label: 'Echoing Whispers',
       },
     ],
     gates: [
@@ -883,35 +1040,58 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_club_building_floor_1',
     floorColor: '#e2e8f0',
     rooms: [
-      { id: 'room_club_main',    label: 'Main Activities Room', position: [0,  1.5, -3], size: [10, 3, 6], color: '#e0e7ff' },
-      { id: 'room_club_storage', label: 'Club Storage',         position: [-6, 1.5,  3], size: [4,  3, 4], color: '#e5e7eb' },
+      { id: 'room_club_f1_lobby', label: 'Club Foyer',          position: [0,  1.5,  10], size: [10, 3, 6], color: '#cbd5e1' },
+      { id: 'room_club_main',    label: 'Main Activities Room', position: [0,  1.5, -4], size: [14, 4, 16], color: '#e0e7ff' },
+      { id: 'room_club_cooking', label: 'Cooking Club',         position: [-12, 1.5,  4], size: [10, 3, 8], color: '#fef9c3' },
+      { id: 'room_club_drama',   label: 'Drama Rehearsal',      position: [12,  1.5,  4], size: [10, 3, 10], color: '#fee2e2' },
+      { id: 'room_club_storage', label: 'Basement Storage',     position: [0,  1.5, -16], size: [8,  3, 8], color: '#e5e7eb' },
     ],
     npcs: [
-      { npcId: 'npc_club_president_dai', position: [-3, 1, -2], color: '#a78bfa' },
+      { npcId: 'npc_club_president_dai', position: [0, 1, 8], color: '#a78bfa' },
     ],
     yokai: [
-      { yokaiId: 'yokai_lunchbox_wisp_placeholder', name: 'Lunchbox Wisp', position: [5, 0.5, 2], color: '#fb923c' },
+      { yokaiId: 'yokai_lunchbox_wisp_placeholder', name: 'Lunchbox Wisp', position: [-10, 0.5, 4], color: '#fb923c' },
     ],
     decorations: [
-      { id: 'deco_club_f1_desk_1',  type: 'desk',  position: [3,  0, -2], color: '#78350f' },
-      { id: 'deco_club_f1_desk_2',  type: 'desk',  position: [5,  0, -2], color: '#78350f' },
-      { id: 'deco_club_f1_desk_3',  type: 'desk',  position: [3,  0,  1], color: '#78350f' },
-      { id: 'deco_club_f1_bench_1', type: 'bench', position: [-3, 0.2, 4], color: '#6b7280' },
-      { id: 'deco_club_f1_bench_2', type: 'bench', position: [3,  0.2, 4], color: '#6b7280' },
-      { id: 'deco_club_f1_noticeb', type: 'sign',  position: [8,  1,  -2], color: '#1e40af', label: 'Club Board' },
+      { id: 'deco_club_f1_pillar_1', type: 'pillar', position: [-5, 2, -10], color: '#94a3b8' },
+      { id: 'deco_club_f1_pillar_2', type: 'pillar', position: [5,  2, -10], color: '#94a3b8' },
+      { id: 'deco_club_f1_desk_1',  type: 'desk',  position: [4,  0, 4], color: '#78350f' },
+      { id: 'deco_club_f1_desk_2',  type: 'desk',  position: [-4, 0, 4], color: '#78350f' },
+      { id: 'deco_club_f1_vending', type: 'vending_machine', position: [-1.8, 0, 8], color: '#ef4444' },
+      { id: 'deco_club_f1_crate_1', type: 'crate', position: [2, 0.4, -14], color: '#a16207' },
     ],
     explorationPoints: [
       {
+        id: 'explored_club_f1_pot',
+        label: 'Inspect Large Soup Pot',
+        position: [-13, 1, 4],
+        discoveryText: 'A pot from the Cooking Club. It\'s still warm, though no one is around. Inside is a single, perfectly round rice ball.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_club_f1_pot' },
+          { type: 'addItem', itemId: 'item_rice_ball' },
+        ],
+      },
+      {
+        id: 'explored_club_f1_costume',
+        label: 'Search Costume Trunk',
+        position: [13, 0.5, 6],
+        discoveryText: 'The Drama Club\'s trunk is overflowing with props. Hidden under a velvet cape is a mask that looks suspiciously like a real yokai face.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_club_f1_costume' },
+          { type: 'addItem', itemId: 'item_scary_mask' },
+        ],
+      },
+      {
         id: 'explored_club_f1_notice_board',
         label: 'Read Club Notice Board',
-        position: [8, 1, -2],
+        position: [0, 1.2, 12],
         discoveryText: 'A dense notice board. Pinned to the center: "Confirmed sighting: rooftop of Building B, 11 PM. Shape matches 3 existing yokai profiles."',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_club_f1_notice_board' }],
       },
     ],
     gates: [
-      { targetAreaId: 'area_club_building_exterior', label: 'Exit Building',  position: [0,  2, 14] },
-      { targetAreaId: 'area_club_building_floor_2',  label: 'Staircase – F2', position: [10, 2, 0] },
+      { targetAreaId: 'area_club_building_exterior', label: 'Exit Building',  position: [0,  2, 22] },
+      { targetAreaId: 'area_club_building_floor_2',  label: 'Staircase – F2', position: [15, 2, 10] },
     ],
   },
 
@@ -920,32 +1100,49 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_club_building_floor_2',
     floorColor: '#cbd5e1',
     rooms: [
-      { id: 'room_club_meeting',   label: 'Meeting Room', position: [-4, 1.5, -4], size: [6, 3, 5], color: '#fce7f3' },
-      { id: 'room_club_art_studio',label: 'Art Studio',   position: [4,  1.5, -3], size: [8, 3, 5], color: '#fdf4ff' },
+      { id: 'room_club_f2_hall',    label: 'Upper Club Corridor', position: [0,  1.5,  0], size: [4, 4, 20], color: '#cbd5e1' },
+      { id: 'room_club_paranormal',label: 'Paranormal Research', position: [-10, 1.5, -6], size: [12, 3, 10], color: '#4b5563' },
+      { id: 'room_club_art_studio',label: 'Art & Design Studio', position: [10,  1.5, -6], size: [12, 3, 12], color: '#fdf4ff' },
+      { id: 'room_club_radio',     label: 'School Radio Booth', position: [0,  1.5,  10], size: [8, 3, 6], color: '#dcfce7' },
     ],
     encounters: [
-      { enemyId: 'yokai_roughraff_placeholder', position: [-5, 1, -5], label: 'Club Phantom [E]' },
+      { enemyId: 'yokai_roughraff_placeholder', position: [-8, 1, -6], label: 'Research Poltergeist [E]' },
     ],
     decorations: [
-      { id: 'deco_club_f2_chair_1', type: 'chair',     position: [-5, 0, -2], color: '#6b7280' },
-      { id: 'deco_club_f2_chair_2', type: 'chair',     position: [-3, 0, -2], color: '#6b7280' },
-      { id: 'deco_club_f2_chair_3', type: 'chair',     position: [-5, 0,  0], color: '#6b7280' },
-      { id: 'deco_club_f2_chair_4', type: 'chair',     position: [-3, 0,  0], color: '#6b7280' },
-      { id: 'deco_club_f2_desk_1',  type: 'desk',      position: [5,  0, -2], color: '#78350f' },
-      { id: 'deco_club_f2_desk_2',  type: 'desk',      position: [5,  0,  1], color: '#78350f' },
-      { id: 'deco_club_f2_shelf',   type: 'bookshelf', position: [9,  0,  3], color: '#7c3aed' },
+      { id: 'deco_club_f2_pillar_1', type: 'pillar', position: [0, 2, -6], color: '#94a3b8' },
+      { id: 'deco_club_f2_desk_1',   type: 'desk',   position: [-12, 0, -8], color: '#334155', label: 'Research Desk' },
+      { id: 'deco_club_f2_desk_2',   type: 'desk',   position: [12, 0, -8], color: '#78350f', label: 'Easel Station' },
+      { id: 'deco_club_f2_shelf_1',  type: 'bookshelf', position: [-14, 0, -4], color: '#1e293b' },
+      { id: 'deco_club_f2_locker_1', type: 'locker', position: [-1.8, 0, -2], color: '#9ca3af' },
     ],
     explorationPoints: [
       {
+        id: 'explored_club_f2_radio',
+        label: 'Check Radio Console',
+        position: [0, 1.1, 11],
+        discoveryText: 'The broadcast equipment is on. Instead of music, it\'s picking up a rhythmic tapping sound that seems to come from deep underground.',
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_club_f2_radio' }],
+      },
+      {
+        id: 'explored_club_f2_canvas',
+        label: 'Inspect Unfinished Canvas',
+        position: [14, 1.2, -6],
+        discoveryText: 'The painting is of a local mountain. A trail that doesn\'t exist on regular maps is clearly visible, leading to a cave entrance.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_club_f2_canvas' },
+          { type: 'addItem', itemId: 'item_old_scroll' },
+        ],
+      },
+      {
         id: 'explored_club_f2_art_box',
         label: 'Examine Art Supply Box',
-        position: [6, 1, 4],
+        position: [12, 1, -8],
         discoveryText: 'A box of old art supplies. Some brushes appear handmade — the bristles are unlike any craft store material. One brush has a faint glow at its tip.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_club_f2_art_box' }],
       },
     ],
     gates: [
-      { targetAreaId: 'area_club_building_floor_1', label: 'Staircase – F1', position: [10, 2, 0] },
+      { targetAreaId: 'area_club_building_floor_1', label: 'Staircase – F1', position: [-15, 2, 8] },
     ],
   },
 
@@ -1033,7 +1230,8 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       },
     ],
     gates: [
-      { targetAreaId: 'area_shopping_street', label: 'Shopping Street', position: [0, 2, 18] },
+      { targetAreaId: 'area_central_courtyard', label: 'Exit to Campus',  position: [4, 2, 18] },
+      { targetAreaId: 'area_shopping_street',   label: 'Shopping Street',  position: [0, 2, 18] },
     ],
   },
 
@@ -1042,30 +1240,53 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     areaId: 'area_shrine_storage',
     floorColor: '#f5f0e8',
     rooms: [
-      { id: 'room_shrine_main_storage',   label: 'Main Storage',      position: [-3, 1.5, 0], size: [6, 3, 5], color: '#f5f0e8' },
-      { id: 'room_shrine_offering_prep',  label: 'Offering Prep Room',position: [4,  1.5, 0], size: [5, 3, 4], color: '#fde68a' },
+      { id: 'room_shrine_foyer',         label: 'Shrine Foyer',      position: [0,  1.5,  8],  size: [8, 3, 4], color: '#f5f0e8' },
+      { id: 'room_shrine_main_storage',   label: 'Main Ritual Vault', position: [0,  1.5, -4],  size: [12, 4, 12], color: '#f5f0e8' },
+      { id: 'room_shrine_offering_prep',  label: 'Offering Preparation',position: [-10, 1.5,  0],  size: [8, 3, 8], color: '#fde68a' },
+      { id: 'room_shrine_artifact_room', label: 'Artifact Archive',   position: [10,  1.5,  0],  size: [8, 3, 8], color: '#fef3c7' },
     ],
     yokai: [
-      { yokaiId: 'yokai_bell_leaf_placeholder', name: 'Bell Leaf', position: [6, 0.5, -3], color: '#86efac' },
+      { yokaiId: 'yokai_bell_leaf_placeholder', name: 'Bell Leaf', position: [-12, 0.5, -2], color: '#86efac' },
     ],
     decorations: [
-      { id: 'deco_shrine_stor_crate_1', type: 'crate',  position: [-5, 0.4, -2], color: '#78350f' },
-      { id: 'deco_shrine_stor_crate_2', type: 'crate',  position: [-5, 0.4,  2], color: '#78350f' },
-      { id: 'deco_shrine_stor_sign_1',  type: 'sign',   position: [-8, 1,    0], color: '#78350f', label: 'Offerings' },
-      { id: 'deco_shrine_stor_sign_2',  type: 'sign',   position: [8,  1,   -2], color: '#991b1b', label: 'Restricted' },
-      { id: 'deco_shrine_stor_torii',   type: 'torii',  position: [0,  0,    8], color: '#991b1b' },
+      { id: 'deco_shrine_stor_crate_1', type: 'crate',  position: [-8, 0.4, -6], color: '#78350f' },
+      { id: 'deco_shrine_stor_crate_2', type: 'crate',  position: [-8, 0.4, -4], color: '#78350f' },
+      { id: 'deco_shrine_stor_torii',   type: 'torii',  position: [0,  0,    12], color: '#991b1b', scale: 0.6 },
+      { id: 'deco_shrine_stor_pillar_1', type: 'pillar', position: [-4, 2, -10], color: '#991b1b' },
+      { id: 'deco_shrine_stor_pillar_2', type: 'pillar', position: [4,  2, -10], color: '#991b1b' },
+      { id: 'deco_shrine_stor_lantern',  type: 'lantern', position: [12, 0, 2], color: '#fde68a' },
     ],
     explorationPoints: [
       {
         id: 'explored_shrine_offering_box',
         label: 'Examine Offering Box',
-        position: [-4, 1, 3],
+        position: [-11, 1, 2],
         discoveryText: 'A lacquered wooden box used for shrine offerings. Something inside hums softly — the same frequency as Bell Leaf.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_shrine_offering_box' }],
       },
+      {
+        id: 'explored_shrine_old_bell',
+        label: 'Search Dust-Covered Bell',
+        position: [0, 1.2, -6],
+        discoveryText: 'The bell is enormous and made of dark, weathered bronze. When you touch it, the air in the room suddenly becomes ice cold.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_shrine_old_bell' },
+          { type: 'addItem', itemId: 'item_spirit_water' },
+        ],
+      },
+      {
+        id: 'explored_shrine_ritual_mask',
+        label: 'Inspect Artifact Shelf',
+        position: [12, 1, -2],
+        discoveryText: 'Shelves filled with ritual masks. One has been carved to look like a noko, but the eyes are set with real emeralds.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_shrine_ritual_mask' },
+          { type: 'addItem', itemId: 'item_lucky_coin' },
+        ],
+      },
     ],
     gates: [
-      { targetAreaId: 'area_shrine_path', label: 'Shrine Path', position: [0, 2, 14] },
+      { targetAreaId: 'area_shrine_path', label: 'Shrine Path', position: [0, 2, 18] },
     ],
   },
 
@@ -1151,6 +1372,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     decorations: [
       { id: 'deco_shrine_ground_torii_1', type: 'torii', position: [0, 0, 10], color: '#991b1b', scale: 1.15 },
       { id: 'deco_shrine_ground_torii_2', type: 'torii', position: [0, 0, 2], color: '#7f1d1d', scale: 0.95 },
+      { id: 'deco_shrine_ground_water', type: 'water_patch', position: [-8, 0, 4], color: '#38bdf8', scale: 1.2 },
       { id: 'deco_shrine_ground_lantern_l_1', type: 'lantern', position: [-3, 0, 8], color: '#fde68a' },
       { id: 'deco_shrine_ground_lantern_r_1', type: 'lantern', position: [3, 0, 8], color: '#fde68a' },
       { id: 'deco_shrine_ground_lantern_l_2', type: 'lantern', position: [-3, 0, 3], color: '#fde68a' },
@@ -1179,6 +1401,23 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [-5, 1, -6],
         discoveryText: 'The stones are arranged in a careful ring. Small scratches mark the inside edges, as if something circled here many times.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_shrine_ground_offering_stones' }],
+      },
+      {
+        id: 'explored_shrine_ground_purification',
+        label: 'Search Purification Fountain',
+        position: [-8, 0.5, 4],
+        discoveryText: 'The water is crystal clear. Hidden at the bottom of the stone basin is a smooth, white pebble that feels unnaturally light.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_shrine_ground_purification' },
+          { type: 'addItem', itemId: 'item_lucky_coin' },
+        ],
+      },
+      {
+        id: 'explored_shrine_ground_notice',
+        label: 'Read Faded Notice',
+        position: [-6, 1, -10],
+        discoveryText: 'A notice about an upcoming festival, dated several years ago. A small handwritten note at the bottom says: "The trees are listening now."',
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_shrine_ground_notice' }],
       },
     ],
     randomEvents: [
@@ -1533,6 +1772,8 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     ],
     decorations: [
       { id: 'deco_grove_center_stump', type: 'rock', position: [0, 0.4, -2], color: '#3f2f1f', scale: 2.6 },
+      { id: 'deco_grove_pillar_1', type: 'pillar', position: [-8, 2, -6], color: '#78716c', scale: 1.1 },
+      { id: 'deco_grove_pillar_2', type: 'pillar', position: [8, 2, -6], color: '#57534e', scale: 1.1 },
       { id: 'deco_grove_tree_1', type: 'tree', position: [-10, 0, 10], color: '#14532d', scale: 1.7 },
       { id: 'deco_grove_tree_2', type: 'tree', position: [10, 0, 10], color: '#166534', scale: 1.7 },
       { id: 'deco_grove_tree_3', type: 'tree', position: [-11, 0, -8], color: '#14532d', scale: 1.8 },
@@ -1541,14 +1782,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_grove_stone_2', type: 'rock', position: [6, 0.2, -4], color: '#78716c', scale: 1.3 },
       { id: 'deco_grove_lantern_1', type: 'lantern', position: [-4, 0, 6], color: '#fde68a' },
       { id: 'deco_grove_lantern_2', type: 'lantern', position: [4, 0, 6], color: '#fde68a' },
-      { id: 'deco_grove_stone_3', type: 'rock', position: [-7, 0.2, 3], color: '#57534e', scale: 1.0 },
-      { id: 'deco_grove_stone_4', type: 'rock', position: [7, 0.2, 3], color: '#78716c', scale: 1.0 },
       { id: 'deco_grove_stump_1', type: 'stump', position: [-3, 0, -8], color: '#78350f', scale: 1.15 },
       { id: 'deco_grove_stump_2', type: 'stump', position: [3, 0, -8], color: '#92400e', scale: 1.0 },
-      { id: 'deco_grove_grass_1', type: 'grass_patch', position: [-8, 0, 0], color: '#4d7c0f', scale: 1.35 },
-      { id: 'deco_grove_grass_2', type: 'grass_patch', position: [8, 0, 0], color: '#3f6212', scale: 1.35 },
-      { id: 'deco_grove_grass_3', type: 'grass_patch', position: [0, 0, 10], color: '#4d7c0f', scale: 1.2 },
-      { id: 'deco_grove_marker_exit', type: 'trail_marker', position: [2, 0, 12], color: '#365314', label: 'Trail' },
+      { id: 'deco_grove_grass_1', type: 'grass_patch', position: [-12, 0, 0], color: '#4d7c0f', scale: 1.8 },
+      { id: 'deco_grove_grass_2', type: 'grass_patch', position: [12, 0, 0], color: '#3f6212', scale: 1.8 },
     ],
     explorationPoints: [
       {
@@ -1557,6 +1794,16 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         position: [0, 1, -2],
         discoveryText: 'The central stump is older than the campus. The rings are not circular; they spiral inward toward a black mark at the core.',
         onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explored_ancient_grove_tree_ring' }],
+      },
+      {
+        id: 'explored_ancient_grove_hidden_seal',
+        label: 'Search Under Stone',
+        position: [-8, 0.5, -6],
+        discoveryText: 'Beneath the mossy pillar, you find a small, ceramic shard with a fox-tail pattern. It pulses with a warm, comforting light.',
+        onDiscoverEffects: [
+          { type: 'setWorldFlag', flag: 'explored_ancient_grove_hidden_seal' },
+          { type: 'addItem', itemId: 'item_spirit_essence' },
+        ],
       },
     ],
     randomEvents: [
@@ -2042,6 +2289,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     ],
     gates: [
       { targetAreaId: 'area_roadside_district', label: 'Roadside District', position: [0, 2, 18] },
+      { targetAreaId: 'area_airport_district', label: 'Airport District', position: [0, 2, -18] },
     ],
   },
 
@@ -2238,6 +2486,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     gates: [
       { targetAreaId: 'area_sandy_beach', label: 'Sandy Beach', position: [0, 2, 18] },
       { targetAreaId: 'area_offshore_water', label: 'Offshore Water', position: [18, 2, 0] },
+      { targetAreaId: 'area_sea_platform', label: 'Sea Platform', position: [-18, 2, 0] },
     ],
   },
 
@@ -2286,6 +2535,31 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     ],
     gates: [
       { targetAreaId: 'area_harbor_dock', label: 'Harbor Dock', position: [0, 2, 18] },
+    ],
+  },
+
+  // ── Phase 27: major travel locations (terrain comes from OutdoorZone) ──
+  {
+    areaId: 'area_airport_district',
+    areaThemeId: 'airport',
+    gates: [
+      { targetAreaId: 'area_highway_interchange', label: 'Highway Interchange', position: [0, 2, 40] },
+      { targetAreaId: 'area_sky_preview', label: 'Sky Boarding Gate', position: [0, 2, -42] },
+    ],
+  },
+  {
+    areaId: 'area_sky_preview',
+    areaThemeId: 'sky',
+    gates: [
+      { targetAreaId: 'area_airport_district', label: 'Descend to Airport', position: [0, 2, 38] },
+    ],
+  },
+  {
+    areaId: 'area_sea_platform',
+    areaThemeId: 'ocean',
+    gates: [
+      { targetAreaId: 'area_harbor_dock', label: 'Harbor Dock', position: [0, 2, 40] },
+      { targetAreaId: 'area_offshore_water', label: 'Offshore Water', position: [-40, 2, 0] },
     ],
   },
 ];

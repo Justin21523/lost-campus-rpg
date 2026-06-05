@@ -21,6 +21,15 @@ import { useDialogueStore } from './stores/dialogueStore';
 import { DailyQuestPanel } from './ui/DailyQuestPanel';
 import { DeveloperDataPanel } from './ui/DeveloperDataPanel';
 import { YokaiSpawnDebugPanel } from './ui/YokaiSpawnDebugPanel';
+import { RandomEventSystem } from './game/world/RandomEventSystem';
+import { RandomEventToast } from './ui/RandomEventToast';
+import { EventLogPanel } from './ui/EventLogPanel';
+import { WorldClockHUD } from './ui/WorldClockHUD';
+import { useWorldClockStore } from './stores/worldClockStore';
+import { AmbientAudioController } from './game/audio/AmbientAudioController';
+import { useAudioStore } from './stores/audioStore';
+import { SettingsPanel } from './ui/SettingsPanel';
+import { useWorldDebug } from './game/debug/useWorldDebug';
 
 const isDeveloperToolsEnabled = import.meta.env.DEV;
 
@@ -36,11 +45,7 @@ const DebugHUD = () => {
   }));
 
   // Pre-declare the World Debug folder so it appears in Leva before any renderer mounts
-  useControls('World Debug', {
-    showSpawnPoints: false,
-    showRandomEvents: false,
-    showRoomLabels: true,
-  });
+  useWorldDebug();
 
   useEffect(() => {
     if (position) {
@@ -65,6 +70,8 @@ const App: React.FC = () => {
   const [isStatsPanelOpen, setIsStatsPanelOpen] = useState(false);
   const [isDeveloperDataPanelOpen, setIsDeveloperDataPanelOpen] = useState(false);
   const [isYokaiSpawnDebugOpen, setIsYokaiSpawnDebugOpen] = useState(false);
+  const [isEventLogOpen, setIsEventLogOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
 
@@ -89,6 +96,24 @@ const App: React.FC = () => {
       if (e.code === 'KeyP' && !e.repeat && !isInEncounter) {
         setIsStatsPanelOpen(prev => !prev);
       }
+      if (e.code === 'KeyK' && !e.repeat && !isInEncounter) {
+        setIsEventLogOpen(prev => !prev);
+      }
+      if (isDeveloperToolsEnabled && e.code === 'KeyT' && !e.repeat && !isInEncounter) {
+        useWorldClockStore.getState().advanceTime();
+      }
+      if (isDeveloperToolsEnabled && e.code === 'KeyY' && !e.repeat && !isInEncounter) {
+        useWorldClockStore.getState().cycleWeather();
+      }
+      if (e.code === 'KeyN' && !e.repeat && !isInEncounter) {
+        useAudioStore.getState().toggleAudio();
+      }
+      if (e.code === 'KeyB' && !e.repeat && !isInEncounter) {
+        useAudioStore.getState().toggleParticles();
+      }
+      if (e.code === 'KeyO' && !e.repeat && !isInEncounter) {
+        setIsSettingsOpen(prev => !prev);
+      }
       if (isDeveloperToolsEnabled && e.code === 'F10' && !e.repeat && !isInEncounter) {
         setIsDeveloperDataPanelOpen(prev => !prev);
       }
@@ -107,22 +132,25 @@ const App: React.FC = () => {
       
       {/* Global Logic Handlers */}
       <InteractionHandler />
+      <RandomEventSystem />
+      <AmbientAudioController />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && (
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && !isEventLogOpen && !isSettingsOpen && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
             <p className="text-xs text-yellow-400 mt-1">
-              [E] Interact · [C] Codex · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats
-              {isDeveloperToolsEnabled ? ' · [F8] Spawns · [F10] Dev Data' : ''}
+              [E] Interact · [C] Codex · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
+              {isDeveloperToolsEnabled ? ' · [T] Time · [Y] Weather · [F8] Spawns · [F10] Dev Data' : ''}
             </p>
           </div>
           <InteractionPrompt />
           <QuestTracker />
           <SaveLoadHUD />
+          <WorldClockHUD />
         </>
       )}
 
@@ -146,6 +174,9 @@ const App: React.FC = () => {
         />
       )}
       <LevelUpNotification />
+      <RandomEventToast />
+      <EventLogPanel isOpen={isEventLogOpen} onClose={() => setIsEventLogOpen(false)} />
+      <SettingsPanel isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       
       {/* [NEW] 全域 Inventory Panel */}
       <InventoryPanel 

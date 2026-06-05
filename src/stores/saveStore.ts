@@ -8,6 +8,8 @@ import { useWorldStore } from './worldStore';
 import { useProgressionStore } from './progressionStore';
 import { useDailyQuestStore } from './dailyQuestStore';
 import { useFlagStore } from './flagStore';
+import { useRandomEventStore } from './randomEventStore';
+import { useWorldClockStore } from './worldClockStore';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
 
@@ -25,6 +27,8 @@ export const useSaveStore = create<SaveState>((set) => ({
   lastSaved: null,
 
   saveGame: () => {
+    const randomEvents = useRandomEventStore.getState().getSaveData();
+    const clock = useWorldClockStore.getState().getSaveData();
     const saveData: SaveData = {
       saveVersion: 1,
       playerName: 'Researcher',
@@ -50,6 +54,11 @@ export const useSaveStore = create<SaveState>((set) => ({
       dailyQuestState: useDailyQuestStore.getState().getSaveData(),
       lastDailyResetDate: useDailyQuestStore.getState().lastDailyResetDate,
       worldFlags: useFlagStore.getState().flags,
+      randomEventLog: randomEvents.eventLog,
+      firedRandomEventIds: randomEvents.firedOnceOnlyIds,
+      timeMinutes: clock.timeMinutes,
+      timeOfDay: clock.timeOfDay,
+      weather: clock.weather,
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -118,6 +127,17 @@ export const useSaveStore = create<SaveState>((set) => ({
         useFlagStore.getState().setFlags(data.worldFlags);
       }
 
+      useRandomEventStore.getState().loadSaveData({
+        eventLog: data.randomEventLog,
+        firedOnceOnlyIds: data.firedRandomEventIds,
+      });
+
+      useWorldClockStore.getState().loadSaveData({
+        timeMinutes: data.timeMinutes,
+        timeOfDay: data.timeOfDay,
+        weather: data.weather,
+      });
+
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
       return true;
@@ -140,6 +160,8 @@ export const useSaveStore = create<SaveState>((set) => ({
     useProgressionStore.getState().reset();
     useDailyQuestStore.getState().reset();
     useFlagStore.getState().reset();
+    useRandomEventStore.getState().reset();
+    useWorldClockStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

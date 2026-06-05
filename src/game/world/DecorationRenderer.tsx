@@ -514,6 +514,100 @@ const DecorationMesh = ({
         </mesh>
       );
 
+    case 'plant':
+      return (
+        <>
+          {/* pot */}
+          <mesh castShadow position={[0, 0.2 * scale, 0]}>
+            <cylinderGeometry args={[0.28 * scale, 0.22 * scale, 0.4 * scale, 10]} />
+            <meshStandardMaterial color="#7c4a2d" roughness={0.9} />
+          </mesh>
+          {/* foliage */}
+          <mesh castShadow position={[0, 0.7 * scale, 0]}>
+            <sphereGeometry args={[0.4 * scale, 10, 10]} />
+            <meshStandardMaterial color={color} roughness={0.95} />
+          </mesh>
+        </>
+      );
+
+    case 'notice_board':
+      return (
+        <>
+          {/* two posts */}
+          {[-0.7, 0.7].map((x) => (
+            <mesh key={x} castShadow position={[x * scale, 0.7 * scale, 0]}>
+              <boxGeometry args={[0.1 * scale, 1.4 * scale, 0.1 * scale]} />
+              <meshStandardMaterial color="#78350f" />
+            </mesh>
+          ))}
+          {/* board */}
+          <mesh castShadow position={[0, 1.25 * scale, 0]}>
+            <boxGeometry args={[1.8 * scale, 1.0 * scale, 0.08 * scale]} />
+            <meshStandardMaterial color={color} roughness={0.8} />
+          </mesh>
+          {label && (
+            <Text
+              position={[0, 1.25 * scale, 0.06 * scale]}
+              fontSize={0.16 * scale}
+              color="white"
+              anchorX="center"
+              anchorY="middle"
+              maxWidth={1.6 * scale}
+            >
+              {label}
+            </Text>
+          )}
+        </>
+      );
+
+    case 'counter':
+      return (
+        <>
+          <mesh castShadow receiveShadow position={[0, 0.55 * scale, 0]}>
+            <boxGeometry args={[3.0 * scale, 1.1 * scale, 0.8 * scale]} />
+            <meshStandardMaterial color={color} roughness={0.8} />
+          </mesh>
+          {/* counter top overhang */}
+          <mesh castShadow position={[0, 1.13 * scale, 0.1 * scale]}>
+            <boxGeometry args={[3.2 * scale, 0.1 * scale, 1.0 * scale]} />
+            <meshStandardMaterial color="#d6cbb3" roughness={0.7} />
+          </mesh>
+        </>
+      );
+
+    case 'ceiling_light':
+      return (
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[1.2 * scale, 0.12 * scale, 0.5 * scale]} />
+          <meshStandardMaterial
+            color={color}
+            emissive={color}
+            emissiveIntensity={0.9}
+          />
+        </mesh>
+      );
+
+    case 'table':
+      return (
+        <>
+          <mesh castShadow position={[0, 0.78 * scale, 0]}>
+            <boxGeometry args={[1.8 * scale, 0.1 * scale, 1.1 * scale]} />
+            <meshStandardMaterial color={color} roughness={0.8} />
+          </mesh>
+          {[
+            [-0.78, 0.5],
+            [0.78, 0.5],
+            [-0.78, -0.5],
+            [0.78, -0.5],
+          ].map(([x, z], i) => (
+            <mesh key={i} position={[x * scale, 0.38 * scale, z * scale]}>
+              <boxGeometry args={[0.08 * scale, 0.76 * scale, 0.08 * scale]} />
+              <meshStandardMaterial color="#78350f" />
+            </mesh>
+          ))}
+        </>
+      );
+
     default:
       return null;
   }

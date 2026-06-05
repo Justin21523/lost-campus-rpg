@@ -7,16 +7,18 @@ import { useFlagStore } from '../../stores/flagStore';
 import { useProgressionStore } from '../../stores/progressionStore';
 import { useQuestStore } from '../../stores/questStore';
 import { useYokaiSpawnStore } from '../../stores/yokaiSpawnStore';
-import type { YokaiSpawnRuleDef } from '../../types/worldContent';
+import { useWorldClockStore } from '../../stores/worldClockStore';
+import type {
+  YokaiSpawnRuleDef,
+  YokaiSpawnTimeCondition,
+  YokaiSpawnWeatherCondition,
+} from '../../types/worldContent';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { YokaiPlaceholder } from './YokaiPlaceholder';
 
 interface YokaiSpawnSystemProps {
   areaId: string;
 }
-
-const CURRENT_TIME_CONDITION = 'day';
-const CURRENT_WEATHER_CONDITION = 'clear';
 
 function stableChance(ruleId: string): number {
   let hash = 2166136261;
@@ -27,12 +29,12 @@ function stableChance(ruleId: string): number {
   return (hash >>> 0) / 4294967296;
 }
 
-function ruleMatchesTime(rule: YokaiSpawnRuleDef): boolean {
-  return rule.timeCondition === 'any' || rule.timeCondition === CURRENT_TIME_CONDITION;
+function ruleMatchesTime(rule: YokaiSpawnRuleDef, time: YokaiSpawnTimeCondition): boolean {
+  return rule.timeCondition === 'any' || rule.timeCondition === time;
 }
 
-function ruleMatchesWeather(rule: YokaiSpawnRuleDef): boolean {
-  return rule.weatherCondition === 'any' || rule.weatherCondition === CURRENT_WEATHER_CONDITION;
+function ruleMatchesWeather(rule: YokaiSpawnRuleDef, weather: YokaiSpawnWeatherCondition): boolean {
+  return rule.weatherCondition === 'any' || rule.weatherCondition === weather;
 }
 
 function getRuleYokaiName(rule: YokaiSpawnRuleDef): string {
@@ -46,6 +48,8 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
   const activeRandomSpawnRuleIds = useYokaiSpawnStore((state) => state.activeRandomSpawnRuleIds);
   const rollRandomSpawnsForZone = useYokaiSpawnStore((state) => state.rollRandomSpawnsForZone);
   const unlockYokai = useCodexStore((state) => state.unlockYokai);
+  const timeOfDay = useWorldClockStore((state) => state.timeOfDay);
+  const weather = useWorldClockStore((state) => state.weather);
 
   const areaRules = useMemo(() => getSpawnRulesForArea(areaId), [areaId]);
 
@@ -57,8 +61,8 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
     if ((rule.minPlayerLevel ?? 1) > level) return false;
     if (rule.requiredQuestId && quests[rule.requiredQuestId]?.status === 'NotStarted') return false;
     if (rule.requiredWorldFlag && flags[rule.requiredWorldFlag] !== true) return false;
-    if (!ruleMatchesTime(rule)) return false;
-    if (!ruleMatchesWeather(rule)) return false;
+    if (!ruleMatchesTime(rule, timeOfDay)) return false;
+    if (!ruleMatchesWeather(rule, weather)) return false;
     if (rule.spawnType === 'random') return activeRandomSpawnRuleIds.includes(rule.id);
     return stableChance(rule.id) <= rule.spawnChance;
   });

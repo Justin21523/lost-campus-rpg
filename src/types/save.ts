@@ -1,5 +1,6 @@
 import type { QuestStatus } from './quest'
 import type { DailyQuestSaveState } from './dailyQuest';
+import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from './randomEvent';
 
 export interface SaveData {
   saveVersion: number;
@@ -19,5 +20,10 @@ export interface SaveData {
   dailyQuestState?: DailyQuestSaveState;
   lastDailyResetDate?: string;
   worldFlags?: Record<string, boolean>;
+  randomEventLog?: RandomEventLogEntry[];
+  firedRandomEventIds?: string[];
+  timeMinutes?: number;
+  timeOfDay?: TimeOfDay;
+  weather?: WeatherCondition;
   lastSavedAt: string;
 }

@@ -1,5 +1,9 @@
 import type { SaveData } from '../../types/save';
 import type { QuestStatus } from '../../types/quest';
+import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from '../../types/randomEvent';
+
+const VALID_TIMES_OF_DAY: TimeOfDay[] = ['dawn', 'day', 'evening', 'night'];
+const VALID_WEATHER: WeatherCondition[] = ['clear', 'rain', 'fog'];
 
 const CURRENT_VERSION = 1;
 
@@ -81,6 +85,28 @@ export function validateSaveData(raw: unknown): SaveData | null {
     worldFlags: isRecord(raw.worldFlags)
       ? (raw.worldFlags as Record<string, boolean>)
       : undefined,
+    randomEventLog: Array.isArray(raw.randomEventLog)
+      ? (raw.randomEventLog as RandomEventLogEntry[])
+      : [],
+    firedRandomEventIds: Array.isArray(raw.firedRandomEventIds)
+      ? (raw.firedRandomEventIds as string[])
+      : [],
+    timeMinutes:
+      typeof raw.timeMinutes === 'number' &&
+      Number.isFinite(raw.timeMinutes) &&
+      raw.timeMinutes >= 0 &&
+      raw.timeMinutes < 1440
+        ? raw.timeMinutes
+        : undefined,
+    timeOfDay:
+      typeof raw.timeOfDay === 'string' &&
+      VALID_TIMES_OF_DAY.includes(raw.timeOfDay as TimeOfDay)
+        ? (raw.timeOfDay as TimeOfDay)
+        : undefined,
+    weather:
+      typeof raw.weather === 'string' && VALID_WEATHER.includes(raw.weather as WeatherCondition)
+        ? (raw.weather as WeatherCondition)
+        : undefined,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

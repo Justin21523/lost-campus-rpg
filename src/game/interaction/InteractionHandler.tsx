@@ -16,9 +16,12 @@ import { SEED_AREAS } from '../../data/areas';
 import { SEED_DOORS } from '../../data/doors';
 import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
 import { getAreaContentDef } from '../../data/areaDefs';
+import { getInteriorExplorationPoints } from '../../data/interiorScenes';
+import { getOutdoorExplorationPoints } from '../../data/outdoorZones';
 import { executeEffect } from '../executeEffect';
 import { evaluateCondition } from '../evaluateCondition';
 import { useFlagStore } from '../../stores/flagStore';
+import { useRandomEventStore } from '../../stores/randomEventStore';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
@@ -108,13 +111,22 @@ export const InteractionHandler = () => {
           startEncounter(currentTargetId);
           clearTarget(currentTargetId);
         } else if (targetType === 'explorationPoint') {
-          const explorationDef = areaDef?.explorationPoints?.find((p) => p.id === currentTargetId);
+          const explorationDef =
+            areaDef?.explorationPoints?.find((p) => p.id === currentTargetId) ??
+            getInteriorExplorationPoints(currentAreaId).find((p) => p.id === currentTargetId) ??
+            getOutdoorExplorationPoints(currentAreaId).find((p) => p.id === currentTargetId);
           if (explorationDef) {
             useFlagStore.getState().setFlag(explorationDef.id);
             explorationDef.onDiscoverEffects?.forEach(executeEffect);
             startDialogue('dialogue_exploration_discovery');
             clearTarget(currentTargetId);
             autoSave();
+
+            // Phase 18: investigating a point may roll a random event
+            useRandomEventStore.getState().tryTrigger('explorationPoint', {
+              zoneId: currentAreaId,
+              explorationPointId: explorationDef.id,
+            });
           }
         } else if (targetType === 'gate') {
           const targetArea = SEED_AREAS.find((a) => a.id === currentTargetId);

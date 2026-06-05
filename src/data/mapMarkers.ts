@@ -170,6 +170,17 @@ export const SEED_MAP_MARKERS: MapMarkerDef[] = [
     label: 'Offshore Route',
     type: 'poi',
   },
+  // ── Phase 27: major travel locations ──
+  { id: 'marker_airport_boarding', areaId: 'area_airport_district', label: 'Boarding Gate', type: 'poi' },
+  { id: 'marker_airport_tower', areaId: 'area_airport_district', label: 'Air Control Tower', type: 'poi' },
+  { id: 'marker_port_master', areaId: 'area_harbor_dock', label: 'Harbor Master', type: 'shop' },
+  { id: 'marker_port_warehouse', areaId: 'area_harbor_dock', label: 'Warehouse Shade', type: 'danger' },
+  { id: 'marker_mountain_shrine', areaId: 'area_high_mountain_pass', label: 'Mountain Shrine', type: 'poi' },
+  { id: 'marker_mountain_boss', areaId: 'area_high_mountain_pass', label: 'Summit Boss Gate', type: 'danger' },
+  { id: 'marker_sea_shrine', areaId: 'area_sea_platform', label: 'Sea Shrine', type: 'poi' },
+  { id: 'marker_sea_boss', areaId: 'area_sea_platform', label: 'Deep Sea Gate', type: 'danger' },
+  { id: 'marker_sky_gate', areaId: 'area_sky_preview', label: 'Sky Gate', type: 'poi' },
+  { id: 'marker_sky_arena', areaId: 'area_sky_preview', label: 'Sky Boss Arena', type: 'danger' },
 ];
 
 export function getMarkersForArea(areaId: string): MapMarkerDef[] {

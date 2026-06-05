@@ -1,28 +1,19 @@
 import React from 'react';
 import { Physics } from '@react-three/rapier';
-import { Sky } from '@react-three/drei';
 import { Environment } from '../world/Environment';
 import { Player } from '../player/Player';
 import { FollowCamera } from '../camera/FollowCamera';
+import { DynamicAmbience } from '../world/DynamicAmbience';
+import { WeatherParticles } from '../world/WeatherParticles';
 
 export const Scene: React.FC = () => {
   return (
     <>
-      <color attach="background" args={['#9cc9f5']} />
-      <fog attach="fog" args={['#9cc9f5', 45, 130]} />
-      <Sky
-        distance={450000}
-        sunPosition={[80, 45, 40]}
-        inclination={0.48}
-        azimuth={0.25}
-        turbidity={7}
-        rayleigh={1.8}
-      />
+      {/* Real-time day/night cycle: background, fog and lighting (Phase 20) */}
+      <DynamicAmbience />
 
-      {/* Lighting */}
-      <hemisphereLight args={['#dbeafe', '#365314', 0.8]} />
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[18, 26, 12]} intensity={1.2} castShadow />
+      {/* Optional rain / firefly / star particle layers (Phase 21) */}
+      <WeatherParticles />
 
       {/* Physics World */}
       <Physics gravity={[0, -9.81, 0]}>

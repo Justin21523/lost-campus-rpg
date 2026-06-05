@@ -56,11 +56,17 @@ export interface GatePlacementDef {
 export interface BuildingDef {
   position: [number, number, number];
   color?: string;
+  // Phase 23: themed layered building options
+  footprint?: [number, number]; // [width, depth]; defaults to legacy 5x5
+  height?: number;
+  label?: string;
 }
 
 export interface AreaContentDef {
   areaId: string;
-  floorColor: string;
+  floorColor?: string;            // optional; falls back to the area theme's groundColor
+  areaThemeId?: string;           // optional explicit environment theme override
+  groundSize?: number;            // optional ground plane size override
   buildings?: BuildingDef[];
   npcs?: NpcPlacementDef[];
   items?: ItemPlacementDef[];

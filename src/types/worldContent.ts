@@ -49,7 +49,14 @@ export type DecorationType =
   | 'guardrail'
   | 'house'
   | 'shopfront'
-  | 'mountain_ridge';
+  | 'mountain_ridge'
+  // Phase 23 indoor/outdoor placeholders
+  | 'plant'
+  | 'notice_board'
+  | 'counter'
+  | 'ceiling_light'
+  // Phase 24 indoor placeholder
+  | 'table';
 
 export interface DecorationDef {
   id: string;
@@ -126,7 +133,7 @@ export interface MapMarkerDef {
 // ── Spawn rules ───────────────────────────────────────────────────────────────
 
 export type YokaiSpawnType = 'visible' | 'hidden' | 'random' | 'quest' | 'boss' | 'event';
-export type YokaiSpawnTimeCondition = 'any' | 'day' | 'evening' | 'night';
+export type YokaiSpawnTimeCondition = 'any' | 'dawn' | 'day' | 'evening' | 'night';
 export type YokaiSpawnWeatherCondition = 'any' | 'clear' | 'rain' | 'fog';
 export type YokaiSpawnBehaviorType = 'friendly' | 'neutral' | 'hostile' | 'boss';
 
