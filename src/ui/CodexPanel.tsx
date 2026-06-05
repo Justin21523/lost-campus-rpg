@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useCodexStore } from '../stores/codexStore';
 import { SEED_YOKAI } from '../data/yokai';
+import { YOKAI_DEFINITIONS } from '../data/yokaiDefinitions';
+import type { VerificationStatus, SourceReference } from '../types/source';
+import type { YokaiTribe, YokaiRankByGame } from '../types/yokai';
 import { YokaiStubSwatch } from './YokaiStubSwatch';
 import { X } from 'lucide-react';
 
@@ -11,17 +14,42 @@ const STATUS_STYLE: Record<string, string> = {
   'Needs Verification': 'bg-red-900/30 border-red-500 text-red-400',
 };
 
+// Phase 40: codex shows the union of legacy world yokai + the definition registry
+// (deduped by id; definitions take precedence for overlapping ids).
+interface CodexEntry {
+  id: string;
+  japaneseName: string;
+  romajiName: string;
+  officialEnglishName: string;
+  chineseNameTW: string;
+  researchAliasZH: string;
+  tribeByGame: Record<string, YokaiTribe>;
+  rankByGame: Record<string, YokaiRankByGame>;
+  verificationStatus: VerificationStatus;
+  canonNotes: string;
+  adaptationNotes: string;
+  sourceRefs: SourceReference[];
+}
+
+const CODEX_ENTRIES: CodexEntry[] = (() => {
+  const byId = new Map<string, CodexEntry>();
+  const add = (y: CodexEntry) => { if (!byId.has(y.id)) byId.set(y.id, y); };
+  YOKAI_DEFINITIONS.forEach(add);
+  SEED_YOKAI.forEach(add);
+  return [...byId.values()];
+})();
+
 export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const unlockedYokaiIds = useCodexStore((state) => state.unlockedYokaiIds);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const isUnlocked = (id: string) => unlockedYokaiIds.includes(id);
-  const selectedYokai = selectedId ? SEED_YOKAI.find((y) => y.id === selectedId) : null;
+  const selectedYokai = selectedId ? CODEX_ENTRIES.find((y) => y.id === selectedId) : null;
 
   // Unlocked entries first, then locked
   const allYokaiSorted = [
-    ...SEED_YOKAI.filter((y) => isUnlocked(y.id)),
-    ...SEED_YOKAI.filter((y) => !isUnlocked(y.id)),
+    ...CODEX_ENTRIES.filter((y) => isUnlocked(y.id)),
+    ...CODEX_ENTRIES.filter((y) => !isUnlocked(y.id)),
   ];
 
   if (!isOpen) return null;
@@ -34,7 +62,7 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
           <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
             📖 Yokai Codex{' '}
             <span className="text-sm text-gray-400 font-normal">
-              ({unlockedYokaiIds.length} / {SEED_YOKAI.length})
+              ({unlockedYokaiIds.length} / {CODEX_ENTRIES.length})
             </span>
           </h2>
           <button

@@ -1,8 +1,9 @@
 import type { YokaiModelProfile } from '../types/yokaiModel';
+import { CONTENT_PACK_V1_MODEL_PROFILES } from './yokaiContentPackV1';
 
 // Phase 31 — placeholder/stub visual profiles. All yokai render as primitives
 // for now; futureModelPath/modelStatus are the hooks for self-made models later.
-export const YOKAI_MODEL_PROFILES: YokaiModelProfile[] = [
+const BASE_MODEL_PROFILES: YokaiModelProfile[] = [
   { id: 'model_jibanyan', placeholderModelType: 'sphere', placeholderColor: '#f87171', placeholderScale: 1.0, placeholderLabel: 'Jibanyan', modelStatus: 'stub', notes: 'Round charming cat stub.' },
   { id: 'model_komasan', placeholderModelType: 'capsule', placeholderColor: '#93c5fd', placeholderScale: 1.0, placeholderLabel: 'Komasan', modelStatus: 'stub' },
   { id: 'model_whisper', placeholderModelType: 'sphere', placeholderColor: '#e2e8f0', placeholderScale: 0.9, placeholderLabel: 'Whisper', modelStatus: 'stub' },
@@ -15,6 +16,12 @@ export const YOKAI_MODEL_PROFILES: YokaiModelProfile[] = [
   { id: 'model_blade_oni', placeholderModelType: 'box', placeholderColor: '#b91c1c', placeholderScale: 1.4, placeholderLabel: 'Blade Oni', modelStatus: 'needsRigging', notes: 'Boss-killer; future model needs a weapon bone.' },
   { id: 'model_midnight_fox', placeholderModelType: 'capsule', placeholderColor: '#a78bfa', placeholderScale: 1.1, placeholderLabel: 'Midnight Fox', modelStatus: 'inProgress', notes: 'Rare hidden creature.' },
   { id: 'model_roughraff', placeholderModelType: 'box', placeholderColor: '#f97316', placeholderScale: 1.0, placeholderLabel: 'Roughraff', modelStatus: 'stub' },
+];
+
+// Phase 40: base profiles + content pack v1 stubs.
+export const YOKAI_MODEL_PROFILES: YokaiModelProfile[] = [
+  ...BASE_MODEL_PROFILES,
+  ...CONTENT_PACK_V1_MODEL_PROFILES,
 ];
 
 export function getYokaiModelProfile(id: string): YokaiModelProfile | undefined {

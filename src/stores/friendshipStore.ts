@@ -9,6 +9,7 @@ import { getYokaiDefinition } from '../data/yokaiDefinitions';
 import { getYokaiFriendshipProfile } from '../data/yokaiFriendshipProfiles';
 import { useInventoryStore } from './inventoryStore';
 import { grantExpToYokaiByDefId } from '../game/yokai/grantPartyExp';
+import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 
 export interface FriendshipSaveData {
   discovery: Record<string, YokaiDiscoveryStatus>;
@@ -53,16 +54,18 @@ export const useFriendshipStore = create<FriendshipState>((set, get) => ({
   friendship: {},
 
   markSeen: (id) => set((s) => ({ discovery: bump(s.discovery, id, 'seen') })),
-  markDiscovered: (id) => set((s) => ({ discovery: bump(s.discovery, id, 'discovered') })),
-  markRecruited: (id) => set((s) => ({ discovery: bump(s.discovery, id, 'recruited') })),
+  markDiscovered: (id) => { set((s) => ({ discovery: bump(s.discovery, id, 'discovered') })); notifyYokaiQuestProgress(); },
+  markRecruited: (id) => { set((s) => ({ discovery: bump(s.discovery, id, 'recruited') })); notifyYokaiQuestProgress(); },
 
-  addFriendship: (id, amount) =>
+  addFriendship: (id, amount) => {
     set((s) => {
       const level = clamp((s.friendship[id] ?? 0) + amount, 0, 100);
       const friendship = { ...s.friendship, [id]: level };
       const discovery = level >= BEFRIEND_LEVEL ? bump(s.discovery, id, 'befriended') : s.discovery;
       return { friendship, discovery };
-    }),
+    });
+    notifyYokaiQuestProgress(); // reachFriendshipLevel / discoverYokai objectives
+  },
 
   feed: (id, foodItemId) => {
     const inv = useInventoryStore.getState();

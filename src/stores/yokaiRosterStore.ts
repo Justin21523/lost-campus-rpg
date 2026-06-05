@@ -4,6 +4,8 @@ import type { YokaiExpSource, YokaiLevelUpResult } from '../types/yokaiProgressi
 import { applyExpToInstance, computeStatsAtLevel, createYokaiInstance } from '../game/yokai/yokaiInstanceFactory';
 import { getYokaiDefinition } from '../data/yokaiDefinitions';
 import { useYokaiLevelUpStore } from './yokaiLevelUpStore';
+import { useDailyQuestStore } from './dailyQuestStore';
+import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 
 export const PARTY_SIZE = 4;
 export const DISPATCH_SIZE = 3;
@@ -62,6 +64,9 @@ export const useYokaiRosterStore = create<RosterState>((set, get) => ({
     const instance = createYokaiInstance(definitionId, { obtainedFrom, level });
     if (!instance) return null;
     set((s) => ({ instances: [...s.instances, instance] }));
+    // Phase 39: recruit feeds quest objectives + daily task.
+    useDailyQuestStore.getState().recordTaskProgress('recruitYokai');
+    notifyYokaiQuestProgress();
     return instance.instanceId;
   },
 
@@ -104,6 +109,7 @@ export const useYokaiRosterStore = create<RosterState>((set, get) => ({
     set((s) => ({ instances: patchInstance(s.instances, instanceId, outcome.patch) }));
     if (outcome.result.leveledUp) {
       useYokaiLevelUpStore.getState().push(outcome.result);
+      notifyYokaiQuestProgress(); // levelUpYokai objectives
     }
     void source; // source is informational for now; reserved for future analytics
     return outcome.result;

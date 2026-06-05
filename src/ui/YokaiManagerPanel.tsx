@@ -39,6 +39,10 @@ const ALL_TRIBES = Array.from(
   new Set(YOKAI_DEFINITIONS.flatMap((d) => Object.values(d.tribeByGame))),
 ).sort();
 
+const ALL_BIOMES = Array.from(
+  new Set(YOKAI_DEFINITIONS.flatMap((d) => d.defaultBiomeTags)),
+).sort();
+
 const Select = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) => (
   <label className="block">
     <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
@@ -63,6 +67,7 @@ export const YokaiManagerPanel = ({ isOpen, onClose }: YokaiManagerPanelProps) =
   const [selectedId, setSelectedId] = useState<string | null>(YOKAI_DEFINITIONS[0]?.id ?? null);
   const [query, setQuery] = useState('');
   const [fTribe, setFTribe] = useState('all');
+  const [fBiome, setFBiome] = useState('all');
   const [fRole, setFRole] = useState('all');
   const [fVerif, setFVerif] = useState('all');
   const [fModel, setFModel] = useState('all');
@@ -82,6 +87,7 @@ export const YokaiManagerPanel = ({ isOpen, onClose }: YokaiManagerPanelProps) =
   const list = YOKAI_DEFINITIONS.filter((d) => {
     if (q && ![d.japaneseName, d.romajiName, d.officialEnglishName, d.chineseNameTW, ...d.tags].join(' ').toLowerCase().includes(q)) return false;
     if (fTribe !== 'all' && !Object.values(d.tribeByGame).includes(fTribe as never)) return false;
+    if (fBiome !== 'all' && !d.defaultBiomeTags.includes(fBiome)) return false;
     if (fRole !== 'all' && !d.roles.includes(fRole as YokaiRole)) return false;
     if (fVerif !== 'all' && d.verificationStatus !== fVerif) return false;
     if (fModel !== 'all' && effectiveModelStatus(d) !== fModel) return false;
@@ -127,6 +133,7 @@ export const YokaiManagerPanel = ({ isOpen, onClose }: YokaiManagerPanelProps) =
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name/tags…" className="w-full rounded-md border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-violet-500/60 focus:outline-none" />
             </div>
             <Select label="Tribe" value={fTribe} onChange={setFTribe} options={ALL_TRIBES} />
+            <Select label="Biome" value={fBiome} onChange={setFBiome} options={ALL_BIOMES} />
             <Select label="Role" value={fRole} onChange={setFRole} options={ROLES} />
             <Select label="Verification" value={fVerif} onChange={setFVerif} options={VERIFS} />
             <Select label="Model Status" value={fModel} onChange={setFModel} options={MODEL_STATUSES} />

@@ -4,6 +4,8 @@ import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from '../../typ
 import type { YokaiRosterSaveData } from '../../stores/yokaiRosterStore';
 import type { FriendshipSaveData } from '../../stores/friendshipStore';
 import type { YokaiTeamSaveData } from '../../stores/yokaiTeamStore';
+import type { DispatchSaveData } from '../../types/dispatch';
+import type { BossStrategySaveData } from '../../types/boss';
 
 const VALID_TIMES_OF_DAY: TimeOfDay[] = ['dawn', 'day', 'evening', 'night'];
 const VALID_WEATHER: WeatherCondition[] = ['clear', 'rain', 'fog'];
@@ -118,6 +120,12 @@ export function validateSaveData(raw: unknown): SaveData | null {
       : undefined,
     yokaiTeam: isRecord(raw.yokaiTeam) && isRecord(raw.yokaiTeam.team)
       ? (raw.yokaiTeam as unknown as YokaiTeamSaveData)
+      : undefined,
+    dispatch: isRecord(raw.dispatch) && Array.isArray(raw.dispatch.missions)
+      ? (raw.dispatch as unknown as DispatchSaveData)
+      : undefined,
+    bossStrategy: isRecord(raw.bossStrategy) && isRecord(raw.bossStrategy.preparations)
+      ? (raw.bossStrategy as unknown as BossStrategySaveData)
       : undefined,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),

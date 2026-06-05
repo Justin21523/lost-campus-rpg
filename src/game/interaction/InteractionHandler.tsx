@@ -22,6 +22,7 @@ import { executeEffect } from '../executeEffect';
 import { evaluateCondition } from '../evaluateCondition';
 import { useFlagStore } from '../../stores/flagStore';
 import { useRandomEventStore } from '../../stores/randomEventStore';
+import { useBossStrategyStore } from '../../stores/bossStrategyStore';
 import { useFriendshipStore } from '../../stores/friendshipStore';
 import { useRecruitmentStore } from '../../stores/recruitmentStore';
 import { getYokaiDefinition } from '../../data/yokaiDefinitions';
@@ -129,6 +130,8 @@ export const InteractionHandler = () => {
           if (explorationDef) {
             useFlagStore.getState().setFlag(explorationDef.id);
             explorationDef.onDiscoverEffects?.forEach(executeEffect);
+            // Phase 38: boss-clue points feed the boss strategy layer (no-op otherwise).
+            useBossStrategyStore.getState().applyExplorationClue(explorationDef.id);
             startDialogue('dialogue_exploration_discovery');
             clearTarget(currentTargetId);
             autoSave();

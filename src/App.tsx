@@ -32,6 +32,9 @@ import { SettingsPanel } from './ui/SettingsPanel';
 import { YokaiRosterPanel } from './ui/YokaiRosterPanel';
 import { YokaiTeamPanel } from './ui/YokaiTeamPanel';
 import { YokaiLevelUpToast } from './ui/YokaiLevelUpToast';
+import { DispatchPanel } from './ui/DispatchPanel';
+import { DispatchResultToast } from './ui/DispatchResultToast';
+import { BossStrategyPanel } from './ui/BossStrategyPanel';
 import { YokaiManagerPanel } from './ui/YokaiManagerPanel';
 import { YokaiInteractionPanel } from './ui/YokaiInteractionPanel';
 import { FriendshipPanel } from './ui/FriendshipPanel';
@@ -82,6 +85,8 @@ const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRosterOpen, setIsRosterOpen] = useState(false);
   const [isTeamOpen, setIsTeamOpen] = useState(false);
+  const [isDispatchOpen, setIsDispatchOpen] = useState(false);
+  const [isBossStrategyOpen, setIsBossStrategyOpen] = useState(false);
   const [isManagerOpen, setIsManagerOpen] = useState(false);
   const [isFriendshipOpen, setIsFriendshipOpen] = useState(false);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
@@ -139,6 +144,13 @@ const App: React.FC = () => {
       if (e.code === 'KeyV' && !e.repeat && !isInEncounter) {
         setIsTeamOpen(prev => !prev);
       }
+      // [F] for dispatch — [D] is reserved for WASD strafe movement.
+      if (e.code === 'KeyF' && !e.repeat && !isInEncounter) {
+        setIsDispatchOpen(prev => !prev);
+      }
+      if (e.code === 'KeyX' && !e.repeat && !isInEncounter) {
+        setIsBossStrategyOpen(prev => !prev);
+      }
       if (isDeveloperToolsEnabled && e.code === 'F10' && !e.repeat && !isInEncounter) {
         setIsDeveloperDataPanelOpen(prev => !prev);
       }
@@ -161,14 +173,14 @@ const App: React.FC = () => {
       <AmbientAudioController />
       
       {/* Hide Overworld UI during encounter */}
-      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && !isEventLogOpen && !isSettingsOpen && !isRosterOpen && !isTeamOpen && !isManagerOpen && !isFriendshipOpen && !interactingYokaiId && (
+      {!isInEncounter && !isDialogueActive && !isCodexOpen && !isInventoryOpen && !isQuestPanelOpen && !isDailyQuestPanelOpen && !isMapOpen && !isStatsPanelOpen && !isDeveloperDataPanelOpen && !isYokaiSpawnDebugOpen && !isEventLogOpen && !isSettingsOpen && !isRosterOpen && !isTeamOpen && !isDispatchOpen && !isBossStrategyOpen && !isManagerOpen && !isFriendshipOpen && !interactingYokaiId && (
         <>
           {/* Battle Overlay (conditionally rendered) */}
           <div className="absolute top-4 left-4 z-10 pointer-events-none">
             <h1 className="text-2xl font-bold text-white drop-shadow-md">Lost Yokai Campus RPG</h1>
             <p className="text-sm text-gray-300">Phase 6: Zone-Based World & Travel Gates</p>
             <p className="text-xs text-yellow-400 mt-1">
-              [E] Interact · [C] Codex · [G] Yokai · [V] Team · [H] Friends · [I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
+              [E] Interact · [C] Codex · [G] Yokai · [V] Team · [F] Dispatch · [X] Boss · [H] Friends ·[I] Items · [J] Quests · [L] Daily · [M] Map · [P] Stats · [K] Events · [N] Audio · [B] FX · [O] Settings
               {isDeveloperToolsEnabled ? ' · [T] Time · [U] Weather · [Y] Yokai Mgr · [F8] Spawns · [F10] Dev Data' : ''}
             </p>
           </div>
@@ -204,10 +216,13 @@ const App: React.FC = () => {
       <SettingsPanel isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <YokaiRosterPanel isOpen={isRosterOpen} onClose={() => setIsRosterOpen(false)} />
       <YokaiTeamPanel isOpen={isTeamOpen} onClose={() => setIsTeamOpen(false)} />
+      <DispatchPanel isOpen={isDispatchOpen} onClose={() => setIsDispatchOpen(false)} />
+      <BossStrategyPanel isOpen={isBossStrategyOpen} onClose={() => setIsBossStrategyOpen(false)} />
       <FriendshipPanel isOpen={isFriendshipOpen} onClose={() => setIsFriendshipOpen(false)} />
       <YokaiInteractionPanel />
       <RecruitmentResultToast />
       <YokaiLevelUpToast />
+      <DispatchResultToast />
       {isDeveloperToolsEnabled && (
         <YokaiManagerPanel isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
       )}

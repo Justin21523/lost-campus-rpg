@@ -4,6 +4,8 @@ import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from './randomE
 import type { YokaiRosterSaveData } from '../stores/yokaiRosterStore';
 import type { FriendshipSaveData } from '../stores/friendshipStore';
 import type { YokaiTeamSaveData } from '../stores/yokaiTeamStore';
+import type { DispatchSaveData } from './dispatch';
+import type { BossStrategySaveData } from './boss';
 
 export interface SaveData {
   saveVersion: number;
@@ -31,5 +33,7 @@ export interface SaveData {
   yokaiRoster?: YokaiRosterSaveData;
   yokaiSocial?: FriendshipSaveData;
   yokaiTeam?: YokaiTeamSaveData;
+  dispatch?: DispatchSaveData;
+  bossStrategy?: BossStrategySaveData;
   lastSavedAt: string;
 }

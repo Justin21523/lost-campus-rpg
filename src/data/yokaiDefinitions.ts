@@ -1,5 +1,6 @@
 import type { SourceReference } from '../types/source';
 import type { YokaiCodexProfile, YokaiDefinition, YokaiStats } from '../types/yokai';
+import { CONTENT_PACK_V1_CODEX_PROFILES, CONTENT_PACK_V1_DEFINITIONS } from './yokaiContentPackV1';
 
 // Phase 31 — Yokai core definitions registry (parallel to legacy SEED_YOKAI).
 // 12 seed yokai covering the gameplay archetypes the systems must support.
@@ -39,6 +40,8 @@ export const YOKAI_CODEX_PROFILES: YokaiCodexProfile[] = [
   { id: 'codex_blade_oni', shortDescription: 'A fierce oni whose blade fells giants.', discoveryHint: 'Guards the deepest gates.', habitatTags: ['mountain', 'yokaiRealm'], firstSeenAreaIds: ['area_high_mountain_pass'], relatedQuestIds: [], relatedBossIds: ['boss_old_library_warden'], isSpoiler: false, displayCategory: 'Boss Killer' },
   { id: 'codex_midnight_fox', shortDescription: 'A rare nine-tailed visitor seen only at night.', discoveryHint: '???', habitatTags: ['shrine', 'sky'], firstSeenAreaIds: ['area_shrine_grounds'], relatedQuestIds: [], relatedBossIds: [], isSpoiler: true, displayCategory: 'Hidden' },
   { id: 'codex_roughraff', shortDescription: 'A delinquent spirit looking for a fight.', discoveryHint: 'Lurks in back alleys.', habitatTags: ['urban', 'shoppingStreet'], firstSeenAreaIds: ['area_back_alley'], relatedQuestIds: [], relatedBossIds: [], isSpoiler: false, displayCategory: 'Hostile' },
+  // Phase 40: content pack v1 codex profiles.
+  ...CONTENT_PACK_V1_CODEX_PROFILES,
 ];
 
 export function getYokaiCodexProfile(id: string): YokaiCodexProfile | undefined {
@@ -214,6 +217,8 @@ export const YOKAI_DEFINITIONS: YokaiDefinition[] = [
     passiveAbilityIds: [], friendshipProfileId: 'friendship_unrecruitable',
     dispatchProfileId: 'dispatch_none', modelProfileId: 'model_roughraff', codexProfileId: 'codex_roughraff',
   },
+  // Phase 40: first mass stub content pack (50 original prototype placeholders).
+  ...CONTENT_PACK_V1_DEFINITIONS,
 ];
 
 export function getYokaiDefinition(id: string): YokaiDefinition | undefined {

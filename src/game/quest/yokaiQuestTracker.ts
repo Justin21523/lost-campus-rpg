@@ -1,0 +1,48 @@
+import { useQuestStore } from '../../stores/questStore';
+import { evaluateYokaiObjective } from './yokaiQuestEvaluator';
+
+// Phase 39 — re-evaluate all yokai-driven quest objectives and auto-complete
+// quests whose objectives are all satisfied. Derived from live state, so it is
+// safe to call after any relevant event (and on load).
+
+let running = false;
+
+function evaluateOnce(): boolean {
+  const quest = useQuestStore.getState();
+  let changed = false;
+
+  for (const q of Object.values(quest.quests)) {
+    if (q.status !== 'InProgress') continue;
+
+    // Update yokai-driven objectives from live state.
+    for (const obj of q.objectives) {
+      if (!obj.yokaiCondition) continue;
+      const { done } = evaluateYokaiObjective(obj.yokaiCondition);
+      if (done !== obj.isCompleted) {
+        useQuestStore.getState().updateObjective(q.id, obj.id, done);
+        changed = true;
+      }
+    }
+
+    // Auto-complete when every objective is done.
+    const fresh = useQuestStore.getState().quests[q.id];
+    if (fresh && fresh.status === 'InProgress' && fresh.objectives.every((o) => o.isCompleted)) {
+      useQuestStore.getState().completeQuest(q.id);
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
+export function notifyYokaiQuestProgress(): void {
+  if (running) return; // re-entrancy guard; the outer loop will re-scan
+  running = true;
+  try {
+    for (let pass = 0; pass < 6; pass++) {
+      if (!evaluateOnce()) break;
+    }
+  } finally {
+    running = false;
+  }
+}

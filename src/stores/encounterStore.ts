@@ -20,6 +20,14 @@ import { useWorldStore } from './worldStore';
 import { useDailyQuestStore } from './dailyQuestStore';
 import { autoSave } from '../game/save/autoSave';
 import { grantExpToActiveParty } from '../game/yokai/grantPartyExp';
+import { useBossStrategyStore } from './bossStrategyStore';
+import { getBossProfileByEnemyId } from '../data/bossProfiles';
+import type { BossBattleModifiers } from '../types/boss';
+import { useYokaiTeamStore } from './yokaiTeamStore';
+import { useYokaiRosterStore } from './yokaiRosterStore';
+import { useFlagStore } from './flagStore';
+import { getYokaiDefinition } from '../data/yokaiDefinitions';
+import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 
 const PLAYER_MAX_HP = 50; // base HP used for EMPTY_BATTLE reset state
 const MAX_LOG_LINES = 6;
@@ -37,6 +45,14 @@ const ENEMY_OBJECTIVE_REWARDS: Record<string, { questId: string; objectiveId: st
 function calcDamage(attack: number, defense: number): number {
   const variance = Math.floor(Math.random() * 5) - 2; // -2 to +2
   return Math.max(1, Math.floor(attack - defense / 2 + variance));
+}
+
+// Phase 38: resolve active boss-strategy weakening for a given enemy (null if none).
+function bossModifiersFor(enemyId: string | null): BossBattleModifiers | null {
+  if (!enemyId) return null;
+  const profile = getBossProfileByEnemyId(enemyId);
+  if (!profile) return null;
+  return useBossStrategyStore.getState().getBattleModifiers(profile.id);
 }
 
 function appendLog(current: string[], ...lines: string[]): string[] {
@@ -122,6 +138,29 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
 
     const boss = getBossEncounter(enemyId);
     const playerStats = useProgressionStore.getState().getPlayerStats();
+
+    // Phase 38: apply boss strategy weakening (HP reduction up front; the rest at action time).
+    const bossProfile = getBossProfileByEnemyId(enemyId);
+    const mods = bossProfile ? useBossStrategyStore.getState().getBattleModifiers(bossProfile.id) : null;
+    const effectiveMaxHp = mods ? Math.max(1, Math.round(stats.maxHp * (1 - mods.hpReductionPct))) : stats.maxHp;
+
+    const battleLog: string[] = [
+      boss
+        ? `${boss.displayName} blocks the old library route.`
+        : `A hostile ${stats.displayName} stepped forward.`,
+    ];
+    if (bossProfile && mods) {
+      const discovered = useBossStrategyStore.getState().getPreparation(bossProfile.id)?.discoveredWeaknessIds ?? [];
+      const notes: string[] = [];
+      if (mods.hpReductionPct > 0) notes.push(`HP −${Math.round(mods.hpReductionPct * 100)}%`);
+      if (mods.defenseReductionPct > 0) notes.push(`DEF −${Math.round(mods.defenseReductionPct * 100)}%`);
+      if (mods.attackReductionPct > 0) notes.push(`ATK −${Math.round(mods.attackReductionPct * 100)}%`);
+      if (mods.playerDamageBonusPct > 0) notes.push(`Your DMG +${Math.round(mods.playerDamageBonusPct * 100)}%`);
+      if (mods.specialBlocked) notes.push('special blocked');
+      if (notes.length > 0) battleLog.push(`Preparation pays off — ${bossProfile.name} is weakened: ${notes.join(', ')}.`);
+      if (discovered.length > 0) battleLog.push(`Known weaknesses exploited (${discovered.length}).`);
+    }
+
     set({
       isInEncounter: true,
       currentEnemyId: enemyId,
@@ -129,14 +168,10 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       playerHp: playerStats.maxHp,
       playerMaxHp: playerStats.maxHp,
       playerDefending: false,
-      enemyHp: stats.maxHp,
-      enemyMaxHp: stats.maxHp,
+      enemyHp: effectiveMaxHp,
+      enemyMaxHp: effectiveMaxHp,
       bossPhase: boss ? 1 : null,
-      battleLog: [
-        boss
-          ? `${boss.displayName} blocks the old library route.`
-          : `A hostile ${stats.displayName} stepped forward.`,
-      ],
+      battleLog,
       rewardItemId: null,
       rewardSummary: null,
     });
@@ -239,8 +274,12 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     // ── Attack / Skill ──
     const isSkill = action === 'Skill';
     const scaledAttack = useProgressionStore.getState().getPlayerStats().attack;
-    const rawAttack = isSkill ? scaledAttack * 1.5 : scaledAttack;
-    const damage = calcDamage(rawAttack, enemyStats.defense);
+    // Phase 38: boss weakening — lower its defense and boost player damage.
+    const atkMods = bossModifiersFor(currentEnemyId);
+    const rawAttackBase = isSkill ? scaledAttack * 1.5 : scaledAttack;
+    const rawAttack = atkMods ? rawAttackBase * (1 + atkMods.playerDamageBonusPct) : rawAttackBase;
+    const targetDefense = atkMods ? enemyStats.defense * (1 - atkMods.defenseReductionPct) : enemyStats.defense;
+    const damage = calcDamage(rawAttack, targetDefense);
     const actionLabel = isSkill ? enemyStats.playerSkillName : 'Attack';
     const newEnemyHp = Math.max(0, enemyHp - damage);
     const nextBossPhase = getBossPhase(currentEnemyId, newEnemyHp, enemyMaxHp);
@@ -274,6 +313,17 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
           Math.floor(Math.random() * (FRIENDSHIP_GAINS.battleWinMax - FRIENDSHIP_GAINS.battleWinMin + 1)),
       );
       useDailyQuestStore.getState().recordTaskProgress('winBattle');
+
+      // Phase 39: capture which active-party roles were fielded for this victory
+      // (defeatBossWithYokaiRole quest objectives read these flags).
+      const partyRoles = new Set<string>();
+      useYokaiTeamStore.getState().team.activeParty.forEach((id) => {
+        if (!id) return;
+        const inst = useYokaiRosterStore.getState().getInstance(id);
+        getYokaiDefinition(inst?.yokaiId ?? '')?.roles.forEach((r) => partyRoles.add(r));
+      });
+      partyRoles.forEach((role) => useFlagStore.getState().setFlag(`boss_${currentEnemyId}_defeated_with_${role}`));
+
       const dailyWinQuest = SEED_DAILY_QUESTS.find((quest) => quest.taskType === 'winBattle');
       const dailyWinProgress = dailyWinQuest
         ? useDailyQuestStore.getState().progressByQuestId[dailyWinQuest.id]
@@ -297,6 +347,8 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
           );
         }
       }
+      // Phase 39: re-evaluate yokai quests now that defeat/role flags are set.
+      notifyYokaiQuestProgress();
       const victoryLog = appendLog(
         log,
         `${enemyName} was defeated! +${enemyStats.expReward} EXP`,
@@ -366,12 +418,16 @@ function _scheduleEnemyTurnResolution(
     const currentPhase = useEncounterStore.getState().battlePhase;
     if (currentPhase !== 'EnemyTurn') return;
 
-    const { playerHp, playerDefending, bossPhase, battleLog } = useEncounterStore.getState();
+    const { playerHp, playerDefending, bossPhase, battleLog, currentEnemyId } = useEncounterStore.getState();
 
+    // Phase 38: boss weakening — lower its attack, optionally block its escalating special, raise party survival.
+    const defMods = bossModifiersFor(currentEnemyId);
     const scaledDefense = useProgressionStore.getState().getPlayerStats().defense;
     const effectiveDefense = playerDefending ? scaledDefense * 2 : scaledDefense;
-    const bossMultiplier = getBossAttackMultiplier(bossPhase);
-    const damage = calcDamage(enemyStats.attack * bossMultiplier, effectiveDefense);
+    const bossMultiplier = defMods?.specialBlocked ? 1 : getBossAttackMultiplier(bossPhase);
+    const enemyAttack = defMods ? enemyStats.attack * (1 - defMods.attackReductionPct) : enemyStats.attack;
+    const rawDamage = calcDamage(enemyAttack * bossMultiplier, effectiveDefense);
+    const damage = defMods ? Math.max(1, Math.round(rawDamage * (1 - defMods.partySurvivalPct))) : rawDamage;
     const newPlayerHp = Math.max(0, playerHp - damage);
 
     const log = appendLog(

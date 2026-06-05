@@ -14,6 +14,9 @@ import { useYokaiRosterStore } from './yokaiRosterStore';
 import { useFriendshipStore } from './friendshipStore';
 import { useYokaiTeamStore } from './yokaiTeamStore';
 import { useYokaiLevelUpStore } from './yokaiLevelUpStore';
+import { useDispatchStore } from './dispatchStore';
+import { useBossStrategyStore } from './bossStrategyStore';
+import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
 
@@ -66,6 +69,8 @@ export const useSaveStore = create<SaveState>((set) => ({
       yokaiRoster: useYokaiRosterStore.getState().getSaveData(),
       yokaiSocial: useFriendshipStore.getState().getSaveData(),
       yokaiTeam: useYokaiTeamStore.getState().getSaveData(),
+      dispatch: useDispatchStore.getState().getSaveData(),
+      bossStrategy: useBossStrategyStore.getState().getSaveData(),
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -149,6 +154,11 @@ export const useSaveStore = create<SaveState>((set) => ({
       useFriendshipStore.getState().loadSaveData(data.yokaiSocial);
       // Team must load after the roster (validateTeam reads roster instances).
       useYokaiTeamStore.getState().loadSaveData(data.yokaiTeam);
+      // Dispatch loads after roster too (re-marks dispatched yokai).
+      useDispatchStore.getState().loadSaveData(data.dispatch);
+      useBossStrategyStore.getState().loadSaveData(data.bossStrategy);
+      // Phase 39: re-derive yokai quest objectives from the restored state.
+      notifyYokaiQuestProgress();
 
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
@@ -178,6 +188,8 @@ export const useSaveStore = create<SaveState>((set) => ({
     useFriendshipStore.getState().reset();
     useYokaiTeamStore.getState().reset();
     useYokaiLevelUpStore.getState().reset();
+    useDispatchStore.getState().reset();
+    useBossStrategyStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

@@ -92,5 +92,147 @@ export const SEED_QUESTS: Quest[] = [
     ],
     rewards: ['item_herbal_tea'],
     status: 'NotStarted'
+  },
+
+  // ── Phase 39: yokai-integrated quests (auto-tracking) ────────────────────────
+  // Friendship
+  {
+    id: 'quest_friend_komasan',
+    title: 'A Bond with Komasan',
+    description: 'Grow close to the Komasan placeholder by spending time and sharing snacks.',
+    category: 'friendship',
+    objectives: [
+      { id: 'obj_friend_komasan_10', description: 'Reach friendship Lv 10 with Komasan', isCompleted: false,
+        yokaiCondition: { type: 'reachFriendshipLevel', yokaiId: 'yokai_komasan_placeholder', level: 10 } },
+    ],
+    rewards: [],
+    yokaiRewards: [
+      { type: 'friendshipExp', yokaiId: 'yokai_komasan_placeholder', amount: 10 },
+      { type: 'codexClue', yokaiId: 'yokai_komasan_placeholder' },
+    ],
+    status: 'InProgress',
+  },
+  {
+    id: 'quest_friend_snacks',
+    title: 'Snacks for a Friend',
+    description: 'Gather bean buns to share with a hungry yokai.',
+    category: 'friendship',
+    objectives: [
+      { id: 'obj_collect_bean_buns', description: 'Collect 2× Bean Bun', isCompleted: false,
+        yokaiCondition: { type: 'collectFoodForYokai', itemId: 'item_bean_bun', count: 2 } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'yokaiExp', amount: 40 }],
+    status: 'InProgress',
+  },
+  {
+    id: 'quest_friend_chain',
+    title: 'Growing Bonds',
+    description: 'Complete a friendship quest to deepen your understanding of yokai.',
+    category: 'friendship',
+    objectives: [
+      { id: 'obj_complete_one_friendship', description: 'Complete 1 friendship quest', isCompleted: false,
+        yokaiCondition: { type: 'completeFriendshipQuest', count: 1 } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'friendshipExp', yokaiId: 'yokai_whisper_placeholder', amount: 8 }],
+    status: 'InProgress',
+  },
+
+  // Dispatch
+  {
+    id: 'quest_dispatch_scout',
+    title: 'Eyes in the Field',
+    description: 'Send a scout yokai out on a dispatch mission.',
+    category: 'dispatch',
+    objectives: [
+      { id: 'obj_dispatch_a_scout', description: 'Dispatch a scout yokai', isCompleted: false,
+        yokaiCondition: { type: 'assignYokaiToDispatch', role: 'scout' } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'yokaiExp', amount: 30 }],
+    status: 'InProgress',
+  },
+  {
+    id: 'quest_dispatch_first',
+    title: 'First Assignment',
+    description: 'Successfully complete a dispatch mission.',
+    category: 'dispatch',
+    objectives: [
+      { id: 'obj_complete_one_dispatch', description: 'Complete 1 dispatch task', isCompleted: false,
+        yokaiCondition: { type: 'completeDispatchTask', count: 1 } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'unlockDispatchTask', flag: 'flag_dispatch_tier2_unlocked' }],
+    status: 'InProgress',
+  },
+  {
+    id: 'quest_dispatch_snacks',
+    title: 'Snack Run Delegated',
+    description: 'Have a yokai complete the "Collect Snacks from Shopping Street" dispatch.',
+    category: 'dispatch',
+    objectives: [
+      { id: 'obj_complete_snack_dispatch', description: 'Complete the Collect Snacks dispatch', isCompleted: false,
+        yokaiCondition: { type: 'completeDispatchTask', taskId: 'dispatch_collect_snacks' } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'recruitBoost', flag: 'flag_recruit_boost_snacks' }],
+    status: 'InProgress',
+  },
+
+  // Boss preparation
+  {
+    id: 'quest_boss_recon',
+    title: 'Know the Shadow',
+    description: 'Uncover a weakness of the Old Library Shadow before the fight.',
+    category: 'boss',
+    objectives: [
+      { id: 'obj_uncover_shadow_weakness', description: 'Uncover 1 weakness of the Old Library Shadow', isCompleted: false,
+        yokaiCondition: { type: 'unlockBossWeakness', bossId: 'boss_old_library_shadow', count: 1 } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'codexClue', yokaiId: 'yokai_shadow_moth_placeholder' }, { type: 'yokaiExp', amount: 35 }],
+    status: 'InProgress',
+  },
+  {
+    id: 'quest_boss_guardian',
+    title: 'Shielded Victory',
+    description: 'Defeat the Old Library boss while fielding a guardian-role yokai.',
+    category: 'boss',
+    objectives: [
+      { id: 'obj_defeat_with_guardian', description: 'Defeat the Library boss with a guardian yokai', isCompleted: false,
+        yokaiCondition: { type: 'defeatBossWithYokaiRole', enemyId: 'boss_old_library_warden_placeholder', role: 'guardian' } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'unlockArea', areaId: 'area_shrine_path' }, { type: 'yokaiExp', amount: 50 }],
+    status: 'InProgress',
+  },
+
+  // Exploration / discovery
+  {
+    id: 'quest_discover_some',
+    title: 'First Sightings',
+    description: 'Discover yokai for the Codex.',
+    category: 'exploration',
+    objectives: [
+      { id: 'obj_discover_2', description: 'Discover 2 yokai', isCompleted: false,
+        yokaiCondition: { type: 'discoverYokai', count: 2 } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'yokaiExp', amount: 25 }],
+    status: 'InProgress',
+  },
+  {
+    id: 'quest_discover_forest',
+    title: 'Forest Census',
+    description: 'Catalogue the yokai that dwell at the forest edge.',
+    category: 'exploration',
+    objectives: [
+      { id: 'obj_discover_3_forest', description: 'Discover 3 forest yokai', isCompleted: false,
+        yokaiCondition: { type: 'discoverYokai', count: 3, tag: 'forest' } },
+    ],
+    rewards: [],
+    yokaiRewards: [{ type: 'codexClue', yokaiId: 'yokai_noko_placeholder' }, { type: 'recruitBoost', flag: 'flag_recruit_boost_forest' }],
+    status: 'InProgress',
   }
 ];

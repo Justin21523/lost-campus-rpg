@@ -37,4 +37,29 @@ export const SEED_DAILY_QUESTS: DailyQuest[] = [
       friendship: [{ yokaiId: 'yokai_jibanyan_placeholder', amount: 10 }],
     },
   },
+  // Phase 39: daily yokai tasks
+  {
+    id: 'daily_recruit_1_yokai',
+    title: 'New Companion',
+    description: 'Recruit 1 yokai to your collection.',
+    taskType: 'recruitYokai',
+    targetCount: 1,
+    repeatable: true,
+    reward: {
+      exp: 70,
+      items: [{ itemId: 'item_bean_bun', quantity: 1 }],
+    },
+  },
+  {
+    id: 'daily_complete_1_dispatch',
+    title: 'Errand Runner',
+    description: 'Complete 1 dispatch mission.',
+    taskType: 'completeDispatch',
+    targetCount: 1,
+    repeatable: true,
+    reward: {
+      exp: 90,
+      friendship: [{ yokaiId: 'yokai_noko_placeholder', amount: 8 }],
+    },
+  },
 ];

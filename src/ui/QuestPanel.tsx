@@ -1,35 +1,68 @@
 import { X, BookOpen } from 'lucide-react';
 import { useQuestStore } from '../stores/questStore';
-import type { Quest } from '../types/quest';
+import type { Quest, QuestObjective } from '../types/quest';
+import type { QuestCategory } from '../types/yokaiQuest';
+import { evaluateYokaiObjective } from '../game/quest/yokaiQuestEvaluator';
 
 interface QuestPanelProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const CATEGORY_BADGE: Record<QuestCategory, string> = {
+  main: 'bg-amber-900/50 text-amber-300 border-amber-700',
+  side: 'bg-slate-800 text-slate-300 border-slate-600',
+  friendship: 'bg-pink-900/40 text-pink-300 border-pink-700',
+  dispatch: 'bg-amber-900/40 text-amber-300 border-amber-700',
+  boss: 'bg-rose-900/40 text-rose-300 border-rose-700',
+  exploration: 'bg-lime-900/40 text-lime-300 border-lime-700',
+  daily: 'bg-sky-900/40 text-sky-300 border-sky-700',
+};
+
+const ObjectiveRow = ({ obj }: { obj: QuestObjective }) => {
+  // Show live progress for yokai-driven objectives (e.g. "2/3").
+  const progress = obj.yokaiCondition ? evaluateYokaiObjective(obj.yokaiCondition) : null;
+  const showCounter = progress && progress.target > 1;
+  return (
+    <li className="text-xs flex items-start gap-2">
+      <span className={`mt-0.5 ${obj.isCompleted ? 'text-green-400' : 'text-gray-500'}`}>
+        {obj.isCompleted ? '✓' : '○'}
+      </span>
+      <span className={`leading-tight ${obj.isCompleted ? 'line-through text-gray-500' : 'text-gray-200'}`}>
+        {obj.description}
+        {showCounter && (
+          <span className="ml-1.5 text-[10px] font-semibold text-yellow-400">
+            ({progress!.current}/{progress!.target})
+          </span>
+        )}
+      </span>
+    </li>
+  );
+};
+
 const QuestEntry = ({ quest }: { quest: Quest }) => (
   <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-4">
-    <div className="flex items-start justify-between mb-2">
+    <div className="flex items-start justify-between mb-2 gap-2">
       <h4 className="font-bold text-yellow-200">{quest.title}</h4>
-      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold shrink-0 ml-2 ${
-        quest.status === 'Completed'
-          ? 'bg-green-900/50 text-green-400 border border-green-700'
-          : 'bg-yellow-900/50 text-yellow-400 border border-yellow-700'
-      }`}>
-        {quest.status}
-      </span>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {quest.category && (
+          <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border capitalize ${CATEGORY_BADGE[quest.category]}`}>
+            {quest.category}
+          </span>
+        )}
+        <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+          quest.status === 'Completed'
+            ? 'bg-green-900/50 text-green-400 border border-green-700'
+            : 'bg-yellow-900/50 text-yellow-400 border border-yellow-700'
+        }`}>
+          {quest.status}
+        </span>
+      </div>
     </div>
     <p className="text-xs text-gray-400 italic mb-3">{quest.description}</p>
     <ul className="space-y-1.5">
       {quest.objectives.map((obj) => (
-        <li key={obj.id} className="text-xs flex items-start gap-2">
-          <span className={`mt-0.5 ${obj.isCompleted ? 'text-green-400' : 'text-gray-500'}`}>
-            {obj.isCompleted ? '✓' : '○'}
-          </span>
-          <span className={`leading-tight ${obj.isCompleted ? 'line-through text-gray-500' : 'text-gray-200'}`}>
-            {obj.description}
-          </span>
-        </li>
+        <ObjectiveRow key={obj.id} obj={obj} />
       ))}
     </ul>
   </div>

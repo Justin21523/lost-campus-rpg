@@ -11,6 +11,7 @@ import { TEAM_CAPACITY, slotGroup } from '../types/yokaiTeam';
 import { useYokaiRosterStore } from './yokaiRosterStore';
 import { getYokaiDefinition } from '../data/yokaiDefinitions';
 import { getYokaiPassive } from '../data/yokaiPassives';
+import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 
 export interface YokaiTeamSaveData {
   team: YokaiTeam;
@@ -104,6 +105,8 @@ function syncAllAssignments(team: YokaiTeam): void {
       roster.setAssignmentStatus(inst.instanceId, status);
     }
   });
+  // Phase 39: party/companion changes can satisfy useYokaiRole / bringCompanionYokai.
+  notifyYokaiQuestProgress();
 }
 
 export const useYokaiTeamStore = create<TeamState>((set, get) => ({

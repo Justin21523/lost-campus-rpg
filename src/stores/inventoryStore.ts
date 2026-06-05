@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { SEED_ITEMS } from '../data/items';
+import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 
 // [UPDATE] 改為 Record<string, number> 以支援物品堆疊
 interface InventoryState {
@@ -24,10 +25,14 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   setInventory: (items) => set({ items }),
   setPickedUpItems: (itemIds) => set({ pickedUpItems: [...new Set(itemIds)] }),
 
-  addItem: (id, quantity = 1) => set((state) => {
-    const currentQty = state.items[id] || 0;
-    return { items: { ...state.items, [id]: currentQty + quantity } };
-  }),
+  addItem: (id, quantity = 1) => {
+    set((state) => {
+      const currentQty = state.items[id] || 0;
+      return { items: { ...state.items, [id]: currentQty + quantity } };
+    });
+    // Phase 39: collecting food can satisfy collectFoodForYokai objectives.
+    notifyYokaiQuestProgress();
+  },
 
   markPickedUp: (id) => set((state) => (
     state.pickedUpItems.includes(id)

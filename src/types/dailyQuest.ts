@@ -1,4 +1,9 @@
-export type DailyQuestTaskType = 'talkToNpc' | 'discoverYokai' | 'winBattle';
+export type DailyQuestTaskType =
+  | 'talkToNpc'
+  | 'discoverYokai'
+  | 'winBattle'
+  | 'recruitYokai'
+  | 'completeDispatch';
 
 export interface DailyQuestRewardItem {
   itemId: string;

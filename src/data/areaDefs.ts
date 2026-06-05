@@ -127,6 +127,17 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     bossEncounters: [
       { bossEncounterId: 'boss_old_library_warden', position: [0, 1.2, -7] },
     ],
+    explorationPoints: [
+      {
+        // Phase 38: investigating this clue lowers the Old Library Shadow's defense.
+        id: 'explore_archive_dust_clue',
+        label: 'Archive Dust Clue',
+        position: [7, 1, -12],
+        discoveryText: 'A thick layer of archive dust swirls unnaturally here — the shadow seems to recoil from it. You note how to use it against the boss.',
+        condition: { type: 'questCompleted', targetId: 'quest_unlock_old_library' },
+        onDiscoverEffects: [{ type: 'setWorldFlag', flag: 'explore_archive_dust_clue' }],
+      },
+    ],
     gates: [
       { targetAreaId: 'area_central_courtyard',  label: 'Central Courtyard',   position: [0,  2, 15] },
       { targetAreaId: 'area_old_library_floor_1', label: 'Library – Floor 1',  position: [10, 2, -18] },
