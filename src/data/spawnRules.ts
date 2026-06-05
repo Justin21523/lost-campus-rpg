@@ -1,4 +1,5 @@
 import type { YokaiSpawnRuleDef } from '../types/worldContent';
+import { ECOLOGY_SPAWN_RULES } from './encounterEcology';
 
 export const YOKAI_SPAWN_RULES: YokaiSpawnRuleDef[] = [
   {
@@ -426,6 +427,8 @@ export const YOKAI_SPAWN_RULES: YokaiSpawnRuleDef[] = [
     maxActiveCount: 1,
     behaviorType: 'neutral',
   },
+  // Phase 43: generated biome-based wild encounters (places the stub roster in the world).
+  ...ECOLOGY_SPAWN_RULES,
 ];
 
 export const YOKAI_AREA_SPAWN_RULES: Record<string, YokaiSpawnRuleDef[]> = YOKAI_SPAWN_RULES.reduce(

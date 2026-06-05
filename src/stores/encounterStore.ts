@@ -7,7 +7,8 @@ import {
   BossEncounter,
   BossPhase,
 } from '../types/encounter';
-import { SEED_ENEMIES } from '../data/enemies';
+import { getEnemyStats } from '../game/yokai/enemyStats';
+import { getYokaiFriendshipProfile } from '../data/yokaiFriendshipProfiles';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
 import { SEED_DAILY_QUESTS } from '../data/dailyQuests';
 import { useCodexStore } from './codexStore';
@@ -153,7 +154,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
   ...EMPTY_BATTLE,
 
   startEncounter: (enemyId) => {
-    const stats = SEED_ENEMIES[enemyId];
+    const stats = getEnemyStats(enemyId);
     if (!stats) {
       console.warn(`[EncounterStore] No stats for enemy: ${enemyId}`);
       return;
@@ -211,7 +212,8 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
   attackEnemy: () => {
     const st = get();
     if (st.battlePhase !== 'PlayerTurn' || !st.currentEnemyId) return;
-    const enemyStats = SEED_ENEMIES[st.currentEnemyId];
+    const enemyStats = getEnemyStats(st.currentEnemyId);
+    if (!enemyStats) return;
     const mods = bossModifiersFor(st.currentEnemyId);
     const front = frontLiving(st.members);
     if (front.length === 0) return;
@@ -259,7 +261,8 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     const m = front.find((x) => x.instanceId === instanceId);
     if (!m || m.soul < SOUL_MAX) return;
 
-    const enemyStats = SEED_ENEMIES[st.currentEnemyId];
+    const enemyStats = getEnemyStats(st.currentEnemyId);
+    if (!enemyStats) return;
     const skill = m.soultimateSkillId ? getYokaiSkill(m.soultimateSkillId) : null;
     const members = st.members.map((x) => ({ ...x }));
     const self = members.find((x) => x.instanceId === instanceId);
@@ -366,7 +369,8 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
   analyze: () => {
     const st = get();
     if (st.battlePhase !== 'PlayerTurn' || !st.currentEnemyId) return;
-    const e = SEED_ENEMIES[st.currentEnemyId];
+    const e = getEnemyStats(st.currentEnemyId);
+    if (!e) return;
     const phaseLabel = st.bossPhase ? ` · ${getBossPhaseLabel(st.bossPhase)}` : '';
     set({
       ...nextVisualEvent(st.visualEventId, 'Analyze'),
@@ -388,7 +392,8 @@ function runVictory(
   baseLog: string[],
   visual: BattleVisualEventType,
 ): void {
-  const enemyStats = SEED_ENEMIES[enemyId];
+  const enemyStats = getEnemyStats(enemyId);
+  if (!enemyStats) return;
   const codexDiscovered = !useCodexStore.getState().isUnlocked(enemyId);
   if (codexDiscovered) useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
   useCodexStore.getState().unlockYokai(enemyId);
@@ -429,11 +434,28 @@ function runVictory(
       useQuestStore.getState().updateObjective(objectiveReward.questId, objectiveReward.objectiveId, true);
     }
   }
+
+  // Phase 43: a wild (non-boss) yokai may befriend you after the fight.
+  let befriendedName: string | undefined;
+  const def = getYokaiDefinition(enemyId);
+  const roster = useYokaiRosterStore.getState();
+  if (!boss && def && !roster.hasYokai(enemyId)) {
+    const fp = getYokaiFriendshipProfile(def.friendshipProfileId);
+    const base = fp?.baseRecruitChance ?? 0.15;
+    const friendLevel = useFriendshipStore.getState().getLevel(enemyId);
+    const chance = Math.min(0.95, Math.max(0.05, base + friendLevel * 0.005));
+    if (Math.random() < chance) {
+      roster.recruitFromDefinition(enemyId, 'battle');
+      useFriendshipStore.getState().markRecruited(enemyId);
+      befriendedName = def.commonEnglishName || def.romajiName || enemyId;
+    }
+  }
   notifyYokaiQuestProgress();
 
   const victoryLog = appendLog(
     baseLog,
     `${enemyStats.displayName} was defeated! +${enemyStats.expReward} EXP`,
+    ...(befriendedName ? [`${befriendedName} wants to be your friend — added to your collection!`] : []),
     ...(boss ? [`${boss.displayName} no longer blocks ${boss.unlockAreaId}.`] : []),
   );
 
@@ -457,6 +479,8 @@ function runVictory(
             completed: dailyWinProgress.currentCount >= dailyWinQuest.targetCount,
           }
         : null,
+      befriended: !!befriendedName,
+      befriendedName,
     },
     battleLog: victoryLog,
     defeatedEnemyIds: state.defeatedEnemyIds.includes(enemyId)
@@ -479,7 +503,8 @@ function scheduleEnemyTurnResolution(): void {
   setTimeout(() => {
     const st = useEncounterStore.getState();
     if (st.battlePhase !== 'EnemyTurn' || !st.currentEnemyId) return;
-    const enemyStats = SEED_ENEMIES[st.currentEnemyId];
+    const enemyStats = getEnemyStats(st.currentEnemyId);
+    if (!enemyStats) return;
     const mods = bossModifiersFor(st.currentEnemyId);
 
     const front = frontLiving(st.members);

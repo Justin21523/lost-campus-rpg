@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
-import { SEED_ENEMIES } from '../data/enemies';
+import { getEnemyStats } from '../game/yokai/enemyStats';
 import { SEED_ITEMS } from '../data/items';
 import { useEncounterStore, SOUL_MAX } from '../stores/encounterStore';
 import { useInventoryStore } from '../stores/inventoryStore';
@@ -116,7 +116,7 @@ export const BattleOverlay = () => {
   const [picker, setPicker] = useState<'none' | 'soul' | 'item'>('none');
 
   if (!isInEncounter || !currentEnemyId) return null;
-  const enemyStats = SEED_ENEMIES[currentEnemyId];
+  const enemyStats = getEnemyStats(currentEnemyId);
   if (!enemyStats) return null;
 
   const boss = SEED_BOSS_ENCOUNTERS.find((entry) => entry.enemyYokaiId === currentEnemyId);
@@ -251,6 +251,13 @@ export const BattleOverlay = () => {
               <h3 className={`text-center text-3xl font-black ${battlePhase === 'Victory' ? 'text-yellow-300' : battlePhase === 'Fled' ? 'text-gray-300' : 'text-red-400'}`}>
                 {battlePhase === 'Victory' ? 'Victory!' : battlePhase === 'Fled' ? 'Escaped safely.' : 'Defeat...'}
               </h3>
+
+              {battlePhase === 'Victory' && rewardSummary?.befriended && (
+                <div className="rounded-md border-2 border-emerald-400 bg-emerald-950/40 px-4 py-3 text-center">
+                  <p className="text-lg font-black text-emerald-200">🎉 {rewardSummary.befriendedName} befriended you!</p>
+                  <p className="text-xs text-emerald-300/80">Added to your collection — organise it with [G] / [V].</p>
+                </div>
+              )}
 
               {battlePhase === 'Victory' && rewardSummary && (
                 <div className="grid gap-2">

@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SEED_BOSS_ENCOUNTERS } from '../../data/encounters';
-import { SEED_ENEMIES } from '../../data/enemies';
+import { getEnemyStats } from '../yokai/enemyStats';
 import { useEncounterStore } from '../../stores/encounterStore';
 import type { BattleVisualEventType } from '../../types/encounter';
 import { resolveYokaiVisual } from '../yokai/YokaiModelResolver';
@@ -273,7 +273,7 @@ export const BattleScene = () => {
   const visualEventId = useEncounterStore((state) => state.visualEventId);
   const visualEventType = useEncounterStore((state) => state.visualEventType);
 
-  const enemyStats = currentEnemyId ? SEED_ENEMIES[currentEnemyId] : null;
+  const enemyStats = currentEnemyId ? getEnemyStats(currentEnemyId) : null;
   const isBoss = useMemo(
     () => !!currentEnemyId && SEED_BOSS_ENCOUNTERS.some((boss) => boss.enemyYokaiId === currentEnemyId),
     [currentEnemyId]

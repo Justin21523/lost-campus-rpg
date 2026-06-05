@@ -90,4 +90,7 @@ export interface BattleRewardSummary {
     targetCount: number;
     completed: boolean;
   } | null;
+  // Phase 43: a wild yokai befriended you after the battle.
+  befriended?: boolean;
+  befriendedName?: string;
 }
