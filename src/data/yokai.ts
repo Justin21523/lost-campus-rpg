@@ -564,3 +564,15 @@ export const SEED_YOKAI: Yokai[] = [
     roleTags: ['random', 'forest']
   }
 ];
+
+// ── Phase 31: scalable yokai core data architecture ──────────────────────────
+// The legacy SEED_YOKAI (above) stays untouched for back-compat. The richer
+// definition registry and its layered profiles are re-exported here for
+// convenience; see src/data/yokaiDefinitions.ts and the per-profile files.
+export { YOKAI_DEFINITIONS, getYokaiDefinition, YOKAI_CODEX_PROFILES, getYokaiCodexProfile } from './yokaiDefinitions';
+export { YOKAI_SKILL_DEFINITIONS, getYokaiSkill } from './yokaiSkills';
+export { YOKAI_PASSIVE_ABILITIES, getYokaiPassive } from './yokaiPassives';
+export { YOKAI_GROWTH_PROFILES, getYokaiGrowthProfile, expToReachLevel } from './yokaiGrowthProfiles';
+export { YOKAI_FRIENDSHIP_PROFILES, getYokaiFriendshipProfile } from './yokaiFriendshipProfiles';
+export { YOKAI_DISPATCH_PROFILES, getYokaiDispatchProfile } from './yokaiDispatchProfiles';
+export { YOKAI_MODEL_PROFILES, getYokaiModelProfile } from './yokaiModelProfiles';
