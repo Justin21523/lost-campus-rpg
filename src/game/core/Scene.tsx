@@ -5,6 +5,7 @@ import { Player } from '../player/Player';
 import { FollowCamera } from '../camera/FollowCamera';
 import { DynamicAmbience } from '../world/DynamicAmbience';
 import { WeatherParticles } from '../world/WeatherParticles';
+import { NightLights } from '../world/NightLights';
 import { CompanionFollower } from '../yokai/CompanionFollower';
 
 export const Scene: React.FC = () => {
@@ -15,6 +16,9 @@ export const Scene: React.FC = () => {
 
       {/* Optional rain / firefly / star particle layers (Phase 21) */}
       <WeatherParticles />
+
+      {/* Street lamps that light up at night (Phase 47) */}
+      <NightLights />
 
       {/* Physics World */}
       <Physics gravity={[0, -9.81, 0]}>

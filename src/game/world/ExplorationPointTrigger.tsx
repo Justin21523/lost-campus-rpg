@@ -67,6 +67,8 @@ export const ExplorationPointTrigger = ({ point }: ExplorationPointTriggerProps)
           color="#fef9c3"
           anchorX="center"
           anchorY="middle"
+          outlineWidth={0.02}
+          outlineColor="#000000"
         >
           {point.label}
         </Text>

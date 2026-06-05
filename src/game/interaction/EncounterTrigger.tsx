@@ -52,7 +52,7 @@ export const EncounterTrigger = ({ enemyId, position, label }: EncounterTriggerP
           opacity={0.9}
         />
       </mesh>
-      <Text position={[0, 1.1, 0]} fontSize={0.25} color="#fecaca" anchorX="center" anchorY="middle">
+      <Text position={[0, 1.1, 0]} fontSize={0.25} color="#fecaca" anchorX="center" anchorY="middle" outlineWidth={0.022} outlineColor="#000000">
         {label}
       </Text>
     </RigidBody>

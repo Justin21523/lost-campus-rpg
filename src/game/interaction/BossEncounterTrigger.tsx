@@ -50,7 +50,7 @@ export const BossEncounterTrigger = ({ boss, position }: BossEncounterTriggerPro
           roughness={0.45}
         />
       </mesh>
-      <Text position={[0, 1.65, 0]} fontSize={0.32} color="#f0abfc" anchorX="center" anchorY="middle">
+      <Text position={[0, 1.65, 0]} fontSize={0.32} color="#f0abfc" anchorX="center" anchorY="middle" outlineWidth={0.025} outlineColor="#000000">
         {boss.displayName}
       </Text>
     </RigidBody>

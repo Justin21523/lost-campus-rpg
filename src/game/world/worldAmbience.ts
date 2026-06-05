@@ -51,15 +51,17 @@ export const TIME_PRESET: Record<TimeOfDay, WorldAmbience> = {
     hemisphere: { sky: '#fcd9b6', ground: '#3b2a14', intensity: 0.6 },
   },
   night: {
-    skyColor: '#0b1026',
-    fogNear: 25,
-    fogFar: 95,
+    // Phase 47: genuinely dark night — lamps/point lights (NightLights) supply
+    // the lit-night feel rather than leftover ambient sunlight.
+    skyColor: '#05060f',
+    fogNear: 20,
+    fogFar: 80,
     sunPosition: [80, -6, 40],
     turbidity: 12,
     rayleigh: 0.4,
-    ambient: { color: '#7c8bd6', intensity: 0.22 },
-    directional: { color: '#8aa0d8', intensity: 0.4 },
-    hemisphere: { sky: '#1b2350', ground: '#05070f', intensity: 0.4 },
+    ambient: { color: '#3a4675', intensity: 0.07 },
+    directional: { color: '#5567a8', intensity: 0.12 },
+    hemisphere: { sky: '#10173a', ground: '#03040a', intensity: 0.12 },
   },
 };
 

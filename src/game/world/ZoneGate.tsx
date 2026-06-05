@@ -41,6 +41,8 @@ export const ZoneGate = ({ targetAreaId, label, position, isLocked = false }: Zo
         color={isLocked ? '#9ca3af' : '#fed7aa'}
         anchorX="center"
         anchorY="middle"
+        outlineWidth={0.025}
+        outlineColor="#000000"
       >
         {label}
       </Text>
@@ -50,6 +52,8 @@ export const ZoneGate = ({ targetAreaId, label, position, isLocked = false }: Zo
         color={isLocked ? '#6b7280' : '#fdba74'}
         anchorX="center"
         anchorY="middle"
+        outlineWidth={0.02}
+        outlineColor="#000000"
       >
         {isLocked ? 'Locked' : '[E] Enter'}
       </Text>
