@@ -44,6 +44,19 @@ import { FriendshipPanel } from './ui/FriendshipPanel';
 import { RecruitmentResultToast } from './ui/RecruitmentResultToast';
 import { useRecruitmentStore } from './stores/recruitmentStore';
 import { useWorldDebug } from './game/debug/useWorldDebug';
+import { TransitionOverlay } from './ui/TransitionOverlay';
+import { MiniMapHUD } from './ui/MiniMapHUD';
+import { LLMDebugPanel } from './ui/LLMDebugPanel';
+import { LLMDialogueDraftPanel } from './ui/LLMDialogueDraftPanel';
+import { LLMQuestDraftPanel } from './ui/LLMQuestDraftPanel';
+import { LLMEventNarrator } from './game/llm/LLMEventNarrator';
+import { LLMDispatchNarrator } from './game/llm/LLMDispatchNarrator';
+import { LLMContentAssistantPanel } from './ui/LLMContentAssistantPanel';
+import { GeneratedWorldPackDebugPanel } from './ui/GeneratedWorldPackDebugPanel';
+import { LLMWorldPackGeneratorPanel } from './ui/LLMWorldPackGeneratorPanel';
+import { GeneratedWorldPackPreviewScene } from './game/generation/preview/GeneratedWorldPackPreviewScene';
+import { WorldPackPreviewHUD } from './ui/WorldPackPreviewHUD';
+import { useWorldPreviewStore } from './stores/worldPreviewStore';
 
 const isDeveloperToolsEnabled = import.meta.env.DEV;
 
@@ -82,6 +95,8 @@ const App: React.FC = () => {
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
   const interactingYokaiId = useRecruitmentStore((state) => state.interactingYokaiId);
+  // Phase 51: sandbox preview swaps the whole scene for a generated-pack preview.
+  const previewActive = useWorldPreviewStore((s) => s.draft !== null);
 
   useEffect(() => {
     const toggle = (id: import('./stores/uiStore').PanelId) => useUiStore.getState().togglePanel(id);
@@ -155,6 +170,24 @@ const App: React.FC = () => {
       if (isDeveloperToolsEnabled && e.code === 'F9' && !e.repeat && !isInEncounter) {
         toggle('modelStudio');
       }
+      if (isDeveloperToolsEnabled && e.code === 'F4' && !e.repeat && !isInEncounter) {
+        toggle('llmQuest');
+      }
+      if (isDeveloperToolsEnabled && e.code === 'F6' && !e.repeat && !isInEncounter) {
+        toggle('llmDialogue');
+      }
+      if (isDeveloperToolsEnabled && e.code === 'F7' && !e.repeat && !isInEncounter) {
+        toggle('llmDebug');
+      }
+      if (isDeveloperToolsEnabled && e.code === 'F5' && !e.repeat && !isInEncounter) {
+        toggle('llmAssistant');
+      }
+      if (isDeveloperToolsEnabled && e.code === 'F3' && !e.repeat && !isInEncounter) {
+        toggle('worldPackDebug');
+      }
+      if (isDeveloperToolsEnabled && e.code === 'F2' && !e.repeat && !isInEncounter) {
+        toggle('worldPackGenerator');
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -162,22 +195,26 @@ const App: React.FC = () => {
   
   return (
     <div className="w-full h-full relative bg-gray-900">
+      <TransitionOverlay />
       <Leva collapsed />
       <DebugHUD />
       
       {/* Global Logic Handlers */}
       <InteractionHandler />
       <RandomEventSystem />
+      <LLMEventNarrator />
+      <LLMDispatchNarrator />
       <AmbientAudioController />
       
-      {/* Persistent overworld HUD + dock — hidden during battle / dialogue / recruit */}
-      {!isInEncounter && !isDialogueActive && !interactingYokaiId && (
+      {/* Persistent overworld HUD + dock — hidden during battle / dialogue / recruit / preview */}
+      {!isInEncounter && !isDialogueActive && !interactingYokaiId && !previewActive && (
         <>
           {activePanel === null && (
             <>
               <InteractionPrompt />
               <QuestTracker />
               <WorldClockHUD />
+              <MiniMapHUD />
             </>
           )}
           <Dock />
@@ -215,6 +252,24 @@ const App: React.FC = () => {
       {isDeveloperToolsEnabled && (
         <YokaiManagerPanel isOpen={activePanel === 'manager'} onClose={closePanel} />
       )}
+      {isDeveloperToolsEnabled && (
+        <LLMDebugPanel isOpen={activePanel === 'llmDebug'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <LLMDialogueDraftPanel isOpen={activePanel === 'llmDialogue'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <LLMQuestDraftPanel isOpen={activePanel === 'llmQuest'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <LLMContentAssistantPanel isOpen={activePanel === 'llmAssistant'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <GeneratedWorldPackDebugPanel isOpen={activePanel === 'worldPackDebug'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <LLMWorldPackGeneratorPanel isOpen={activePanel === 'worldPackGenerator'} onClose={closePanel} />
+      )}
 
       <InventoryPanel isOpen={activePanel === 'inventory'} onClose={closePanel} />
 
@@ -224,8 +279,17 @@ const App: React.FC = () => {
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />
 
+      {/* Phase 51: sandbox preview HUD (draft label, validation, overlay toggles, exit) */}
+      {previewActive && <WorldPackPreviewHUD />}
+
       <Canvas shadows camera={{ position: [0, 5, 10], fov: 50 }}>
-        {isInEncounter ? <BattleScene /> : <Scene />}
+        {isInEncounter ? (
+          <BattleScene />
+        ) : previewActive ? (
+          <GeneratedWorldPackPreviewScene />
+        ) : (
+          <Scene />
+        )}
       </Canvas>
     </div>
   );

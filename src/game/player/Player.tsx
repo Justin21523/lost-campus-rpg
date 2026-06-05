@@ -7,6 +7,7 @@ import { useKeyboard } from '../../hooks/useKeyboard';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
 import { useEncounterStore } from '../../stores/encounterStore';
+import { useWorldPreviewStore } from '../../stores/worldPreviewStore';
 import { getOutdoorKind, isNaturalOutdoorArea } from '../world/outdoorAreaInfo';
 import { getOutdoorTerrainHeight } from '../world/terrainModel';
 
@@ -27,6 +28,9 @@ export const Player = () => {
   const clearSpawnRequest = usePlayerStore((state) => state.clearSpawnRequest);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
+  // Phase 51: in sandbox preview we walk on a flat sandbox floor, so skip the
+  // official-area terrain-height snapping entirely.
+  const isPreviewActive = useWorldPreviewStore((state) => state.draft !== null);
   // Visual rotation state (separated from physics to prevent rolling)
   const [rotation, setRotation] = useState(0);
   // Whether the player is moving (drives idle vs walk animation)
@@ -37,7 +41,9 @@ export const Player = () => {
 
     // Apply pending teleport (zone travel or save-load spawn)
     if (spawnRequest) {
-      const walkableY = getWalkablePlayerY(currentAreaId, spawnRequest.x, spawnRequest.z);
+      const walkableY = isPreviewActive
+        ? null
+        : getWalkablePlayerY(currentAreaId, spawnRequest.x, spawnRequest.z);
       const nextSpawn = {
         x: spawnRequest.x,
         y: walkableY ?? spawnRequest.y,
@@ -96,7 +102,9 @@ export const Player = () => {
 
     // 3. Update Zustand Store for UI/Debug
     const pos = rigidBodyRef.current.translation();
-    const walkableY = getWalkablePlayerY(currentAreaId, pos.x, pos.z);
+    const walkableY = isPreviewActive
+      ? null
+      : getWalkablePlayerY(currentAreaId, pos.x, pos.z);
     if (walkableY !== null) {
       const nextPosition = { x: pos.x, y: walkableY, z: pos.z };
       rigidBodyRef.current.setTranslation(nextPosition, true);

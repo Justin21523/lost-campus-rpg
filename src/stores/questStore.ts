@@ -16,6 +16,8 @@ interface QuestState {
   resetQuests: () => void;
   getActiveQuests: () => Quest[];
   getQuestById: (questId: string) => Quest | undefined;
+  registerRuntimeQuest: (quest: Quest) => void;
+  clearRuntimeQuests: () => void;
 }
 
 const createInitialQuests = () =>
@@ -109,4 +111,17 @@ export const useQuestStore = create<QuestState>((set, get) => ({
   },
 
   getQuestById: (questId) => get().quests[questId],
+
+  registerRuntimeQuest: (quest) => set((s) => ({
+    quests: { ...s.quests, [quest.id]: quest },
+  })),
+
+  clearRuntimeQuests: () => {
+    const seedIds = new Set(SEED_QUESTS.map((q) => q.id));
+    set((s) => ({
+      quests: Object.fromEntries(
+        Object.entries(s.quests).filter(([id]) => seedIds.has(id)),
+      ),
+    }));
+  },
 }));

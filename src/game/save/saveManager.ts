@@ -127,6 +127,15 @@ export function validateSaveData(raw: unknown): SaveData | null {
     bossStrategy: isRecord(raw.bossStrategy) && isRecord(raw.bossStrategy.preparations)
       ? (raw.bossStrategy as unknown as BossStrategySaveData)
       : undefined,
+    // Phase 52: generated world packs (lenient — array of pack objects + id list).
+    approvedGeneratedWorldPacks: Array.isArray(raw.approvedGeneratedWorldPacks)
+      ? (raw.approvedGeneratedWorldPacks as SaveData['approvedGeneratedWorldPacks'])
+      : [],
+    appliedGeneratedWorldPackIds: Array.isArray(raw.appliedGeneratedWorldPackIds)
+      ? (raw.appliedGeneratedWorldPackIds as string[])
+      : [],
+    generatedContentVersion:
+      typeof raw.generatedContentVersion === 'number' ? raw.generatedContentVersion : 1,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

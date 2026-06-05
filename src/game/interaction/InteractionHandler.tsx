@@ -6,6 +6,7 @@ import { useQuestStore } from '../../stores/questStore';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useCodexStore } from '../../stores/codexStore';
 import { useEncounterStore } from '../../stores/encounterStore';
+// useEncounterStore.getState() is called directly for cross-store calls (no hook)
 import { useDoorStore } from '../../stores/doorStore';
 import { useWorldStore } from '../../stores/worldStore';
 import { useProgressionStore } from '../../stores/progressionStore';
@@ -23,10 +24,12 @@ import { evaluateCondition } from '../evaluateCondition';
 import { useFlagStore } from '../../stores/flagStore';
 import { useRandomEventStore } from '../../stores/randomEventStore';
 import { useBossStrategyStore } from '../../stores/bossStrategyStore';
+import { useTransitionStore } from '../../stores/transitionStore';
 import { useFriendshipStore } from '../../stores/friendshipStore';
 import { useRecruitmentStore } from '../../stores/recruitmentStore';
 import { getYokaiDefinition } from '../../data/yokaiDefinitions';
 import { FRIENDSHIP_GAINS } from '../../types/yokaiSocial';
+import { getGeneratedAreas } from '../generation/runtime/generatedRuntime';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
@@ -120,6 +123,7 @@ export const InteractionHandler = () => {
             startDialogue('dialogue_door_locked');
           }
         } else if (targetType === 'encounter') {
+          useTransitionStore.getState().trigger();
           startEncounter(currentTargetId);
           clearTarget(currentTargetId);
         } else if (targetType === 'explorationPoint') {
@@ -142,8 +146,20 @@ export const InteractionHandler = () => {
               explorationPointId: explorationDef.id,
             });
           }
+        } else if (targetType === 'restPoint') {
+          const restDef = areaDef?.restPoints?.find((rp) => rp.id === currentTargetId);
+          if (restDef) {
+            const pct = restDef.healPct ?? 1.0;
+            useEncounterStore.getState().healAllMembers(pct);
+            startDialogue('dialogue_rest_recovered');
+            clearTarget(currentTargetId);
+            autoSave();
+          }
         } else if (targetType === 'gate') {
-          const targetArea = SEED_AREAS.find((a) => a.id === currentTargetId);
+          // Phase 52: gate targets may be applied generated zones, not just seed areas.
+          const targetArea =
+            SEED_AREAS.find((a) => a.id === currentTargetId) ??
+            getGeneratedAreas().find((a) => a.id === currentTargetId);
           if (targetArea) {
             const cond = targetArea.unlockCondition;
             const locked = !DEBUG_EXPLORATION_ENABLED && cond
@@ -155,9 +171,12 @@ export const InteractionHandler = () => {
             if (locked) {
               startDialogue('dialogue_gate_locked');
             } else {
+              useTransitionStore.getState().trigger();
               usePlayerStore.getState().travelToArea(targetArea.id, targetArea.spawnPoint);
               discoverArea(targetArea.id);
               clearTarget(targetArea.id);
+              // Small recovery when traveling to a new area.
+              useEncounterStore.getState().healAllMembers(0.1);
               autoSave();
             }
           }

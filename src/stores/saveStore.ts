@@ -16,6 +16,7 @@ import { useYokaiTeamStore } from './yokaiTeamStore';
 import { useYokaiLevelUpStore } from './yokaiLevelUpStore';
 import { useDispatchStore } from './dispatchStore';
 import { useBossStrategyStore } from './bossStrategyStore';
+import { useGeneratedContentStore } from './generatedContentStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
@@ -71,6 +72,7 @@ export const useSaveStore = create<SaveState>((set) => ({
       yokaiTeam: useYokaiTeamStore.getState().getSaveData(),
       dispatch: useDispatchStore.getState().getSaveData(),
       bossStrategy: useBossStrategyStore.getState().getSaveData(),
+      ...useGeneratedContentStore.getState().getSaveData(),
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -157,6 +159,12 @@ export const useSaveStore = create<SaveState>((set) => ({
       // Dispatch loads after roster too (re-marks dispatched yokai).
       useDispatchStore.getState().loadSaveData(data.dispatch);
       useBossStrategyStore.getState().loadSaveData(data.bossStrategy);
+      // Phase 52: restore approved/applied generated packs (re-registers their quests).
+      useGeneratedContentStore.getState().loadAppliedPacksFromSave({
+        approvedGeneratedWorldPacks: data.approvedGeneratedWorldPacks,
+        appliedGeneratedWorldPackIds: data.appliedGeneratedWorldPackIds,
+        generatedContentVersion: data.generatedContentVersion,
+      });
       // Phase 39: re-derive yokai quest objectives from the restored state.
       notifyYokaiQuestProgress();
 
@@ -190,6 +198,7 @@ export const useSaveStore = create<SaveState>((set) => ({
     useYokaiLevelUpStore.getState().reset();
     useDispatchStore.getState().reset();
     useBossStrategyStore.getState().reset();
+    useGeneratedContentStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

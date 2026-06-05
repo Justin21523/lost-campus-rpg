@@ -27,13 +27,14 @@ import { SEED_AREAS } from '../data/areas';
 import { SEED_MAP_MARKERS } from '../data/mapMarkers';
 import { AREA_CONTENT_DEFS } from '../data/areaDefs';
 import { DEBUG_EXPLORATION_ENABLED } from '../game/debug/debugMode';
+import { useMergedAreas, useGeneratedAreaIds } from '../game/generation/runtime/generatedRuntime';
 
 interface MapPanelProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type AreaGroup = 'Campus' | 'Town' | 'Forest' | 'Mountain' | 'Coast' | 'Highway' | 'Air';
+type AreaGroup = 'Campus' | 'Town' | 'Forest' | 'Mountain' | 'Coast' | 'Highway' | 'Air' | 'Generated';
 
 const GROUP_STYLES: Record<
   AreaGroup,
@@ -46,9 +47,10 @@ const GROUP_STYLES: Record<
   Coast: { icon: Waves, ring: 'ring-cyan-400/70', chip: 'from-cyan-500/20 to-cyan-500/5 text-cyan-200 border-cyan-500/40', dot: 'bg-cyan-400', glow: 'shadow-cyan-500/30' },
   Highway: { icon: Route, ring: 'ring-zinc-300/70', chip: 'from-zinc-400/20 to-zinc-400/5 text-zinc-200 border-zinc-400/40', dot: 'bg-zinc-300', glow: 'shadow-zinc-400/30' },
   Air: { icon: Plane, ring: 'ring-indigo-400/70', chip: 'from-indigo-500/20 to-indigo-500/5 text-indigo-200 border-indigo-500/40', dot: 'bg-indigo-400', glow: 'shadow-indigo-500/30' },
+  Generated: { icon: Sparkles, ring: 'ring-fuchsia-400/70', chip: 'from-fuchsia-500/20 to-fuchsia-500/5 text-fuchsia-200 border-fuchsia-500/40', dot: 'bg-fuchsia-400', glow: 'shadow-fuchsia-500/30' },
 };
 
-const GROUP_ORDER: AreaGroup[] = ['Campus', 'Town', 'Forest', 'Mountain', 'Coast', 'Highway', 'Air'];
+const GROUP_ORDER: AreaGroup[] = ['Campus', 'Town', 'Forest', 'Mountain', 'Coast', 'Highway', 'Air', 'Generated'];
 
 function getAreaGroup(areaId: string): AreaGroup {
   if (areaId.includes('airport') || areaId.includes('runway') || areaId.includes('terminal') || areaId.includes('sky') || areaId.includes('cloud')) return 'Air';
@@ -89,19 +91,27 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
   const [selectedAreaId, setSelectedAreaId] = useState(currentAreaId);
   const [query, setQuery] = useState('');
 
+  // Phase 52: applied generated zones merge into the map alongside seed areas.
+  const allAreas = useMergedAreas();
+  const generatedAreaIds = useGeneratedAreaIds();
+  const groupOf = (id: string): AreaGroup =>
+    generatedAreaIds.has(id) ? 'Generated' : getAreaGroup(id);
+
   const groupedAreas = useMemo(
     () =>
       GROUP_ORDER.map((group) => ({
         group,
-        areas: SEED_AREAS.filter((a) => getAreaGroup(a.id) === group),
+        areas: allAreas.filter((a) =>
+          (generatedAreaIds.has(a.id) ? 'Generated' : getAreaGroup(a.id)) === group,
+        ),
       })).filter((entry) => entry.areas.length > 0),
-    [],
+    [allAreas, generatedAreaIds],
   );
 
   if (!isOpen) return null;
 
-  const selectedArea = SEED_AREAS.find((a) => a.id === selectedAreaId) ?? SEED_AREAS[0];
-  const selectedGroup = getAreaGroup(selectedArea.id);
+  const selectedArea = allAreas.find((a) => a.id === selectedAreaId) ?? allAreas[0];
+  const selectedGroup = groupOf(selectedArea.id);
   const selectedStyle = GROUP_STYLES[selectedGroup];
   const SelectedIcon = selectedStyle.icon;
   const selectedMarkers = SEED_MAP_MARKERS.filter((m) => m.areaId === selectedArea.id);
@@ -123,7 +133,7 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
       isOpen={isOpen}
       onClose={onClose}
       title="World Map"
-      subtitle={`${discoveredAreaIds.length} / ${SEED_AREAS.length} discovered · all regions selectable`}
+      subtitle={`${discoveredAreaIds.length} / ${allAreas.length} discovered · all regions selectable`}
       accent="slate"
       size="xl"
       icon={<Compass className="h-5 w-5 text-yellow-300" />}
@@ -163,7 +173,7 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
                         const isConnected = connectedSet.has(area.id);
                         const locked = isAreaLocked(area.id);
                         const discovered = DEBUG_EXPLORATION_ENABLED || discoveredAreaIds.includes(area.id);
-                        const g = GROUP_STYLES[getAreaGroup(area.id)];
+                        const g = GROUP_STYLES[groupOf(area.id)];
                         return (
                           <button
                             key={area.id}
@@ -264,7 +274,7 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selectedArea.connectedAreas.map((id) => {
-                    const g = GROUP_STYLES[getAreaGroup(id)];
+                    const g = GROUP_STYLES[groupOf(id)];
                     return (
                       <button
                         key={id}
@@ -273,7 +283,7 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
                         className={`rounded-lg border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-xs text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-800`}
                       >
                         <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${g.dot}`} />
-                        {SEED_AREAS.find((a) => a.id === id)?.name ?? id}
+                        {allAreas.find((a) => a.id === id)?.name ?? id}
                       </button>
                     );
                   })}

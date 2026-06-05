@@ -6,6 +6,7 @@ import type { FriendshipSaveData } from '../stores/friendshipStore';
 import type { YokaiTeamSaveData } from '../stores/yokaiTeamStore';
 import type { DispatchSaveData } from './dispatch';
 import type { BossStrategySaveData } from './boss';
+import type { AnyGeneratedDraft } from './generatedDraft';
 
 export interface SaveData {
   saveVersion: number;
@@ -35,5 +36,9 @@ export interface SaveData {
   yokaiTeam?: YokaiTeamSaveData;
   dispatch?: DispatchSaveData;
   bossStrategy?: BossStrategySaveData;
+  // Phase 52: approved/applied LLM-generated world packs (runtime, not source data).
+  approvedGeneratedWorldPacks?: AnyGeneratedDraft[];
+  appliedGeneratedWorldPackIds?: string[];
+  generatedContentVersion?: number;
   lastSavedAt: string;
 }

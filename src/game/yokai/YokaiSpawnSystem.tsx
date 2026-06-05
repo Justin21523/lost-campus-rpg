@@ -15,6 +15,7 @@ import type {
 } from '../../types/worldContent';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { YokaiPlaceholder } from './YokaiPlaceholder';
+import { getGeneratedSpawnRulesForArea } from '../generation/runtime/generatedRuntime';
 
 interface YokaiSpawnSystemProps {
   areaId: string;
@@ -51,7 +52,11 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
   const timeOfDay = useWorldClockStore((state) => state.timeOfDay);
   const weather = useWorldClockStore((state) => state.weather);
 
-  const areaRules = useMemo(() => getSpawnRulesForArea(areaId), [areaId]);
+  // Phase 52: merge in spawn rules from any applied generated pack for this area.
+  const areaRules = useMemo(
+    () => [...getSpawnRulesForArea(areaId), ...getGeneratedSpawnRulesForArea(areaId)],
+    [areaId],
+  );
 
   useEffect(() => {
     rollRandomSpawnsForZone(areaId, YOKAI_SPAWN_RULES);

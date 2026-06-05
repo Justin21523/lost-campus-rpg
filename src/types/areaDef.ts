@@ -11,6 +11,29 @@ export interface NpcPlacementDef {
   position: [number, number, number];
   color: string;
   entryNodeRules?: NpcEntryNodeRule[];
+  // When set, a floating quest-state indicator (!/?) appears above the NPC.
+  questId?: string;
+}
+
+export interface RestPointDef {
+  id: string;
+  position: [number, number, number];
+  label?: string;
+  healPct?: number;  // fraction of maxHp to restore, default 1.0 (full heal)
+}
+
+// Ambient background NPC that wanders between waypoints — no interaction, pure atmosphere.
+// modelAssetId / modelStatus mirror the YokaiRenderer stub/ready pattern for future GLB swap.
+export interface PasserbyDef {
+  id: string;
+  color: string;
+  stubShape?: 'capsule' | 'box' | 'sphere';
+  scale?: number;
+  waypoints: [number, number, number][];
+  speed?: number;           // world-units per second, default 1.5
+  pauseDuration?: number;   // seconds at each waypoint, default 1.2
+  modelAssetId?: string;
+  modelStatus?: 'stub' | 'ready';
 }
 
 export interface ItemPlacementDef {
@@ -81,4 +104,8 @@ export interface AreaContentDef {
   rooms?: RoomDef[];
   explorationPoints?: ExplorationPointDef[];
   randomEvents?: RandomEventDef[];
+  // Ambient wandering passersby — no interaction, pure atmosphere.
+  passersby?: PasserbyDef[];
+  // Rest spots: press E to fully heal the party.
+  restPoints?: RestPointDef[];
 }

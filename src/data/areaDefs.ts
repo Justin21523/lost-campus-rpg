@@ -17,6 +17,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         npcId: 'npc_researcher_mina',
         position: [5, 1, 5],
         color: '#22c55e',
+        questId: 'quest_unlock_old_library',
         entryNodeRules: [
           { nodeId: 'node_completed',  condition: { type: 'questCompleted',  targetId: 'quest_unlock_old_library' } },
           { nodeId: 'node_key_found',  condition: { type: 'hasItem',         targetId: 'item_rusty_key' } },
@@ -27,6 +28,28 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         npcId: 'npc_whisper',
         position: [-5, 1, 5],
         color: '#e2e8f0',
+      },
+    ],
+    passersby: [
+      {
+        id: 'pass_court_student_a',
+        color: '#60a5fa',
+        waypoints: [[-12, 1, -6], [-12, 1, 6], [-6, 1, 10], [-6, 1, -2]],
+        speed: 1.4,
+      },
+      {
+        id: 'pass_court_student_b',
+        color: '#a78bfa',
+        waypoints: [[10, 1, -8], [10, 1, 2], [2, 1, 8], [2, 1, -4]],
+        speed: 1.6,
+        pauseDuration: 1.8,
+      },
+      {
+        id: 'pass_court_student_c',
+        color: '#86efac',
+        waypoints: [[-8, 1, 8], [0, 1, 10], [8, 1, 6], [4, 1, -4], [-4, 1, -2]],
+        speed: 1.2,
+        pauseDuration: 2.0,
       },
     ],
     items: [
@@ -94,6 +117,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_court_plant_3', type: 'plant', position: [-6, 0, -8], color: '#4d7c0f' },
       { id: 'deco_court_rock_1',  type: 'rock',  position: [10, 0, -6], color: '#78716c', rotation: [0, 0.4, 0] as [number, number, number] },
     ],
+    restPoints: [
+      { id: 'rest_courtyard_bench_east', position: [8, 0.3, 0], label: 'Rest on Bench', healPct: 1.0 },
+      { id: 'rest_courtyard_bench_west', position: [-8, 0.3, 0], label: 'Rest on Bench', healPct: 1.0 },
+    ],
     explorationPoints: [
       {
         id: 'explored_courtyard_fountain',
@@ -155,7 +182,22 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     ],
     npcs: [
       { npcId: 'npc_gate_guard_haru', position: [-5, 1, 4], color: '#2563eb' },
-      { npcId: 'npc_janitor_aki',     position: [5,  1, 4], color: '#f59e0b' },
+      { npcId: 'npc_janitor_aki',     position: [5,  1, 4], color: '#f59e0b', questId: 'quest_storage_key_errand' },
+    ],
+    passersby: [
+      {
+        id: 'pass_ent_student_a',
+        color: '#93c5fd',
+        waypoints: [[-10, 1, 0], [-6, 1, 8], [0, 1, 12], [6, 1, 8], [10, 1, 0]],
+        speed: 1.7,
+        pauseDuration: 0.8,
+      },
+      {
+        id: 'pass_ent_student_b',
+        color: '#fca5a5',
+        waypoints: [[3, 1, -6], [-3, 1, -10], [-8, 1, -4], [-3, 1, 2]],
+        speed: 1.5,
+      },
     ],
     items: [
       {
@@ -260,7 +302,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { position: [-8, 2.5,  8], color: '#4c3575' },
     ],
     npcs: [
-      { npcId: 'npc_vendor_sora', position: [4, 1, 4], color: '#ec4899' },
+      { npcId: 'npc_vendor_sora', position: [4, 1, 4], color: '#ec4899', questId: 'quest_shopping_snack_run' },
     ],
     items: [
       { itemId: 'item_bean_bun', position: [-3, 0.5, 5], color: '#f97316' },
@@ -277,6 +319,28 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { targetAreaId: 'area_forest_edge',       label: 'Forest Edge',       position: [-15, 2, 0] },
       { targetAreaId: 'area_back_alley',        label: 'Back Alley',        position: [0,   2, -22] },
       { targetAreaId: 'area_cafeteria',         label: 'Campus Cafeteria',  position: [0,   2, 22] },
+    ],
+    passersby: [
+      {
+        id: 'pass_shop_shopper_a',
+        color: '#f9a8d4',
+        waypoints: [[-6, 1, -5], [-6, 1, 5], [0, 1, 8], [6, 1, 4]],
+        speed: 1.8,
+        pauseDuration: 1.5,
+      },
+      {
+        id: 'pass_shop_shopper_b',
+        color: '#c4b5fd',
+        waypoints: [[8, 1, -5], [4, 1, 0], [-2, 1, 4], [-8, 1, 2]],
+        speed: 1.6,
+      },
+      {
+        id: 'pass_shop_shopper_c',
+        color: '#fde68a',
+        waypoints: [[0, 1, -4], [-4, 1, -8], [-10, 1, -4], [-6, 1, 2]],
+        speed: 1.3,
+        pauseDuration: 2.2,
+      },
     ],
     randomEvents: [
       {
@@ -301,7 +365,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { position: [0,   2.5,  12], color: '#365314' },
     ],
     npcs: [
-      { npcId: 'npc_forest_ranger_ren', position: [0, 1, 4], color: '#16a34a' },
+      { npcId: 'npc_forest_ranger_ren', position: [0, 1, 4], color: '#16a34a', questId: 'quest_forest_edge_survey' },
     ],
     items: [
       { itemId: 'item_herbal_tea', position: [6, 0.5, 5], color: '#84cc16' },
@@ -1170,6 +1234,22 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
     npcs: [
       { npcId: 'npc_cafeteria_nene', position: [0, 1, 3], color: '#f97316' },
     ],
+    passersby: [
+      {
+        id: 'pass_cafe_diner_a',
+        color: '#bfdbfe',
+        waypoints: [[-8, 1, -12], [-4, 1, -8], [4, 1, -8], [8, 1, -12]],
+        speed: 0.9,
+        pauseDuration: 2.5,
+      },
+      {
+        id: 'pass_cafe_diner_b',
+        color: '#bbf7d0',
+        waypoints: [[6, 1, -4], [2, 1, -6], [-2, 1, -10], [2, 1, -14]],
+        speed: 1.0,
+        pauseDuration: 3.0,
+      },
+    ],
     yokai: [
       { yokaiId: 'yokai_receipt_sprite_placeholder', name: 'Receipt Sprite', position: [8, 0.5, -10], color: '#fbbf24' },
     ],
@@ -1190,6 +1270,10 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
       { id: 'deco_cafe_crate_1',    type: 'crate',           position: [6,  0.4,   12], color: '#a16207' },
       { id: 'deco_cafe_crate_2',    type: 'crate',           position: [4,  0.4,   14], color: '#a16207' },
       { id: 'deco_cafe_desk_1',    type: 'desk',           position: [0,  0,    3], color: '#78350f', label: 'Counter' },
+    ],
+    restPoints: [
+      { id: 'rest_cafeteria_bench_a', position: [12, 0.3, -11.5], label: 'Sit and Rest', healPct: 1.0 },
+      { id: 'rest_cafeteria_bench_b', position: [-12, 0.3, -11.5], label: 'Sit and Rest', healPct: 1.0 },
     ],
     explorationPoints: [
       {

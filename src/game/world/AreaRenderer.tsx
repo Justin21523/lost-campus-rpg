@@ -10,6 +10,7 @@ import {
   ItemPickup,
   LockedDoor,
   OutdoorBackdrop,
+  RestPointInteractable,
 } from './WorldPrimitives';
 import { ThemedBuilding } from '../environment/ThemedBuilding';
 import { EnvironmentDebugHelpers } from '../environment/EnvironmentDebugHelpers';
@@ -32,6 +33,7 @@ import { ExplorationPointTrigger } from './ExplorationPointTrigger';
 import { RandomEventTriggerRenderer } from './RandomEventTriggerRenderer';
 import { RandomEventVolumeRenderer } from './RandomEventVolumeRenderer';
 import { ProceduralOutdoorLayer } from './ProceduralOutdoorLayer';
+import { PasserbyRenderer } from './PasserbyRenderer';
 import { TerrainReliefLayer } from './TerrainReliefLayer';
 import { RegionalSetPieceLayer } from './RegionalSetPieceLayer';
 import { evaluateCondition } from '../evaluateCondition';
@@ -105,7 +107,13 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       ))}
 
       {def.npcs?.map((p) => (
-        <NpcPlaceholder key={p.npcId} npcId={p.npcId} position={p.position} color={p.color} />
+        <NpcPlaceholder key={p.npcId} npcId={p.npcId} position={p.position} color={p.color} questId={p.questId} />
+      ))}
+
+      {def.passersby && <PasserbyRenderer passersby={def.passersby} />}
+
+      {def.restPoints?.map((rp) => (
+        <RestPointInteractable key={rp.id} def={rp} />
       ))}
 
       {def.items?.map((p) => (

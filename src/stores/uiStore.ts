@@ -20,7 +20,13 @@ export type PanelId =
   | 'manager'
   | 'spawnDebug'
   | 'modelStudio'
-  | 'devData';
+  | 'devData'
+  | 'llmDebug'
+  | 'llmDialogue'
+  | 'llmQuest'
+  | 'llmAssistant'
+  | 'worldPackDebug'
+  | 'worldPackGenerator';
 
 interface UiState {
   activePanel: PanelId | null;

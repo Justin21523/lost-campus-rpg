@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 
 interface InteractableProps {
   id: string;
-  type: 'npc' | 'door' | 'item';
+  type: 'npc' | 'door' | 'item' | 'restPoint';
   label: string;
   children: ReactNode;
   position?: [number, number, number];

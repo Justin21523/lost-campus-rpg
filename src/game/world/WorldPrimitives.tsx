@@ -1,5 +1,8 @@
+import { Suspense, useRef } from 'react';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
 import { SEED_NPCS } from '../../data/npcs';
 import { SEED_ITEMS } from '../../data/items';
 import { SEED_DOORS } from '../../data/doors';
@@ -8,6 +11,9 @@ import { useInventoryStore } from '../../stores/inventoryStore';
 import { useDoorStore } from '../../stores/doorStore';
 import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
 import { usePlayerStore } from '../../stores/playerStore';
+import { useQuestStore } from '../../stores/questStore';
+import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
+import type { RestPointDef } from '../../types/areaDef';
 
 export const ZoneFloor = ({ color, size = 50 }: { color: string; size?: number }) => (
   <RigidBody type="fixed" colliders={false}>
@@ -123,17 +129,70 @@ export const ZoneLabel = ({ name }: { name: string }) => (
   </Text>
 );
 
+// Floating ! / ? above NPCs that have associated quests.
+const QuestIndicator = ({ text, color }: { text: string; color: string }) => {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (ref.current) ref.current.position.y = 2.1 + Math.sin(clock.elapsedTime * 3.2) * 0.1;
+  });
+  return (
+    <group ref={ref} position={[0, 2.1, 0]}>
+      <mesh>
+        <sphereGeometry args={[0.2, 10, 10]} />
+        <meshStandardMaterial color="#1e1b4b" transparent opacity={0.82} />
+      </mesh>
+      <Text
+        position={[0, 0, 0.21]}
+        fontSize={0.24}
+        color={color}
+        anchorX="center"
+        anchorY="middle"
+        outlineWidth={0.015}
+        outlineColor="#000000"
+      >
+        {text}
+      </Text>
+    </group>
+  );
+};
+
 export const NpcPlaceholder = ({
   npcId,
   position,
   color,
+  questId,
 }: {
   npcId: string;
   position: [number, number, number];
   color: string;
+  questId?: string;
 }) => {
   const npc = SEED_NPCS.find((n) => n.id === npcId);
+  const questStatus = useQuestStore((s) => (questId ? s.quests[questId]?.status : undefined));
   if (!npc) return null;
+
+  const indicator =
+    questId
+      ? questStatus === 'NotStarted' || !questStatus
+        ? { text: '!', color: '#fbbf24' }
+        : questStatus === 'InProgress'
+          ? { text: '?', color: '#fb923c' }
+          : null
+      : null;
+
+  // Model-ready path — swap capsule stub for a real GLB when modelStatus === 'ready'.
+  const body = npc.modelStatus === 'ready' && npc.modelAssetId
+    ? (
+      <Suspense fallback={<mesh castShadow><capsuleGeometry args={[0.5, 1, 4, 8]} /><meshStandardMaterial color={color} /></mesh>}>
+        <YokaiGlbModel assetId={npc.modelAssetId} motion="idle" />
+      </Suspense>
+    )
+    : (
+      <mesh castShadow>
+        <capsuleGeometry args={[0.5, 1, 4, 8]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+    );
 
   return (
     <Interactable
@@ -144,16 +203,44 @@ export const NpcPlaceholder = ({
       isSolid
       colliderArgs={[0.5, 1, 0.5]}
     >
-      <mesh castShadow>
-        <capsuleGeometry args={[0.5, 1, 4, 8]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
+      {body}
       <Text position={[0, 1.2, 0]} fontSize={0.3} color="white" anchorX="center" anchorY="middle">
         {npc.name}
       </Text>
+      {indicator && <QuestIndicator text={indicator.text} color={indicator.color} />}
     </Interactable>
   );
 };
+
+export const RestPointInteractable = ({ def }: { def: RestPointDef }) => (
+  <Interactable
+    id={def.id}
+    type="restPoint"
+    label={def.label ?? 'Rest here'}
+    position={def.position}
+    isSolid={false}
+    colliderArgs={[0.9, 0.5, 0.9]}
+  >
+    {/* Bench stub: seat + two legs */}
+    <group>
+      <mesh castShadow position={[0, 0.35, 0]}>
+        <boxGeometry args={[1.4, 0.12, 0.48]} />
+        <meshStandardMaterial color="#92400e" roughness={0.7} />
+      </mesh>
+      <mesh position={[-0.55, 0.0, 0]}>
+        <boxGeometry args={[0.1, 0.7, 0.44]} />
+        <meshStandardMaterial color="#78350f" roughness={0.8} />
+      </mesh>
+      <mesh position={[0.55, 0.0, 0]}>
+        <boxGeometry args={[0.1, 0.7, 0.44]} />
+        <meshStandardMaterial color="#78350f" roughness={0.8} />
+      </mesh>
+    </group>
+    <Text position={[0, 0.9, 0]} fontSize={0.22} color="#fde68a" anchorX="center" anchorY="middle">
+      {def.label ?? 'Rest Here'}
+    </Text>
+  </Interactable>
+);
 
 export const ItemPickup = ({
   itemId,
