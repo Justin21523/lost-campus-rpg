@@ -4,12 +4,16 @@ export type TeamSlotType = 'activeParty' | 'companion' | 'support' | 'dispatch' 
 export type TeamSlotGroup = 'field' | 'dispatch' | 'boss';
 
 export const TEAM_CAPACITY: Record<TeamSlotType, number> = {
-  activeParty: 3,
+  // Phase 41: 6-slot yokai wheel — front (1-3) + reserve (4-6).
+  activeParty: 6,
   companion: 1,
   support: 2,
   dispatch: 3,
   bossTeam: 5,
 };
+
+// Phase 41: how many of the active party fight on the front line at once.
+export const BATTLE_FRONT_LINE = 3;
 
 // activeParty + companion + support are mutually exclusive (a yokai can occupy at
 // most one "field" slot). dispatch and boss are independent planning groups.

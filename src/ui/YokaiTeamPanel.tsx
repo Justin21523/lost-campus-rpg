@@ -119,7 +119,7 @@ export const YokaiTeamPanel = ({ isOpen, onClose }: YokaiTeamPanelProps) => {
         <div className="grid min-h-0 flex-1 grid-cols-[1fr_300px]">
           {/* Left: slot groups */}
           <div className="min-h-0 space-y-5 overflow-y-auto p-5">
-            <Section title="Active Party" hint={`max ${TEAM_CAPACITY.activeParty} · battle team`}>
+            <Section title="Active Party" hint={`${TEAM_CAPACITY.activeParty}-slot wheel · Front (1-3) + Reserve (4-6)`}>
               {renderRow('activeParty', team.activeParty)}
             </Section>
 

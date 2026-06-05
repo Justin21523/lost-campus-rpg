@@ -1,0 +1,81 @@
+import type { BattleMember } from '../../types/encounter';
+import { useYokaiTeamStore } from '../../stores/yokaiTeamStore';
+import { useYokaiRosterStore } from '../../stores/yokaiRosterStore';
+import { useProgressionStore } from '../../stores/progressionStore';
+import { getYokaiDefinition } from '../../data/yokaiDefinitions';
+import { getYokaiModelProfile } from '../../data/yokaiModelProfiles';
+import { getYokaiSkill } from '../../data/yokaiSkills';
+import { computeStatsAtLevel } from './yokaiInstanceFactory';
+
+export const PLAYER_MEMBER_ID = '__player__';
+
+// Pick a learned skill to use as the Soultimate (prefer an offensive/heal move).
+function pickSoultimate(learnedSkillIds: string[]): string | null {
+  const skills = learnedSkillIds.map((id) => getYokaiSkill(id)).filter((s): s is NonNullable<typeof s> => !!s);
+  const offensive = skills.find((s) => s.skillType === 'attack' || s.skillType === 'boss');
+  if (offensive) return offensive.id;
+  const support = skills.find((s) => s.skillType === 'heal' || s.skillType === 'shield' || s.skillType === 'revive');
+  if (support) return support.id;
+  return skills[0]?.id ?? null;
+}
+
+// Phase 41 — build the battle wheel from the active party (up to 6 yokai).
+// Falls back to a single "Researcher" member when the party is empty.
+export function buildBattleMembers(): BattleMember[] {
+  const roster = useYokaiRosterStore.getState();
+  const party = useYokaiTeamStore.getState().team.activeParty;
+
+  const members: BattleMember[] = [];
+  party.forEach((id) => {
+    if (!id) return;
+    const inst = roster.getInstance(id);
+    if (!inst) return;
+    const def = getYokaiDefinition(inst.yokaiId);
+    if (!def) return;
+    const stats = computeStatsAtLevel(def, inst.level);
+    const color = getYokaiModelProfile(def.modelProfileId)?.placeholderColor ?? '#94a3b8';
+    members.push({
+      instanceId: inst.instanceId,
+      yokaiId: inst.yokaiId,
+      name: inst.nickname ?? def.commonEnglishName ?? inst.yokaiId,
+      level: inst.level,
+      hp: stats.hp,
+      maxHp: stats.hp,
+      attack: stats.attack,
+      defense: stats.defense,
+      spirit: stats.spirit,
+      speed: stats.speed,
+      soul: 0,
+      guarding: false,
+      fainted: false,
+      color,
+      soultimateSkillId: pickSoultimate(inst.learnedSkillIds),
+      roles: def.roles,
+    });
+  });
+
+  if (members.length === 0) {
+    // Fallback: fight as the lone researcher using player stats.
+    const p = useProgressionStore.getState().getPlayerStats();
+    members.push({
+      instanceId: PLAYER_MEMBER_ID,
+      yokaiId: PLAYER_MEMBER_ID,
+      name: 'Researcher',
+      level: 1,
+      hp: p.maxHp,
+      maxHp: p.maxHp,
+      attack: p.attack,
+      defense: p.defense,
+      spirit: Math.round(p.attack * 0.8),
+      speed: 10,
+      soul: 0,
+      guarding: false,
+      fainted: false,
+      color: '#22d3ee',
+      soultimateSkillId: null,
+      roles: [],
+    });
+  }
+
+  return members;
+}

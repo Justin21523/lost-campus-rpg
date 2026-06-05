@@ -41,6 +41,26 @@ export interface BossEncounter {
   phaseThreeHpPercent: number;
 }
 
+// Phase 41 — a yokai (or fallback researcher) fighting on the wheel.
+export interface BattleMember {
+  instanceId: string;          // roster instance id, or '__player__' for the fallback
+  yokaiId: string;
+  name: string;
+  level: number;
+  hp: number;
+  maxHp: number;
+  attack: number;
+  defense: number;
+  spirit: number;
+  speed: number;
+  soul: number;                // 0..SOUL_MAX; full = Soultimate ready
+  guarding: boolean;
+  fainted: boolean;
+  color: string;               // stub color for the UI
+  soultimateSkillId: string | null;
+  roles: string[];
+}
+
 export interface BattleState {
   playerHp: number;
   playerMaxHp: number;
@@ -53,6 +73,10 @@ export interface BattleState {
   battleLog: string[];
   rewardItemId: string | null;
   rewardSummary: BattleRewardSummary | null;
+  // Phase 41: party battle state. `members` array order IS the wheel; the front
+  // line is the first BATTLE_FRONT_LINE living members.
+  members: BattleMember[];
+  enemyName: string;
 }
 
 export interface BattleRewardSummary {
