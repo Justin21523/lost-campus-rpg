@@ -119,8 +119,9 @@ export const Player = () => {
       {/* Physics Collider */}
       <CapsuleCollider args={[0.5, 0.5]} />
       
-      {/* Visual model — the player is a yokai (rotates independently of physics). */}
-      <group rotation={[0, rotation, 0]} position={[0, -1, 0]}>
+      {/* Visual model — the player is a yokai (rotates independently of physics).
+          Vertical grounding is controlled by the model asset's position (Model Studio). */}
+      <group rotation={[0, rotation, 0]}>
         <PlayerModel moving={moving} />
       </group>
     </RigidBody>

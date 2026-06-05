@@ -1,13 +1,19 @@
 import { create } from 'zustand';
-import { MODEL_ASSETS, type ModelAsset } from '../data/yokaiModelAssets';
+import { MODEL_ASSETS, type ModelAsset, type Vec3 } from '../data/yokaiModelAssets';
 
-// Phase 42 — the Model Studio lets a dev tune each GLB's scale / offset / rotation
-// and which animation index is idle/walk, then save. Tuned values are kept in their
-// own localStorage key (NOT the game save) and merged over the base MODEL_ASSETS.
+// Phase 46 — the Model Studio lets a dev fully tune each GLB's transform
+// (scale / position xyz / rotation xyz) and a custom animation-name → clip-index
+// map. Tuned values live in their own localStorage key (NOT the game save) and
+// are merged over the base MODEL_ASSETS.
 
-const STORAGE_KEY = 'lost-yokai-model-studio-v1';
+const STORAGE_KEY = 'lost-yokai-model-studio-v2';
 
-export type ModelAssetOverride = Partial<Pick<ModelAsset, 'scale' | 'yOffset' | 'rotationY' | 'idleClip' | 'walkClip'>>;
+export interface ModelAssetOverride {
+  scale?: number;
+  position?: Vec3;
+  rotation?: Vec3;
+  clips?: Record<string, number>;
+}
 
 function loadOverrides(): Record<string, ModelAssetOverride> {
   try {
@@ -27,14 +33,35 @@ function loadOverrides(): Record<string, ModelAssetOverride> {
 
 interface ModelStudioState {
   overrides: Record<string, ModelAssetOverride>;
-  setOverride: (assetId: string, patch: ModelAssetOverride) => void;
+  setTransform: (assetId: string, patch: Pick<ModelAssetOverride, 'scale' | 'position' | 'rotation'>) => void;
+  setClip: (assetId: string, name: string, index: number) => void;
+  removeClip: (assetId: string, name: string) => void;
   resetOverride: (assetId: string) => void;
 }
 
 export const useModelStudioStore = create<ModelStudioState>((set) => ({
   overrides: loadOverrides(),
-  setOverride: (assetId, patch) =>
+
+  setTransform: (assetId, patch) =>
     set((s) => ({ overrides: { ...s.overrides, [assetId]: { ...s.overrides[assetId], ...patch } } })),
+
+  setClip: (assetId, name, index) =>
+    set((s) => {
+      const prev = s.overrides[assetId] ?? {};
+      const baseClips = MODEL_ASSETS[assetId]?.clips ?? {};
+      const clips = { ...baseClips, ...prev.clips, [name]: index };
+      return { overrides: { ...s.overrides, [assetId]: { ...prev, clips } } };
+    }),
+
+  removeClip: (assetId, name) =>
+    set((s) => {
+      const prev = s.overrides[assetId] ?? {};
+      const baseClips = MODEL_ASSETS[assetId]?.clips ?? {};
+      const clips = { ...baseClips, ...prev.clips };
+      delete clips[name];
+      return { overrides: { ...s.overrides, [assetId]: { ...prev, clips } } };
+    }),
+
   resetOverride: (assetId) =>
     set((s) => {
       const next = { ...s.overrides };
@@ -51,11 +78,18 @@ useModelStudioStore.subscribe((state) => {
   }
 });
 
-// Base asset merged with any saved studio override. Used by all in-game renderers.
+// Base asset merged with any saved studio override (clips shallow-merged).
 export function resolveModelAsset(assetId: string | undefined): ModelAsset | undefined {
   if (!assetId) return undefined;
   const base = MODEL_ASSETS[assetId];
   if (!base) return undefined;
-  const override = useModelStudioStore.getState().overrides[assetId];
-  return override ? { ...base, ...override } : base;
+  const o = useModelStudioStore.getState().overrides[assetId];
+  if (!o) return base;
+  return {
+    ...base,
+    scale: o.scale ?? base.scale,
+    position: o.position ?? base.position,
+    rotation: o.rotation ?? base.rotation,
+    clips: o.clips ? { ...base.clips, ...o.clips } : base.clips,
+  };
 }

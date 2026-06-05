@@ -3,34 +3,27 @@ import { useGLTF, useAnimations } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
 import type { Group } from 'three';
 import type { ModelAsset } from '../../data/yokaiModelAssets';
-import { resolveModelAsset, useModelStudioStore, type ModelAssetOverride } from '../../stores/modelStudioStore';
-
-export type ModelMotion = 'idle' | 'walk';
+import { resolveModelAsset, useModelStudioStore } from '../../stores/modelStudioStore';
 
 interface YokaiGlbModelProps {
   assetId: string;
-  motion?: ModelMotion;
+  motion?: string;   // named animation (e.g. 'idle', 'walk', 'attack'); falls back to random
 }
 
 // Inner: asset is guaranteed present; GLTF hooks run unconditionally.
-const GlbInner = ({ asset, motion, override }: { asset: ModelAsset; motion: ModelMotion; override: ModelAssetOverride | undefined }) => {
+const GlbInner = ({ asset, motion }: { asset: ModelAsset; motion: string }) => {
   const { scene, animations } = useGLTF(asset.path);
   // Clone so multiple instances of the same model each get their own skeleton.
   const cloned = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const ref = useRef<Group>(null);
   const { actions, names } = useAnimations(animations, ref);
 
-  // Phase 44: default to RANDOM animations per instance for variety; the Model
-  // Studio override (if the user pinned idle/walk) takes priority.
-  const [randIdle] = useState(() => Math.floor(Math.random() * 1_000_003));
-  const [randWalk] = useState(() => Math.floor(Math.random() * 1_000_003) + 7);
+  // Phase 46: clip index comes from the asset's clip map; unassigned motions play
+  // a random clip per instance (variety) so every yokai isn't identical.
+  const [randSeed] = useState(() => Math.floor(Math.random() * 1_000_003));
   const count = names.length;
-  let clipIndex: number;
-  if (motion === 'walk') {
-    clipIndex = override?.walkClip !== undefined ? override.walkClip : (count ? randWalk % count : 0);
-  } else {
-    clipIndex = override?.idleClip !== undefined ? override.idleClip : (count ? randIdle % count : 0);
-  }
+  const assigned = asset.clips[motion];
+  const clipIndex = assigned !== undefined ? assigned : (count ? randSeed % count : 0);
 
   useEffect(() => {
     const name = names[clipIndex] ?? names[0];
@@ -40,18 +33,18 @@ const GlbInner = ({ asset, motion, override }: { asset: ModelAsset; motion: Mode
   }, [actions, names, clipIndex]);
 
   return (
-    <group ref={ref} position={[0, asset.yOffset, 0]} rotation={[0, asset.rotationY ?? 0, 0]} scale={asset.scale}>
+    <group ref={ref} position={asset.position} rotation={asset.rotation} scale={asset.scale}>
       <primitive object={cloned} />
     </group>
   );
 };
 
-// Phase 42 — renders a real GLB yokai/player model with a looping animation.
+// Phase 42/46 — renders a real GLB yokai/player model with a named animation.
 // Reacts to Model Studio overrides so live tuning updates in-game immediately.
 // Callers must wrap this in <Suspense> (it suspends while the GLB loads).
 export const YokaiGlbModel = ({ assetId, motion = 'idle' }: YokaiGlbModelProps) => {
-  const override = useModelStudioStore((s) => s.overrides[assetId]); // re-render on tuning changes
+  useModelStudioStore((s) => s.overrides[assetId]); // re-render on tuning changes
   const asset = resolveModelAsset(assetId);
   if (!asset) return null;
-  return <GlbInner asset={asset} motion={motion} override={override} />;
+  return <GlbInner asset={asset} motion={motion} />;
 };

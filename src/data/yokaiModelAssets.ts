@@ -1,35 +1,45 @@
-// Phase 42 — registry of real GLB model assets (served from public/models/).
-// Animation clips in these GLBs are generically named (NlaTrack.*), so motions
-// are selected by INDEX. Defaults are best-guesses to be tuned on-screen.
+// Phase 42/46 — registry of real GLB model assets (served from public/models/).
+// Animation clips are generically named (NlaTrack.*), so each named animation maps
+// to a clip INDEX. The Model Studio (F9) lets a dev fully tune transform + clip map.
+
+export type Vec3 = [number, number, number];
 
 export interface ModelAsset {
   id: string;
-  path: string;        // URL under public/ (filenames keep their original '+')
+  path: string;                      // URL under public/ (filenames keep their original '+')
   scale: number;
-  yOffset: number;
-  rotationY?: number;
-  idleClip: number;    // animation index used while idle
-  walkClip: number;    // animation index used while moving
-  actionClip?: number; // optional attack/cast index (future use)
+  position: Vec3;
+  rotation: Vec3;                    // radians (x, y, z)
+  clips: Record<string, number>;     // animation name -> clip index (e.g. { idle: 0, walk: 1 })
 }
 
 const M = '/models/';
+const defaultClips = (): Record<string, number> => ({ idle: 0, walk: 1 });
+
+const asset = (id: string, file: string, position: Vec3 = [0, 0, 0]): ModelAsset => ({
+  id,
+  path: `${M}${file}`,
+  scale: 1,
+  position,
+  rotation: [0, 0, 0],
+  clips: defaultClips(),
+});
 
 export const MODEL_ASSETS: Record<string, ModelAsset> = {
-  cat_warrior_purple: { id: 'cat_warrior_purple', path: `${M}black+purple+cat+warrior+3d+model.glb`, scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  cat_warrior:        { id: 'cat_warrior',        path: `${M}stylized+cat+warrior+3d+model.glb`,     scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  cat_fantasy:        { id: 'cat_fantasy',        path: `${M}fantasy+cat+alike+3d+model.glb`,        scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  fire_lion:          { id: 'fire_lion',          path: `${M}red+fire+lion+3d+model.glb`,            scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  lion_captain:       { id: 'lion_captain',       path: `${M}red+lion+captain+3d+model.glb`,         scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  detective_bear:     { id: 'detective_bear',     path: `${M}purple+detective+bear+3d+model.glb`,    scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  armored_knight:     { id: 'armored_knight',     path: `${M}fantasy+armored+knight+3d+model.glb`,   scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  demon_pirate:       { id: 'demon_pirate',       path: `${M}red+demon+pirate+3d+model.glb`,         scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  demon_human:        { id: 'demon_human',        path: `${M}fantasy+demon+human+character+3d+model.glb`, scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  robot:              { id: 'robot',              path: `${M}stylized+robot+3d+model.glb`,           scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  sakura_man:         { id: 'sakura_man',         path: `${M}sakura+man+3d+model.glb`,               scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  martial_boy:        { id: 'martial_boy',        path: `${M}martial+art+boy+character+3d+model.glb`, scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  muscle_man:         { id: 'muscle_man',         path: `${M}muscle+exercise+man+character+3d+model.glb`, scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
-  sunglasses_boy:     { id: 'sunglasses_boy',     path: `${M}orange+sunglassess+boy+3d+model.glb`,   scale: 1, yOffset: 0, idleClip: 0, walkClip: 1 },
+  cat_warrior_purple: asset('cat_warrior_purple', 'black+purple+cat+warrior+3d+model.glb', [0, -1, 0]),
+  cat_warrior: asset('cat_warrior', 'stylized+cat+warrior+3d+model.glb'),
+  cat_fantasy: asset('cat_fantasy', 'fantasy+cat+alike+3d+model.glb'),
+  fire_lion: asset('fire_lion', 'red+fire+lion+3d+model.glb'),
+  lion_captain: asset('lion_captain', 'red+lion+captain+3d+model.glb'),
+  detective_bear: asset('detective_bear', 'purple+detective+bear+3d+model.glb'),
+  armored_knight: asset('armored_knight', 'fantasy+armored+knight+3d+model.glb'),
+  demon_pirate: asset('demon_pirate', 'red+demon+pirate+3d+model.glb'),
+  demon_human: asset('demon_human', 'fantasy+demon+human+character+3d+model.glb'),
+  robot: asset('robot', 'stylized+robot+3d+model.glb'),
+  sakura_man: asset('sakura_man', 'sakura+man+3d+model.glb'),
+  martial_boy: asset('martial_boy', 'martial+art+boy+character+3d+model.glb'),
+  muscle_man: asset('muscle_man', 'muscle+exercise+man+character+3d+model.glb'),
+  sunglasses_boy: asset('sunglasses_boy', 'orange+sunglassess+boy+3d+model.glb'),
 };
 
 // The default player avatar is itself a yokai (user's choice).
