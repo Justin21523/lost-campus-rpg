@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { listExportableAreas, buildMapExport, applyMapImport } from '../game/export/mapExport';
+import { listExportableAreas, buildMapExport, applyMapImport, editorObjectCountsForArea } from '../game/export/mapExport';
 import { usePlayerStore } from '../stores/playerStore';
 import { useSceneEditStore } from '../stores/sceneEditStore';
 import { SEED_AREAS } from '../data/areas';
@@ -64,15 +64,17 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     // The world only renders the player's CURRENT area, so jump to an applied area if needed —
     // that's what makes the import "immediately update the map".
     const player = usePlayerStore.getState();
+    const target = r.appliedAreas[0];
     if (!r.appliedAreas.includes(player.currentAreaId)) {
-      const target = r.appliedAreas[0];
       const area = SEED_AREAS.find((a) => a.id === target);
       const sp = area?.spawnPoint ?? { x: 0, y: 1, z: 0 };
       player.travelToArea(target, sp);
-      setImportMsg(`✅ Imported ${created}; moved to ${area?.name ?? target}${skipped}.`);
-    } else {
-      setImportMsg(`✅ Imported ${created} into the current area${skipped}.`);
     }
+    // Live editor-layer totals for the area prove the data landed even if the 3D view is down.
+    const c = editorObjectCountsForArea(target);
+    const now = `area now holds ${c.yokai} yokai / ${c.npc} npc / ${c.trigger} trigger / ${c.scene} scene (editor)`;
+    const where = r.appliedAreas.includes(player.currentAreaId) ? 'current area' : (SEED_AREAS.find((a) => a.id === target)?.name ?? target);
+    setImportMsg(`✅ Imported ${created} → ${where}; ${now}${skipped}.`);
   };
   const onPickFile = (f?: File | null) => {
     if (!f) return;

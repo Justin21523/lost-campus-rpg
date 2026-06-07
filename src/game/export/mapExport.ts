@@ -15,7 +15,9 @@ import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
 import { useEditorEncounterStore } from '../../stores/editorEncounterStore';
 import { useEditorActivityStore } from '../../stores/editorActivityStore';
 import type { Area } from '../../types/area';
-import type { EditorTriggerType } from '../../types/editorTrigger';
+import type { EditorTrigger, EditorTriggerType } from '../../types/editorTrigger';
+import type { EditorEncounter } from '../../types/editorEncounter';
+import type { ActivityType } from '../../types/activity';
 import type { YokaiSpawnBehaviorType } from '../../types/worldContent';
 
 // Phase 104 — export a self-describing JSON describing how each map is built: a legend of
@@ -213,9 +215,11 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : und
 // Track the editor-object ids created by the LAST import per area, so a re-import REPLACES them
 // instead of stacking duplicates on top (which looks like "nothing changed"). Manually-placed
 // (F1) objects are never in this registry, so they're untouched. Persisted so it survives reloads.
-interface ImportRegistry { npc: Record<string, string[]>; yokai: Record<string, string[]>; trigger: Record<string, string[]>; scene: Record<string, string[]>; }
+interface ImportRegistry { npc: Record<string, string[]>; yokai: Record<string, string[]>; trigger: Record<string, string[]>; scene: Record<string, string[]>; encounter: Record<string, string[]>; activity: Record<string, string[]>; }
+type RegBucket = keyof ImportRegistry;
+const REG_BUCKETS: RegBucket[] = ['npc', 'yokai', 'trigger', 'scene', 'encounter', 'activity'];
 const IMPORT_REG_KEY = 'lost-yokai-map-import-ids';
-const emptyReg = (): ImportRegistry => ({ npc: {}, yokai: {}, trigger: {}, scene: {} });
+const emptyReg = (): ImportRegistry => ({ npc: {}, yokai: {}, trigger: {}, scene: {}, encounter: {}, activity: {} });
 function loadReg(): ImportRegistry {
   try { const r = JSON.parse(localStorage.getItem(IMPORT_REG_KEY) || ''); return r && typeof r === 'object' ? { ...emptyReg(), ...r } : emptyReg(); }
   catch { return emptyReg(); }
@@ -236,6 +240,8 @@ export function applyMapImport(raw: unknown): MapImportResult {
   const npcStore = useEditorNpcStore.getState();
   const yokaiStore = useEditorYokaiStore.getState();
   const triggerStore = useEditorTriggerStore.getState();
+  const encounterStore = useEditorEncounterStore.getState();
+  const activityStore = useEditorActivityStore.getState();
 
   // Replace semantics: for every area this file touches, remove the objects a previous import
   // created there, then re-create from the file — so editing positions in the JSON visibly moves
@@ -247,14 +253,67 @@ export function applyMapImport(raw: unknown): MapImportResult {
     (reg.npc[areaId] ?? []).forEach((id) => npcStore.removeNpc(id));
     (reg.yokai[areaId] ?? []).forEach((id) => yokaiStore.removeRule(id));
     (reg.trigger[areaId] ?? []).forEach((id) => triggerStore.removeTrigger(id));
+    (reg.encounter[areaId] ?? []).forEach((id) => encounterStore.removeEncounter(id));
+    (reg.activity[areaId] ?? []).forEach((id) => activityStore.removeActivity(id));
     const sceneIds = new Set(reg.scene[areaId] ?? []);
     if (sceneIds.size) useSceneEditStore.setState((s) => ({ added: s.added.filter((p) => !sceneIds.has(p.id)) }));
-    next.npc[areaId] = []; next.yokai[areaId] = []; next.trigger[areaId] = []; next.scene[areaId] = [];
+    for (const b of REG_BUCKETS) next[b][areaId] = [];
   }
   // Preserve registry entries for areas NOT in this file (their prior imports stay).
-  for (const k of ['npc', 'yokai', 'trigger', 'scene'] as const) {
-    for (const [areaId, ids] of Object.entries(reg[k])) if (!fileAreaIds.has(areaId)) next[k][areaId] = ids;
+  for (const b of REG_BUCKETS) {
+    for (const [areaId, ids] of Object.entries(reg[b])) if (!fileAreaIds.has(areaId)) next[b][areaId] = ids;
   }
+
+  // ── per-type creators (each writes a reversible editor layer + records its id for replace) ──
+  const mkNpc = (areaId: string, o: MapObject, countKey = 'npc'): void => {
+    const pos = asVec3(o.position); const p = o.params ?? {};
+    const id = npcStore.addNpc(areaId);
+    npcStore.updateNpc(id, {
+      ...(pos ? { position: pos } : {}),
+      ...(str(p.name) ? { displayName: str(p.name)! } : {}),
+      ...(str(p.role) ? { role: str(p.role)! } : {}),
+      ...(str(p.dialogueTreeId) ? { dialogueTreeId: str(p.dialogueTreeId)! } : {}),
+      ...(str(p.color) ? { color: str(p.color)! } : {}),
+      ...(str(p.interactionLabel) ? { interactionLabel: str(p.interactionLabel)! } : {}),
+      ...(str(o.model) ? { modelAssetId: str(o.model)! } : {}),
+    });
+    next.npc[areaId].push(id); bump(countKey);
+  };
+  const mkYokai = (areaId: string, o: MapObject, opts?: { behavior?: YokaiSpawnBehaviorType; yokaiId?: string; countKey?: string }): boolean => {
+    const pos = asVec3(o.position); const p = o.params ?? {};
+    const yokaiId = opts?.yokaiId ?? str(p.yokaiId) ?? str(o.sourceId);
+    if (!yokaiId) { result.skipped.push({ area: areaId, type: String(o.type), reason: 'missing yokaiId' }); return false; }
+    const id = yokaiStore.addRule(areaId, yokaiId);
+    const paramBehavior = str(p.behaviorType);
+    const behavior = opts?.behavior ?? (paramBehavior && BEHAVIORS.has(paramBehavior) ? paramBehavior as YokaiSpawnBehaviorType : undefined);
+    const combat = behavior === 'hostile' || behavior === 'boss';
+    yokaiStore.updateRule(id, {
+      ...(pos ? { position: pos } : {}),
+      ...(str(p.name) ? { name: str(p.name)! } : {}),
+      ...(behavior ? { behaviorType: behavior } : {}),
+      ...(num(p.level) !== undefined ? { level: num(p.level) } : {}),
+      ...(str(p.animation) ? { animation: str(p.animation) } : {}),
+      ...(num(p.spawnChance) !== undefined ? { spawnChance: num(p.spawnChance)! } : {}),
+      ...(str(p.color) ? { color: str(p.color)! } : {}),
+      ...(combat ? { encounterId: yokaiId } : {}),
+    });
+    next.yokai[areaId].push(id); bump(opts?.countKey ?? 'yokai'); return true;
+  };
+  const mkTrigger = (areaId: string, o: MapObject, tt: EditorTriggerType, patch: Partial<EditorTrigger>, countKey: string): void => {
+    const pos = asVec3(o.position);
+    const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Partial<EditorTrigger>;
+    const id = triggerStore.addTrigger(areaId, tt);
+    triggerStore.updateTrigger(id, { ...(pos ? { position: pos } : {}), ...clean });
+    next.trigger[areaId].push(id); bump(countKey);
+  };
+  const mkScene = (areaId: string, o: MapObject): boolean => {
+    const p = o.params ?? {};
+    const assetId = str(p.assetId) ?? str(o.model);
+    if (!assetId) { result.skipped.push({ area: areaId, type: String(o.type), reason: 'missing model/assetId' }); return false; }
+    const sid = `imp_${Math.random().toString(36).slice(2, 9)}`;
+    useSceneEditStore.setState((s) => ({ added: [...s.added, { id: sid, areaId, assetId, position: asVec3(o.position) ?? [0, 0, 0], rotation: asVec3(p.rotation) ?? [0, 0, 0], scale: num(p.scale) ?? 1 }] }));
+    next.scene[areaId].push(sid); bump('sceneModel'); return true;
+  };
 
   for (const area of file.areas) {
     const areaId = area?.id;
@@ -265,82 +324,86 @@ export function applyMapImport(raw: unknown): MapImportResult {
     const objects = Array.isArray(area.objects) ? area.objects : [];
     let touched = false;
     for (const o of objects) {
-      const type = o?.type;
-      const pos = asVec3(o?.position);
-      const params = (o?.params ?? {}) as Record<string, unknown>;
+      if (!o) continue;
+      const type = o.type;
+      const params = (o.params ?? {}) as Record<string, unknown>;
+      let ok = true;
       switch (type) {
-        case 'npc': {
-          const id = npcStore.addNpc(areaId);
-          npcStore.updateNpc(id, {
-            ...(pos ? { position: pos } : {}),
-            ...(str(params.name) ? { displayName: str(params.name)! } : {}),
-            ...(str(params.role) ? { role: str(params.role)! } : {}),
-            ...(str(params.dialogueTreeId) ? { dialogueTreeId: str(params.dialogueTreeId)! } : {}),
-            ...(str(params.color) ? { color: str(params.color)! } : {}),
-            ...(str(params.interactionLabel) ? { interactionLabel: str(params.interactionLabel)! } : {}),
-            ...(str(o.model) ? { modelAssetId: str(o.model)! } : {}),
-          });
-          next.npc[areaId].push(id);
-          bump('npc'); touched = true;
-          break;
-        }
+        // Characters
+        case 'npc': mkNpc(areaId, o); break;
+        case 'passerby': mkNpc(areaId, o, 'passerby'); break; // approximated as a static editor NPC
         case 'yokai':
-        case 'spawnYokai': {
-          const yokaiId = str(params.yokaiId) ?? str(o.sourceId);
-          if (!yokaiId || !getYokaiDefinition(yokaiId)) { result.skipped.push({ area: areaId, type: String(type), reason: `unknown yokaiId "${yokaiId}"` }); break; }
-          const id = yokaiStore.addRule(areaId, yokaiId);
-          const behavior = str(params.behaviorType);
-          yokaiStore.updateRule(id, {
-            ...(pos ? { position: pos } : {}),
-            ...(str(params.name) ? { name: str(params.name)! } : {}),
-            ...(behavior && BEHAVIORS.has(behavior) ? { behaviorType: behavior as YokaiSpawnBehaviorType } : {}),
-            ...(num(params.level) !== undefined ? { level: num(params.level) } : {}),
-            ...(str(params.animation) ? { animation: str(params.animation) } : {}),
-            ...(num(params.spawnChance) !== undefined ? { spawnChance: num(params.spawnChance)! } : {}),
-            ...(str(params.color) ? { color: str(params.color)! } : {}),
-          });
-          next.yokai[areaId].push(id);
-          bump('yokai'); touched = true;
-          break;
-        }
+        case 'spawnYokai': ok = mkYokai(areaId, o); break;
+        case 'encounter': ok = mkYokai(areaId, o, { behavior: 'hostile', yokaiId: str(params.enemyId) ?? str(o.sourceId), countKey: 'encounter' }); break;
+        case 'bossEncounter': ok = mkYokai(areaId, o, { behavior: 'boss', yokaiId: str(params.bossEncounterId) ?? str(o.sourceId), countKey: 'boss' }); break;
+        // Gameplay markers → editor triggers
+        case 'gate': mkTrigger(areaId, o, 'travelGate', { interactionLabel: str(params.label) ?? 'Travel', targetAreaId: str(params.targetAreaId) }, 'gate'); break;
+        case 'explorationPoint': mkTrigger(areaId, o, 'explorationPoint', { interactionLabel: str(params.label) ?? 'Investigate', discoveryText: str(params.discoveryText) }, 'explore'); break;
+        case 'restPoint': mkTrigger(areaId, o, 'interactionPoint', { interactionLabel: str(params.label) ?? 'Rest point' }, 'rest'); break;
+        case 'randomEvent': mkTrigger(areaId, o, 'randomEventTrigger', { interactionLabel: str(params.label) ?? 'Event' }, 'event'); break;
+        case 'questBoard': mkTrigger(areaId, o, 'questBoard', { interactionLabel: str(params.label) ?? 'Quest Board' }, 'questBoard'); break;
+        case 'item': mkTrigger(areaId, o, 'interactionPoint', { interactionLabel: `Item: ${str(params.itemId) ?? o.sourceId}` }, 'item'); break;
         case 'trigger': {
           const tt = str(params.triggerType);
-          if (!tt || !TRIGGER_TYPES.has(tt)) { result.skipped.push({ area: areaId, type: 'trigger', reason: `unknown triggerType "${tt}"` }); break; }
-          const id = triggerStore.addTrigger(areaId, tt as EditorTriggerType);
-          triggerStore.updateTrigger(id, {
-            ...(pos ? { position: pos } : {}),
-            ...(str(params.interactionLabel) ? { interactionLabel: str(params.interactionLabel)! } : {}),
-            ...(str(params.targetAreaId) ? { targetAreaId: str(params.targetAreaId) } : {}),
-            ...(str(params.encounterId) ? { encounterId: str(params.encounterId) } : {}),
-            ...(str(params.activityId) ? { activityId: str(params.activityId) } : {}),
-            ...(str(params.yokaiId) ? { yokaiId: str(params.yokaiId) } : {}),
-            ...(num(params.level) !== undefined ? { level: num(params.level) } : {}),
-          });
-          next.trigger[areaId].push(id);
-          bump('trigger'); touched = true;
+          if (!tt || !TRIGGER_TYPES.has(tt)) { result.skipped.push({ area: areaId, type: 'trigger', reason: `unknown triggerType "${tt}"` }); ok = false; break; }
+          mkTrigger(areaId, o, tt as EditorTriggerType, {
+            interactionLabel: str(params.interactionLabel),
+            targetAreaId: str(params.targetAreaId),
+            encounterId: str(params.encounterId),
+            activityId: str(params.activityId),
+            yokaiId: str(params.yokaiId),
+            level: num(params.level),
+          }, 'trigger');
           break;
         }
+        // Scenery (GLB set-pieces)
         case 'decoration':
-        case 'sceneModel': {
-          const assetId = str(params.assetId) ?? str(o.model);
-          if (!assetId) { result.skipped.push({ area: areaId, type: String(type), reason: 'missing model/assetId' }); break; }
-          const rotation = asVec3(params.rotation) ?? [0, 0, 0];
-          const scale = num(params.scale) ?? 1;
-          const sid = `imp_${Math.random().toString(36).slice(2, 9)}`;
-          useSceneEditStore.setState((s) => ({
-            added: [...s.added, { id: sid, areaId, assetId, position: pos ?? [0, 0, 0], rotation, scale }],
-          }));
-          next.scene[areaId].push(sid);
-          bump('sceneModel'); touched = true;
+        case 'sceneModel': ok = mkScene(areaId, o); break;
+        // Editor encounters (multi-enemy / boss data; fired by a linked battleTrigger)
+        case 'editorEncounter': {
+          const id = encounterStore.addEncounter(areaId);
+          const patch: Partial<EditorEncounter> = {
+            ...(str(params.displayName) ? { displayName: str(params.displayName)! } : {}),
+            ...(num(params.recommendedLevel) !== undefined ? { recommendedLevel: num(params.recommendedLevel)! } : {}),
+            ...(Array.isArray(params.enemyTeam) ? { enemyTeam: params.enemyTeam as EditorEncounter['enemyTeam'] } : {}),
+            ...(params.winCondition ? { winCondition: params.winCondition as EditorEncounter['winCondition'] } : {}),
+          };
+          encounterStore.updateEncounter(id, patch);
+          next.encounter[areaId].push(id); bump('editorEncounter');
           break;
         }
+        // Editor activities (mini-games; need a linked activityTrigger to start). Best-effort: create
+        // with the right type/zone so it appears in the Activity editor (arena fields not restored).
+        case 'activity': {
+          const at = (str(params.activityType) ?? 'race') as ActivityType;
+          const defId = activityStore.addActivity(areaId, at);
+          next.activity[areaId].push(defId); bump('activity');
+          break;
+        }
+        // No editor layer / no position — environment primitives are described in `environment`,
+        // not recreatable as placements. For new scenery use sceneModel (GLB) decorations.
         default:
-          result.skipped.push({ area: areaId, type: String(type), reason: 'authored-only type (not importable)' });
+          result.skipped.push({ area: areaId, type: String(type), reason: 'environment primitive — not a placeable object (use sceneModel for new scenery)' });
+          ok = false;
       }
+      if (ok) touched = true;
     }
     if (touched) result.appliedAreas.push(areaId);
   }
   saveReg(next);
   result.ok = result.appliedAreas.length > 0 || Object.keys(result.counts).length > 0;
   return result;
+}
+
+// Live counts of editor-layer objects currently in an area — lets the UI confirm an import actually
+// landed (independent of whether the 3D view is rendering).
+export function editorObjectCountsForArea(areaId: string): { npc: number; yokai: number; trigger: number; scene: number; encounter: number; activity: number } {
+  return {
+    npc: useEditorNpcStore.getState().addedNpcs.filter((n) => n.areaId === areaId).length,
+    yokai: useEditorYokaiStore.getState().rules.filter((r) => r.zoneId === areaId).length,
+    trigger: useEditorTriggerStore.getState().triggers.filter((t) => t.zoneId === areaId).length,
+    scene: useSceneEditStore.getState().added.filter((p) => p.areaId === areaId).length,
+    encounter: useEditorEncounterStore.getState().encounters.filter((e) => e.zoneId === areaId).length,
+    activity: useEditorActivityStore.getState().activities.filter((a) => a.def.zoneId === areaId).length,
+  };
 }
