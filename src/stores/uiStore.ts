@@ -36,7 +36,8 @@ export type PanelId =
   | 'activity'
   | 'saveSlots'
   | 'mapExport'
-  | 'graphics';
+  | 'graphics'
+  | 'yokaiPicker';
 
 interface UiState {
   activePanel: PanelId | null;

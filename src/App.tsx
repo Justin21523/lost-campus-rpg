@@ -15,6 +15,7 @@ import { CampaignController } from './game/campaign/CampaignController';
 import { SaveSlotsPanel } from './ui/SaveLoadHUD';
 import { MapExportPanel } from './ui/MapExportPanel';
 import { GraphicsSettingsPanel } from './ui/GraphicsSettingsPanel';
+import { YokaiPickerPanel } from './ui/YokaiPickerPanel';
 import { PerfHud, PerfHudProbe } from './ui/PerfHud';
 import { RenderTuner, AutoPerformanceMonitor } from './game/render/RenderTuner';
 import { useGraphicsSettingsStore } from './stores/graphicsSettingsStore';
@@ -510,6 +511,9 @@ const App: React.FC = () => {
       {/* Phase 105 (perf): graphics quality panel + FPS/draw-call meter */}
       <GraphicsSettingsPanel isOpen={activePanel === 'graphics'} onClose={closePanel} />
       <PerfHud />
+
+      {/* Phase 106: pick any yokai to play as (3D preview + live avatar swap) */}
+      <YokaiPickerPanel isOpen={activePanel === 'yokaiPicker'} onClose={closePanel} />
 
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />

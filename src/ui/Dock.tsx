@@ -24,6 +24,7 @@ const CORE: DockItem[] = [
 ];
 
 const YOKAI: DockItem[] = [
+  { id: 'yokaiPicker', label: 'Play as Yokai', icon: <Sparkles className="h-5 w-5" /> },
   { id: 'roster', label: 'Yokai', icon: <Users className="h-5 w-5" /> },
   { id: 'team', label: 'Team', icon: <Swords className="h-5 w-5" /> },
   { id: 'battleDeploy', label: 'Deploy', icon: <LayoutGrid className="h-5 w-5" /> },
