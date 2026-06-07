@@ -83,7 +83,6 @@ export const Dock = () => {
   const togglePanel = useUiStore((s) => s.togglePanel);
   const toggleHints = useUiStore((s) => s.toggleHints);
   const saveGame = useSaveStore((s) => s.saveGame);
-  const loadGame = useSaveStore((s) => s.loadGame);
 
   const renderGroup = (items: DockItem[]) =>
     items.map((it) => (
@@ -98,8 +97,8 @@ export const Dock = () => {
         {renderGroup(YOKAI)}
         <Divider />
         {renderGroup(SYSTEM)}
-        <IconAction label="Save" icon={<Save className="h-5 w-5" />} onClick={saveGame} />
-        <IconAction label="Load" icon={<Download className="h-5 w-5" />} onClick={() => loadGame()} />
+        <IconAction label="Quick Save" icon={<Save className="h-5 w-5" />} onClick={saveGame} />
+        <IconAction label="Saves" icon={<Download className="h-5 w-5" />} onClick={() => togglePanel('saveSlots')} />
         <IconAction label="Hints" icon={<HelpCircle className="h-5 w-5" />} onClick={toggleHints} />
         {isDev && (
           <>

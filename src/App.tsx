@@ -11,6 +11,7 @@ import { CampaignObjectiveHUD } from './ui/CampaignObjectiveHUD';
 import { CampaignEndingOverlay } from './ui/CampaignEndingOverlay';
 import { CampaignMilestoneToast } from './ui/CampaignMilestoneToast';
 import { CampaignController } from './game/campaign/CampaignController';
+import { SaveSlotsPanel } from './ui/SaveLoadHUD';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -448,6 +449,9 @@ const App: React.FC = () => {
       {/* Phase 101: main-story win celebration + chapter milestone toast */}
       <CampaignEndingOverlay />
       <CampaignMilestoneToast />
+
+      {/* Phase 102: multi-slot save / load */}
+      <SaveSlotsPanel isOpen={activePanel === 'saveSlots'} onClose={closePanel} />
 
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />

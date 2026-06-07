@@ -25,18 +25,85 @@ import { validateSaveData } from '../game/save/saveManager';
 
 const SAVE_KEY = 'lost-yokai-campus-save-v1';
 const LEGACY_SAVE_KEY = 'lost_yokai_save_v1';
+const INDEX_KEY = `${SAVE_KEY}::index`;
+const AUTOSAVE_ID = 'autosave';
+const slotKey = (id: string) => `${SAVE_KEY}::${id}`;
+
+// Phase 102 — multiple named save slots. The index lists each slot's metadata; each slot's
+// full SaveData lives under slotKey(id). The frequently-called autosave (autoSave()) writes
+// the currently-active slot (or a single 'autosave' slot), while the player can explicitly
+// save into new slots and load any of them.
+export interface SaveSlotMeta {
+  id: string;
+  name: string;
+  savedAt: string;
+  level: number;
+  areaId: string;
+  chapter: number;
+}
+
+function readIndex(): SaveSlotMeta[] {
+  try {
+    const raw = localStorage.getItem(INDEX_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? (arr as SaveSlotMeta[]) : [];
+  } catch { return []; }
+}
+function writeIndex(slots: SaveSlotMeta[]): void {
+  try { localStorage.setItem(INDEX_KEY, JSON.stringify(slots)); } catch { /* ignore */ }
+}
+function metaFromData(id: string, name: string, data: SaveData): SaveSlotMeta {
+  return { id, name, savedAt: data.lastSavedAt, level: data.playerLevel ?? 1, areaId: data.currentAreaId, chapter: data.campaign?.currentChapterIndex ?? 0 };
+}
+function upsertSlot(slots: SaveSlotMeta[], meta: SaveSlotMeta): SaveSlotMeta[] {
+  const next = [meta, ...slots.filter((s) => s.id !== meta.id)];
+  return next.sort((a, b) => (b.savedAt > a.savedAt ? 1 : b.savedAt < a.savedAt ? -1 : 0));
+}
+// One-time migration: fold a legacy single save into an 'autosave' slot so existing
+// players keep their progress and see it in the new slot list.
+function ensureMigrated(): SaveSlotMeta[] {
+  let slots = readIndex();
+  if (slots.length === 0) {
+    const legacy = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
+    if (legacy) {
+      try {
+        const d = JSON.parse(legacy) as SaveData;
+        localStorage.setItem(slotKey(AUTOSAVE_ID), legacy);
+        slots = [metaFromData(AUTOSAVE_ID, '自動存檔', d)];
+        writeIndex(slots);
+      } catch { /* ignore malformed legacy */ }
+    }
+  }
+  return slots;
+}
 
 interface SaveState {
   lastSaved: string | null;
-  saveGame: () => void;
-  loadGame: () => boolean;
+  activeSlotId: string | null;
+  slots: SaveSlotMeta[];
+  saveGame: () => void;                                   // autosave → active (or 'autosave') slot
+  loadGame: () => boolean;                                // load active / most-recent slot
   resetGame: () => void;
+  // Phase 102 — multi-slot API.
+  saveToSlot: (id?: string, name?: string) => string;     // returns the slot id written
+  loadSlot: (id: string) => boolean;
+  deleteSlot: (id: string) => void;
+  refreshSlots: () => void;
 }
 
-export const useSaveStore = create<SaveState>((set) => ({
+export const useSaveStore = create<SaveState>((set, get) => ({
   lastSaved: null,
+  activeSlotId: null,
+  slots: ensureMigrated(),
 
+  // Autosave: write the active slot (or the shared 'autosave' slot for a fresh game).
   saveGame: () => {
+    get().saveToSlot(get().activeSlotId ?? AUTOSAVE_ID);
+  },
+
+  // Phase 102 — write a save into a slot (new id if omitted) and update the index.
+  saveToSlot: (id, name) => {
+    const slotId = id ?? `slot_${Date.now().toString(36)}`;
     const randomEvents = useRandomEventStore.getState().getSaveData();
     const clock = useWorldClockStore.getState().getSaveData();
     const saveData: SaveData = {
@@ -83,19 +150,30 @@ export const useSaveStore = create<SaveState>((set) => ({
     };
 
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-      set({ lastSaved: saveData.lastSavedAt });
-      console.log('[SaveStore] Game saved successfully.');
+      localStorage.setItem(slotKey(slotId), JSON.stringify(saveData));
+      const existing = get().slots.find((s) => s.id === slotId);
+      const slotName = name ?? existing?.name ?? (slotId === AUTOSAVE_ID ? '自動存檔' : `存檔 ${get().slots.length + 1}`);
+      const slots = upsertSlot(get().slots, metaFromData(slotId, slotName, saveData));
+      writeIndex(slots);
+      set({ lastSaved: saveData.lastSavedAt, activeSlotId: slotId, slots });
+      console.log(`[SaveStore] Saved to slot ${slotId}.`);
     } catch (e) {
       console.error('[SaveStore] Failed to save game:', e);
     }
+    return slotId;
   },
 
+  // Continue: load the active slot, else the most recent.
   loadGame: () => {
+    const id = get().activeSlotId ?? get().slots[0]?.id;
+    return id ? get().loadSlot(id) : false;
+  },
+
+  loadSlot: (id) => {
     try {
-      const saved = localStorage.getItem(SAVE_KEY);
+      const saved = localStorage.getItem(slotKey(id));
       if (!saved) {
-        console.log('[SaveStore] No save data found.');
+        console.log('[SaveStore] No save data in slot', id);
         return false;
       }
 
@@ -188,8 +266,8 @@ export const useSaveStore = create<SaveState>((set) => ({
       notifyYokaiQuestProgress();
       useCampaignStore.getState().evaluateProgress();
 
-      set({ lastSaved: data.lastSavedAt });
-      console.log('[SaveStore] Game loaded successfully.');
+      set({ lastSaved: data.lastSavedAt, activeSlotId: id });
+      console.log(`[SaveStore] Loaded slot ${id}.`);
       return true;
     } catch (e) {
       console.error('[SaveStore] Failed to load game:', e);
@@ -221,7 +299,18 @@ export const useSaveStore = create<SaveState>((set) => ({
     useGeneratedContentStore.getState().reset();
     useActivityStore.getState().reset();
     useCampaignStore.getState().reset();
-    set({ lastSaved: null });
+    // New game = detach from any slot; existing slots are kept (delete them explicitly).
+    set({ lastSaved: null, activeSlotId: null });
     console.log('[SaveStore] Game reset.');
   },
+
+  // Phase 102 — delete a slot (its data + index entry).
+  deleteSlot: (id) => {
+    try { localStorage.removeItem(slotKey(id)); } catch { /* ignore */ }
+    const slots = get().slots.filter((s) => s.id !== id);
+    writeIndex(slots);
+    set({ slots, activeSlotId: get().activeSlotId === id ? null : get().activeSlotId });
+  },
+
+  refreshSlots: () => set({ slots: ensureMigrated() }),
 }));

@@ -33,7 +33,8 @@ export type PanelId =
   | 'yokaiDesigner'
   | 'generatedYokaiReview'
   | 'aiTools'
-  | 'activity';
+  | 'activity'
+  | 'saveSlots';
 
 interface UiState {
   activePanel: PanelId | null;

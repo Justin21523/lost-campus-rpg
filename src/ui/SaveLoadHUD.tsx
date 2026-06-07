@@ -1,35 +1,85 @@
+import { useEffect, useState } from 'react';
 import { useSaveStore } from '../stores/saveStore';
+import { SEED_AREAS } from '../data/areas';
 
-export const SaveLoadHUD = () => {
-  const { saveGame, loadGame, resetGame, lastSaved } = useSaveStore();
+// Phase 102 — multi-slot save / load panel. Lists every saved slot in a dropdown; the
+// player can overwrite the chosen slot, save into a brand-new slot, load any slot, or
+// delete one. Autosave keeps updating whichever slot is currently active.
+
+const areaName = (id: string) => SEED_AREAS.find((a) => a.id === id)?.name ?? id;
+const fmt = (iso: string) => { try { return new Date(iso).toLocaleString(); } catch { return iso; } };
+
+export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  const slots = useSaveStore((s) => s.slots);
+  const activeSlotId = useSaveStore((s) => s.activeSlotId);
+  const refreshSlots = useSaveStore((s) => s.refreshSlots);
+  const saveToSlot = useSaveStore((s) => s.saveToSlot);
+  const loadSlot = useSaveStore((s) => s.loadSlot);
+  const deleteSlot = useSaveStore((s) => s.deleteSlot);
+
+  const [picked, setPicked] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => { if (isOpen) refreshSlots(); }, [isOpen, refreshSlots]);
+
+  if (!isOpen) return null;
+  // Derive the effective selection (no setState-in-effect): explicit pick → active → newest.
+  const selectedId = picked ?? activeSlotId ?? slots[0]?.id ?? null;
+  const setSelectedId = setPicked;
+  const selected = slots.find((s) => s.id === selectedId) ?? null;
+  const flash = (m: string) => { setMsg(m); window.setTimeout(() => setMsg(null), 2500); };
 
   return (
-    <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-40">
-      <div className="flex gap-2">
-        <button 
-          onClick={saveGame}
-          className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-lg transition-colors flex items-center gap-2"
-        >
-          💾 Save
-        </button>
-        <button 
-          onClick={loadGame}
-          className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-lg transition-colors flex items-center gap-2"
-        >
-          📂 Load
-        </button>
-        <button 
-          onClick={resetGame}
-          className="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-lg transition-colors flex items-center gap-2"
-        >
-          🗑️ Reset
-        </button>
-      </div>
-      {lastSaved && (
-        <div className="text-xs text-gray-400 text-right bg-black/50 px-2 py-1 rounded">
-          Last saved: {new Date(lastSaved).toLocaleTimeString()}
+    <div className="pointer-events-auto absolute inset-0 z-[82] flex items-center justify-center bg-black/60 px-4">
+      <div className="w-full max-w-md rounded-2xl border border-blue-700/50 bg-slate-950/97 p-5 text-slate-200 shadow-2xl">
+        <div className="mb-3 flex items-center">
+          <h3 className="flex-1 text-base font-bold text-blue-100">💾 存檔 / 讀檔</h3>
+          <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
         </div>
-      )}
+
+        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400">存檔紀錄</label>
+        <select
+          value={selectedId ?? ''}
+          onChange={(e) => setSelectedId(e.target.value || null)}
+          className="mb-2 w-full rounded bg-slate-800 px-2 py-2 text-sm text-slate-100"
+        >
+          {slots.length === 0 && <option value="">(尚無存檔)</option>}
+          {slots.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} · Lv{s.level} · 第{s.chapter + 1}章 · {fmt(s.savedAt)}{s.id === activeSlotId ? ' ◀目前' : ''}
+            </option>
+          ))}
+        </select>
+
+        {selected && (
+          <p className="mb-3 text-[11px] text-slate-500">{areaName(selected.areaId)} · 儲存於 {fmt(selected.savedAt)}</p>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => { const id = saveToSlot(); setSelectedId(id); flash('已存到新槽。'); }}
+            className="rounded-md border border-emerald-700/50 bg-emerald-700/25 px-3 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/35"
+          >➕ 存到新槽</button>
+          <button
+            onClick={() => { if (selectedId) { saveToSlot(selectedId); flash('已覆寫此槽。'); } }}
+            disabled={!selectedId}
+            className="rounded-md border border-blue-700/50 bg-blue-700/25 px-3 py-2 text-sm font-semibold text-blue-100 hover:bg-blue-700/35 disabled:opacity-40"
+          >💾 覆寫此槽</button>
+          <button
+            onClick={() => { if (selectedId && loadSlot(selectedId)) { flash('已載入。'); onClose(); } else flash('載入失敗。'); }}
+            disabled={!selectedId}
+            className="rounded-md border border-amber-700/50 bg-amber-700/20 px-3 py-2 text-sm font-semibold text-amber-100 hover:bg-amber-700/30 disabled:opacity-40"
+          >📂 載入此槽</button>
+          <button
+            onClick={() => { if (selectedId) { deleteSlot(selectedId); setSelectedId(null); flash('已刪除。'); } }}
+            disabled={!selectedId}
+            className="rounded-md border border-red-700/50 bg-red-700/20 px-3 py-2 text-sm font-semibold text-red-100 hover:bg-red-700/30 disabled:opacity-40"
+          >🗑️ 刪除此槽</button>
+        </div>
+
+        {msg && <p className="mt-3 rounded bg-slate-900/70 px-2 py-1 text-center text-[12px] text-emerald-200">{msg}</p>}
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">「存到新槽」每次建立一筆新紀錄;載入某槽後,之後的自動存檔會更新該槽。</p>
+      </div>
     </div>
   );
 };
