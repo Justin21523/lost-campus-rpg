@@ -171,10 +171,15 @@ export const NpcPlaceholder = ({
 }) => {
   const npc = getNpcProfile(npcId);
   const questStatus = useQuestStore((s) => (questId ? s.quests[questId]?.status : undefined));
-  // Phase 96: also light up ❗ when this NPC has a generated quest to offer (board director).
+  // Phase 96/100: ❗ when this NPC has a generated quest to offer; ❓ when one is waiting
+  // to be turned in here.
   const hasGiverOffer = useQuestStore((s) => {
     void s.quests; // subscribe to quest changes
     return !!s.getOfferedQuestForNpc(npcId);
+  });
+  const hasTurnIn = useQuestStore((s) => {
+    void s.quests;
+    return !!s.getTurnInQuestForNpc(npcId);
   });
   if (!npc) return null;
 
@@ -185,9 +190,11 @@ export const NpcPlaceholder = ({
         : questStatus === 'InProgress'
           ? { text: '?', color: '#fb923c' }
           : null
-      : hasGiverOffer
-        ? { text: '!', color: '#fbbf24' }
-        : null;
+      : hasTurnIn
+        ? { text: '?', color: '#fb923c' }
+        : hasGiverOffer
+          ? { text: '!', color: '#fbbf24' }
+          : null;
 
   // Model-ready path — swap capsule stub for a real GLB when modelStatus === 'ready'.
   const body = npc.modelStatus === 'ready' && npc.modelAssetId

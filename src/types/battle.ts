@@ -1,4 +1,4 @@
-import type { StatusEffect } from './encounter';
+import type { StatusEffect, StatusKind } from './encounter';
 import type { BattleRewardSummary } from './encounter';
 import type { YokaiTribe, YokaiElement } from './yokai';
 
@@ -158,6 +158,8 @@ export interface BattleSkill {
   animationKey: string;      // stub key for a future animation pipeline
   effectKey: string;         // stub key for a future VFX pipeline
   tags: string[];
+  // Phase 100 — optional status the skill may inflict on the damage target(s).
+  inflicts?: { kind: StatusKind; chance: number; turns: number; magnitude?: number };
 }
 
 // Outcome handed back to the rest of the game when a battle ends.
@@ -185,6 +187,12 @@ export interface BattleLogEntry {
 }
 
 // Per-battle rules toggles.
+// Phase 100 — non-defeat-all victory conditions.
+export type BattleWinCondition =
+  | { type: 'defeatAll' }
+  | { type: 'surviveTurns'; turns: number }   // win once you outlast N rounds
+  | { type: 'protectLead' };                  // lose if your lead fighter falls
+
 export interface BattleConfig {
   maxPlayerSlots: number;
   maxEnemySlots: number;
@@ -193,6 +201,7 @@ export interface BattleConfig {
   allowEscape: boolean;
   enableDialogue: boolean;
   enableLLMSuggestions: boolean;
+  winCondition?: BattleWinCondition; // default: defeatAll
 }
 
 // Parameters to start a battle. `primaryEnemyId` is the single real enemy id

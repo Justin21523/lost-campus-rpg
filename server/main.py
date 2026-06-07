@@ -64,6 +64,7 @@ async def generate_dialogue(req: DialogueGenerationRequest):
             suggestedEmotion=data["suggestedEmotion"],
             suggestedNextAction=data["suggestedNextAction"],
             speakerLabel=speaker,
+            choice=data.get("choice"),
             metadata=build_metadata(config.LLM_MODEL_NAME),
         )
     except Exception as exc:

@@ -29,6 +29,10 @@ interface QuestState {
   getOfferedQuestForNpc: (npcId: string) => Quest | undefined;
   // Phase 98 — expire stale offered generated quests.
   pruneExpiredGenerated: () => void;
+  // Phase 100 — turn-in.
+  markReadyToTurnIn: (questId: string) => void;
+  turnInQuest: (questId: string) => void;
+  getTurnInQuestForNpc: (npcId: string) => Quest | undefined;
 }
 
 const createInitialQuests = () =>
@@ -158,6 +162,27 @@ export const useQuestStore = create<QuestState>((set, get) => ({
 
   getActiveGeneratedCount: () =>
     Object.values(get().quests).filter((q) => q.source === 'generated' && q.status === 'InProgress').length,
+
+  // Phase 100 — objectives done, awaiting turn-in to the giver.
+  markReadyToTurnIn: (questId) => set((s) => {
+    const q = s.quests[questId];
+    if (!q || q.readyToTurnIn) return s;
+    return { quests: { ...s.quests, [questId]: { ...q, readyToTurnIn: true } } };
+  }),
+
+  // Report back to the giver: complete the quest (grants rewards) and clear the flag.
+  turnInQuest: (questId) => {
+    const q = get().quests[questId];
+    if (!q || q.status !== 'InProgress') return;
+    get().completeQuest(questId);
+    set((s) => ({ quests: { ...s.quests, [questId]: { ...s.quests[questId], readyToTurnIn: false } } }));
+  },
+
+  // The quest a given NPC is waiting to receive back (objectives done, ready to turn in).
+  getTurnInQuestForNpc: (npcId) =>
+    Object.values(get().quests).find(
+      (q) => q.source === 'generated' && q.giverNpcId === npcId && q.status === 'InProgress' && q.readyToTurnIn,
+    ),
 
   // Phase 96 — the quest a given NPC is currently offering (generated, NotStarted, prereqs met).
   getOfferedQuestForNpc: (npcId) =>

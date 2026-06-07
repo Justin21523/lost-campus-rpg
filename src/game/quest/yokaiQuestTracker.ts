@@ -24,11 +24,17 @@ function evaluateOnce(): boolean {
       }
     }
 
-    // Auto-complete when every objective is done.
+    // When every objective is done: a generated quest with a giver NPC waits for turn-in
+    // (report back in person); everything else (seed quests) auto-completes as before.
     const fresh = useQuestStore.getState().quests[q.id];
     if (fresh && fresh.status === 'InProgress' && fresh.objectives.every((o) => o.isCompleted)) {
-      useQuestStore.getState().completeQuest(q.id);
-      changed = true;
+      if (fresh.source === 'generated' && fresh.giverNpcId && !fresh.readyToTurnIn) {
+        useQuestStore.getState().markReadyToTurnIn(q.id);
+        changed = true;
+      } else if (!(fresh.source === 'generated' && fresh.giverNpcId)) {
+        useQuestStore.getState().completeQuest(q.id);
+        changed = true;
+      }
     }
   }
 

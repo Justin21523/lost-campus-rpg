@@ -142,11 +142,30 @@ def validate_dialogue_draft(raw: str) -> dict:
         raise ValueError("All generated lines were empty after cleaning")
     emotion = str(data.get("suggestedEmotion", "neutral")).lower()
     next_action = str(data.get("suggestedNextAction", "none")).lower()
+    # Phase 100 — optional structured choice carrying a whitelisted effect. The frontend
+    # re-validates target ids; anything malformed is dropped (choice = None).
+    choice = None
+    raw_choice = data.get("choice")
+    if isinstance(raw_choice, dict):
+        text = str(raw_choice.get("text", "")).strip()[:80]
+        effect_type = str(raw_choice.get("effectType", "")).strip()
+        effect_target = raw_choice.get("effectTarget")
+        if text and effect_type in _DIALOGUE_EFFECT_WHITELIST:
+            choice = {
+                "text": text,
+                "effectType": effect_type,
+                "effectTarget": str(effect_target).strip()[:80] if effect_target else None,
+            }
     return {
         "lines": lines,
         "suggestedEmotion": emotion if emotion in _VALID_EMOTIONS else "neutral",
         "suggestedNextAction": next_action if next_action in _VALID_NEXT_ACTIONS else "none",
+        "choice": choice,
     }
+
+
+# Phase 100 — effect types an LLM dialogue choice may carry (frontend re-validates targets).
+_DIALOGUE_EFFECT_WHITELIST: frozenset[str] = frozenset({"startQuest", "setWorldFlag", "discoverYokai"})
 
 
 def validate_quest_draft_v44(raw: str) -> dict:

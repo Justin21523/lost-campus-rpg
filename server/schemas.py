@@ -63,11 +63,19 @@ class DialogueGenerationRequest(BaseModel):
     contextHint: str = ""
     mood: str = "neutral"
 
+class DialogueChoiceOut(BaseModel):
+    text: str
+    effectType: str  # startQuest | setWorldFlag | discoverYokai (whitelisted)
+    effectTarget: str | None = None
+
+
 class DialogueGenerationResult(BaseModel):
     lines: list[str]
     suggestedEmotion: str | None = None
     suggestedNextAction: str | None = None
     speakerLabel: str
+    # Phase 100 — optional structured choice with an effect (frontend re-validates).
+    choice: DialogueChoiceOut | None = None
     llmGenerated: bool = True
     metadata: LLMContentMetadata
 

@@ -152,10 +152,32 @@ function resolveActionInto(
   const actor = participants.find((p) => p.battleId === action.actorBattleId);
   if (!actor || !actor.isAlive) return entries;
 
+  // Phase 100 — control statuses gate the actor's action.
+  const incap = actor.statusEffects.find((s) => s.kind === 'freeze' || s.kind === 'sleep' || s.kind === 'stun');
+  if (incap) {
+    const word = incap.kind === 'freeze' ? 'frozen' : incap.kind === 'sleep' ? 'asleep' : 'stunned';
+    entries.push(makeLog(turnNumber, `${actor.displayName} is ${word} and can't move!`, actor.battleId));
+    return entries;
+  }
+  if (actor.statusEffects.some((s) => s.kind === 'silence') && (action.actionType === 'skill' || action.actionType === 'specialMove')) {
+    entries.push(makeLog(turnNumber, `${actor.displayName} is silenced and can't focus its power!`, actor.battleId));
+    return entries;
+  }
+  const confused = actor.statusEffects.some((s) => s.kind === 'confuse');
+
   const opponents = participants.filter((p) => p.side !== actor.side && p.isAlive);
   const allies = participants.filter((p) => p.side === actor.side && p.isAlive);
 
   const pickTarget = (): BattleParticipant | undefined => {
+    // Confused: half the time the attack lands on a random living combatant (incl. allies).
+    if (confused && Math.random() < 0.5) {
+      const all = participants.filter((p) => p.isAlive && p.battleId !== actor.battleId);
+      if (all.length > 0) {
+        const victim = all[Math.floor(Math.random() * all.length)];
+        if (victim.side === actor.side) entries.push(makeLog(turnNumber, `${actor.displayName} is confused and strikes an ally!`, actor.battleId));
+        return victim;
+      }
+    }
     if (action.targetBattleIds.length > 0) {
       const explicit = participants.find((p) => p.battleId === action.targetBattleIds[0] && p.isAlive);
       if (explicit) return explicit;
@@ -181,6 +203,16 @@ function resolveActionInto(
       applyHit(t, affDmg(actor, t, computeDamage(atk, power, effDefense(t))), turnNumber, entries);
     });
     if (superEff) entries.push(makeLog(turnNumber, 'Super effective! (type advantage)'));
+    // Phase 100 — the skill may inflict a status on surviving targets.
+    const inflicts = getBattleSkill(skillId)?.inflicts;
+    if (inflicts) {
+      targets.forEach((t) => {
+        if (t.isAlive && Math.random() < inflicts.chance) {
+          addStatusTo(t, inflicts.kind, inflicts.turns, inflicts.magnitude ?? 1);
+          entries.push(makeLog(turnNumber, `${t.displayName} is afflicted with ${inflicts.kind}!`));
+        }
+      });
+    }
     const kills = aliveBefore - targets.filter((t) => t.isAlive).length;
     grantGauge(gaugeGain + (actor.side === 'player' ? kills * SPECIAL_GAUGE_GAIN.defeatingEnemy : 0));
   };
@@ -437,6 +469,22 @@ function commitTurn(
     set({ participants, log });
     get().endBattle('player');
     return;
+  }
+
+  // Phase 100 — non-defeat-all win conditions.
+  const wc = s.config.winCondition;
+  if (wc?.type === 'surviveTurns' && s.turnNumber >= wc.turns) {
+    set({ participants, log: [...log, makeLog(s.turnNumber, `You outlasted ${wc.turns} rounds — victory!`)].slice(-MAX_LOG) });
+    get().endBattle('player');
+    return;
+  }
+  if (wc?.type === 'protectLead') {
+    const lead = participants.filter((p) => p.side === 'player').sort((a, b) => a.slotId - b.slotId)[0];
+    if (lead && !lead.isAlive) {
+      set({ participants, log: [...log, makeLog(s.turnNumber, `${lead.displayName} fell — the escort failed!`)].slice(-MAX_LOG) });
+      get().endBattle('enemy');
+      return;
+    }
   }
 
   // Advance within the player phase, or hand over to the enemy phase.

@@ -29,6 +29,10 @@ const STATUS_FX: Record<StatusKind, { label: string; color: string }> = {
   burn: { label: '🔥 BURN', color: '#fdba74' },
   poison: { label: '🧪 POISON', color: '#bef264' },
   stun: { label: '💫 STUN', color: '#fde047' },
+  freeze: { label: '❄ FREEZE', color: '#a5f3fc' },
+  sleep: { label: '💤 SLEEP', color: '#c4b5fd' },
+  silence: { label: '🤐 SILENCE', color: '#cbd5e1' },
+  confuse: { label: '❓ CONFUSE', color: '#f0abfc' },
 };
 
 function HitFloater({ text, color }: { text: string; color: string }) {

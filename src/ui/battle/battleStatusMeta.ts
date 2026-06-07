@@ -11,4 +11,8 @@ export const STATUS_META: Record<StatusKind, { label: string; cls: string }> = {
   defenseUp: { label: 'DEF▲', cls: 'bg-sky-500/30 text-sky-100' },
   regen: { label: '✚', cls: 'bg-emerald-500/30 text-emerald-100' },
   shield: { label: '🛡', cls: 'bg-cyan-500/30 text-cyan-100' },
+  freeze: { label: '❄', cls: 'bg-cyan-400/30 text-cyan-50' },
+  sleep: { label: '💤', cls: 'bg-violet-500/30 text-violet-100' },
+  silence: { label: '🤐', cls: 'bg-slate-500/30 text-slate-100' },
+  confuse: { label: '❓', cls: 'bg-fuchsia-500/30 text-fuchsia-100' },
 };

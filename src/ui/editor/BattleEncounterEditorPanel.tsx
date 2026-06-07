@@ -34,6 +34,23 @@ const Overview = ({ enc, set }: { enc: EditorEncounter; set: (p: Partial<EditorE
         </select>
       </Field>
       <Field label="recommendedLevel"><input type="number" min={1} value={enc.recommendedLevel} onChange={(e) => set({ recommendedLevel: parseInt(e.target.value, 10) || 1 })} className={inp} /></Field>
+      <Field label="勝利條件 (winCondition)">
+        <select
+          value={enc.winCondition?.type ?? 'defeatAll'}
+          onChange={(e) => {
+            const t = e.target.value;
+            set({ winCondition: t === 'surviveTurns' ? { type: 'surviveTurns', turns: enc.winCondition?.type === 'surviveTurns' ? enc.winCondition.turns : 5 } : t === 'protectLead' ? { type: 'protectLead' } : { type: 'defeatAll' } });
+          }}
+          className={inp}
+        >
+          <option value="defeatAll">defeatAll(擊敗全部)</option>
+          <option value="surviveTurns">surviveTurns(撐 N 回合)</option>
+          <option value="protectLead">protectLead(護主將)</option>
+        </select>
+      </Field>
+      {enc.winCondition?.type === 'surviveTurns' && (
+        <Field label="撐住回合數 (turns)"><input type="number" min={1} value={enc.winCondition.turns} onChange={(e) => set({ winCondition: { type: 'surviveTurns', turns: parseInt(e.target.value, 10) || 1 } })} className={inp} /></Field>
+      )}
       <Field label="triggerId (battle trigger)">
         <select value={enc.triggerId ?? ''} onChange={(e) => set({ triggerId: e.target.value || undefined })} className={inp}>
           <option value="">(none)</option>

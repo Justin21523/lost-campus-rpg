@@ -53,8 +53,16 @@ export interface DialogueGenerationResult {
   suggestedEmotion: string | null;
   suggestedNextAction: string | null;
   speakerLabel: string;
+  choice?: DialogueChoiceOut | null; // Phase 100 — optional structured choice
   llmGenerated: true;
   metadata: LLMContentMetadata;
+}
+
+// Phase 100 — optional structured choice the LLM may attach (whitelisted; re-validated client-side).
+export interface DialogueChoiceOut {
+  text: string;
+  effectType: string;        // startQuest | setWorldFlag | discoverYokai
+  effectTarget?: string | null;
 }
 
 // ── Quest Draft ───────────────────────────────────────────────────────────────

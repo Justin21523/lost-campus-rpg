@@ -81,6 +81,10 @@ const STATUS_META: Record<StatusKind, { label: string; cls: string }> = {
   defenseUp: { label: 'DEF▲', cls: 'text-sky-300' },
   regen: { label: '✚', cls: 'text-emerald-300' },
   shield: { label: '🛡', cls: 'text-cyan-300' },
+  freeze: { label: '❄', cls: 'text-cyan-200' },
+  sleep: { label: '💤', cls: 'text-violet-300' },
+  silence: { label: '🤐', cls: 'text-slate-300' },
+  confuse: { label: '❓', cls: 'text-fuchsia-300' },
 };
 
 const StatusBadges = ({ statuses }: { statuses: StatusEffect[] }) => {

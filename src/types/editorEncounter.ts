@@ -1,6 +1,7 @@
 // Phase 92 — an Editor-authored battle encounter: a multi-enemy team + optional boss
 // phases, battle dialogue, rewards. Persisted to its own store; started via
 // startEditorEncounter (linked from a Phase 91 battleTrigger). Never writes source files.
+import type { BattleWinCondition } from './battle';
 
 export interface EditorEnemySlot {
   yokaiId: string;
@@ -50,6 +51,7 @@ export interface EditorEncounter {
   battleDialogueSetId?: string;
   bossPhases?: EditorBossPhase[];
   battleDialogue?: EditorBattleDialogue;
+  winCondition?: BattleWinCondition; // Phase 100 — default defeatAll
 }
 
 export function createDefaultEncounter(id: string, zoneId: string): EditorEncounter {

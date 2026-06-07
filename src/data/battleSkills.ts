@@ -35,6 +35,7 @@ export const CORE_BATTLE_SKILLS: BattleSkill[] = [
     animationKey: 'anim_quick',
     effectKey: 'fx_slash',
     tags: ['physical', 'fast'],
+    inflicts: { kind: 'confuse', chance: 0.3, turns: 2 },
   },
   {
     id: 'skill_spirit_spark',
@@ -49,6 +50,7 @@ export const CORE_BATTLE_SKILLS: BattleSkill[] = [
     animationKey: 'anim_spark',
     effectKey: 'fx_spirit',
     tags: ['spirit'],
+    inflicts: { kind: 'freeze', chance: 0.35, turns: 1 },
   },
   {
     id: 'skill_guard',

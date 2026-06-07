@@ -23,6 +23,7 @@ export function BattleHUD() {
   const pendingActionType = useBattleStore((s) => s.pendingActionType);
   const log = useBattleStore((s) => s.log);
   const turnNumber = useBattleStore((s) => s.turnNumber);
+  const winCondition = useBattleStore((s) => s.config.winCondition);
   const rewardSummary = useBattleStore((s) => s.rewardSummary);
   const result = useBattleStore((s) => s.result);
 
@@ -50,6 +51,8 @@ export function BattleHUD() {
       <div className="flex items-center justify-center gap-2 pt-3">
         <span className="pointer-events-auto rounded-full bg-slate-900/85 px-4 py-1.5 text-sm font-bold shadow-lg ring-1 ring-white/10">
           ⚔ Turn {turnNumber} · {state === 'playerTurn' ? `${activePlayer?.displayName ?? ''}'s turn` : state}
+          {winCondition?.type === 'surviveTurns' && <span className="ml-2 text-amber-300">· 撐住 {Math.min(turnNumber, winCondition.turns)}/{winCondition.turns}</span>}
+          {winCondition?.type === 'protectLead' && <span className="ml-2 text-rose-300">· 護主將</span>}
         </span>
         <button
           type="button"

@@ -48,6 +48,55 @@ function startTree(tree: DialogueTree): void {
   useDialogueStore.getState().startDialogue(tree.id);
 }
 
+// Phase 100 — turn-in dialogue: objectives done, the player reports back to the giver.
+// The "report" choice carries a completeQuest effect (grants rewards via executeEffect).
+function buildTurnInTree(quest: Quest, npcName: string, flavorLines?: string[]): DialogueTree {
+  const treeId = `quest_turnin_${quest.id}`;
+  const nodes: Record<string, DialogueNode> = {
+    turnin: {
+      id: 'turnin',
+      speaker: npcName,
+      text: `關於「${quest.title}」— 你完成了嗎?`,
+      choices: [
+        { id: 'report', text: '回報任務(領取獎勵)', nextNodeId: 'thanks', effect: { type: 'completeQuest', questId: quest.id } },
+        { id: 'later', text: '還沒,等等', nextNodeId: 'wait' },
+      ],
+    },
+    thanks: { id: 'thanks', speaker: npcName, text: '做得好,這是你的獎勵!', nextNodeId: null },
+    wait: { id: 'wait', speaker: npcName, text: '完成後再來找我吧。', nextNodeId: null },
+  };
+  const lines = (flavorLines ?? []).filter((l) => l && l.trim());
+  let rootNodeId = 'turnin';
+  if (lines.length > 0) {
+    lines.forEach((line, i) => {
+      const id = `tflavor_${i}`;
+      nodes[id] = { id, speaker: npcName, text: line, nextNodeId: i < lines.length - 1 ? `tflavor_${i + 1}` : 'turnin' };
+    });
+    rootNodeId = 'tflavor_0';
+  }
+  return { id: treeId, rootNodeId, nodes };
+}
+
+export function openQuestTurnIn(quest: Quest, npcName: string): void {
+  if (!isLlmActive()) {
+    startTree(buildTurnInTree(quest, npcName));
+    return;
+  }
+  startTree({ id: `quest_turnin_${quest.id}`, rootNodeId: 'n', nodes: { n: { id: 'n', speaker: npcName, text: '…' } } });
+  void (async () => {
+    try {
+      const res = await generateDialogue({
+        speakerName: npcName, speakerType: 'npc', speakerRole: 'Quest Giver',
+        tone: `pleased the player finished: ${quest.title}`, maxLines: 2, language: 'zh-TW',
+        contextHint: `${quest.title} — ${quest.description}`,
+      });
+      startTree(buildTurnInTree(quest, npcName, res.lines));
+    } catch {
+      startTree(buildTurnInTree(quest, npcName));
+    }
+  })();
+}
+
 // Open the offer dialogue for a quest. Under takeover, generate flavor first (with a brief
 // thinking node) then show the offer; otherwise show the static offer immediately.
 export function openQuestOffer(quest: Quest, npcName: string): void {

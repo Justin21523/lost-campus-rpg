@@ -66,7 +66,10 @@ export interface BossEncounter {
 export type StatusKind =
   | 'burn' | 'poison'         // damage-over-time (on the enemy)
   | 'defenseDown' | 'stun'    // debuffs (on the enemy)
-  | 'attackUp' | 'defenseUp' | 'regen' | 'shield'; // buffs (on party members)
+  | 'attackUp' | 'defenseUp' | 'regen' | 'shield' // buffs (on party members)
+  // Phase 100 — control statuses.
+  | 'freeze' | 'sleep'        // incapacitate: skip the turn
+  | 'silence' | 'confuse';    // silence: no skills · confuse: may hit the wrong target
 
 export interface StatusEffect {
   kind: StatusKind;

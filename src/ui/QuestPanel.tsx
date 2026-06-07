@@ -78,6 +78,9 @@ const QuestEntry = ({ quest }: { quest: Quest }) => (
         <ObjectiveRow key={obj.id} obj={obj} />
       ))}
     </ul>
+    {quest.readyToTurnIn && quest.giverNpcId && (
+      <p className="mt-2 rounded bg-amber-900/30 px-2 py-1 text-[11px] font-semibold text-amber-300">✓ 完成!回報給 {quest.giverNpcId}</p>
+    )}
   </div>
 );
 

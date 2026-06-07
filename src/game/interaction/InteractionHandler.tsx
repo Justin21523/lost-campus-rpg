@@ -33,7 +33,7 @@ import { getGeneratedAreas } from '../generation/runtime/generatedRuntime';
 import { startEncounterBattle } from '../battle/startEncounterBattle';
 import { fireEditorTrigger } from '../editor/fireEditorTrigger';
 import { getEditorTrigger } from '../../stores/editorTriggerStore';
-import { openQuestOffer } from '../quest/questOfferDialogue';
+import { openQuestOffer, openQuestTurnIn } from '../quest/questOfferDialogue';
 import { useUiStore } from '../../stores/uiStore';
 import { isLlmActive } from '../../stores/llmSettingsStore';
 import { startLlmNpcDialogue } from '../llm/liveDialogue';
@@ -61,6 +61,13 @@ export const InteractionHandler = () => {
           notifyYokaiQuestProgress();
           // Phase 96: if this NPC has a generated quest to offer, open the offer dialogue
           // (accept via a startQuest choice) instead of their normal conversation.
+          // Phase 100: if a completed generated quest is waiting to be turned in here, do that first.
+          const turnIn = useQuestStore.getState().getTurnInQuestForNpc(currentTargetId);
+          if (turnIn) {
+            openQuestTurnIn(turnIn, npc?.name ?? 'NPC');
+            useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
+            return;
+          }
           const offered = useQuestStore.getState().getOfferedQuestForNpc(currentTargetId);
           if (offered) {
             openQuestOffer(offered, npc?.name ?? 'NPC');

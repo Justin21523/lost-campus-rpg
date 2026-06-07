@@ -37,3 +37,10 @@ Respond with JSON ONLY (no markdown fences, no extra text):
 
 Valid emotions: neutral, happy, worried, suspicious, excited, tired, angry, mysterious
 Valid nextActions: none, offer_quest, give_hint, warn_player, ask_question, end_conversation
+
+OPTIONAL — only when it fits naturally, you MAY add a single actionable "choice" the player
+can pick, e.g.:
+{{"choice": {{"text": "I'll help.", "effectType": "startQuest", "effectTarget": "<id from Active Quests>"}}}}
+- effectType must be one of: startQuest, setWorldFlag, discoverYokai.
+- effectTarget for startQuest must be an id taken from the Active Quests list above (never invent ids).
+- If nothing fits, OMIT the choice field entirely. Most replies should have no choice.

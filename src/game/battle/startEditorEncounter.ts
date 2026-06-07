@@ -24,6 +24,8 @@ export function startEditorEncounter(enc: EditorEncounter): boolean {
   useBattleStore.getState().startBattle({
     playerParticipants: buildPlayerParticipants(),
     enemyParticipants,
+    // Phase 100 — non-defeat-all win condition from the editor.
+    ...(enc.winCondition ? { config: { winCondition: enc.winCondition } } : {}),
   });
   return true;
 }

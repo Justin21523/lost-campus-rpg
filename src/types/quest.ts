@@ -33,4 +33,6 @@ export interface Quest {
   // Phase 98 — generated offered quests expire if not accepted (keeps the board fresh).
   createdAt?: number;
   expiresAt?: number;
+  // Phase 100 — objectives done but awaiting turn-in to the giver NPC (generated quests).
+  readyToTurnIn?: boolean;
 }
