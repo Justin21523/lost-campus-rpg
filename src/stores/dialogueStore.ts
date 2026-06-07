@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import type { DialogueTree } from '../types/dialogue';
+import type { DialogueTree, DialogueNode } from '../types/dialogue';
 import { getDialogueTree } from '../game/dialogue/dialogueRegistry';
 import { executeEffect } from '../game/executeEffect';
+import { evaluateCondition } from '../game/evaluateCondition';
 
 interface DialogueState {
   isActive: boolean;
@@ -16,61 +17,94 @@ interface DialogueState {
   clearTempTrees: () => void;
 }
 
-export const useDialogueStore = create<DialogueState>((set, get) => ({
-  isActive: false,
-  currentTreeId: null,
-  currentNodeId: null,
-  tempTrees: [],
+// Phase 101 — node-entry actions must fire exactly once per visit; remember the last node
+// whose actions we ran so re-renders / repeat navigation don't re-trigger them.
+let lastActionedKey: string | null = null;
 
-  startDialogue: (treeId, startNodeId) => {
-    const tree = get().tempTrees.find((t) => t.id === treeId) ?? getDialogueTree(treeId);
-    if (tree) {
-      const nodeId = startNodeId ?? tree.rootNodeId;
-      set({ isActive: true, currentTreeId: treeId, currentNodeId: nodeId });
+export const useDialogueStore = create<DialogueState>((set, get) => {
+  const resolveTree = (treeId: string): DialogueTree | undefined =>
+    get().tempTrees.find((t) => t.id === treeId) ?? getDialogueTree(treeId);
+
+  // Enter a node: honor node-level conditions (redirect to fallbackNodeId when unmet),
+  // commit it as the current node, then fire its entry actions once.
+  const enterNode = (treeId: string, nodeId: string): void => {
+    const tree = resolveTree(treeId);
+    let node: DialogueNode | undefined = tree?.nodes[nodeId];
+    let guard = 0;
+    while (node && node.conditions && node.conditions.length > 0 && !node.conditions.every(evaluateCondition)) {
+      const fb = node.fallbackNodeId;
+      if (!fb) { get().endDialogue(); return; }
+      nodeId = fb;
+      node = tree?.nodes[fb];
+      if (++guard > 32) { get().endDialogue(); return; } // safety: broken fallback chain
     }
-  },
+    if (!node) { get().endDialogue(); return; }
 
-  selectChoice: (choiceId) => {
-    const { currentTreeId, currentNodeId } = get();
-    if (!currentTreeId || !currentNodeId) return;
+    set({ isActive: true, currentTreeId: treeId, currentNodeId: nodeId });
 
-    const tree = get().tempTrees.find((t) => t.id === currentTreeId) ?? getDialogueTree(currentTreeId);
-    const currentNode = tree?.nodes[currentNodeId];
-    const selected = currentNode?.choices?.find((c) => c.id === choiceId);
-    if (!selected) return;
-
-    if (selected.effect) {
-      executeEffect(selected.effect);
+    const key = `${treeId}::${nodeId}`;
+    if (node.actions && node.actions.length > 0 && lastActionedKey !== key) {
+      lastActionedKey = key;
+      node.actions.forEach(executeEffect);
     }
+  };
 
-    if (selected.nextNodeId) {
-      set({ currentNodeId: selected.nextNodeId });
-    } else {
-      get().endDialogue();
-    }
-  },
+  return {
+    isActive: false,
+    currentTreeId: null,
+    currentNodeId: null,
+    tempTrees: [],
 
-  advanceDialogue: () => {
-    const { currentTreeId, currentNodeId } = get();
-    if (!currentTreeId || !currentNodeId) return;
-    const tree = get().tempTrees.find((t) => t.id === currentTreeId) ?? getDialogueTree(currentTreeId);
-    const node = tree?.nodes[currentNodeId];
-    if (node?.nextNodeId) {
-      set({ currentNodeId: node.nextNodeId });
-    } else {
-      get().endDialogue();
-    }
-  },
+    startDialogue: (treeId, startNodeId) => {
+      const tree = resolveTree(treeId);
+      if (!tree) return;
+      lastActionedKey = null;
+      enterNode(treeId, startNodeId ?? tree.rootNodeId);
+    },
 
-  endDialogue: () => {
-    set({ isActive: false, currentTreeId: null, currentNodeId: null });
-  },
+    selectChoice: (choiceId) => {
+      const { currentTreeId, currentNodeId } = get();
+      if (!currentTreeId || !currentNodeId) return;
 
-  registerTempTree: (tree) => {
-    set((s) => ({ tempTrees: [...s.tempTrees, tree] }));
-  },
+      const tree = resolveTree(currentTreeId);
+      const currentNode = tree?.nodes[currentNodeId];
+      const selected = currentNode?.choices?.find((c) => c.id === choiceId);
+      if (!selected) return;
 
-  clearTempTrees: () => {
-    set({ tempTrees: [] });
-  },
-}));
+      if (selected.effect) {
+        executeEffect(selected.effect);
+      }
+
+      if (selected.nextNodeId) {
+        enterNode(currentTreeId, selected.nextNodeId);
+      } else {
+        get().endDialogue();
+      }
+    },
+
+    advanceDialogue: () => {
+      const { currentTreeId, currentNodeId } = get();
+      if (!currentTreeId || !currentNodeId) return;
+      const tree = resolveTree(currentTreeId);
+      const node = tree?.nodes[currentNodeId];
+      if (node?.nextNodeId) {
+        enterNode(currentTreeId, node.nextNodeId);
+      } else {
+        get().endDialogue();
+      }
+    },
+
+    endDialogue: () => {
+      lastActionedKey = null;
+      set({ isActive: false, currentTreeId: null, currentNodeId: null });
+    },
+
+    registerTempTree: (tree) => {
+      set((s) => ({ tempTrees: [...s.tempTrees, tree] }));
+    },
+
+    clearTempTrees: () => {
+      set({ tempTrees: [] });
+    },
+  };
+});

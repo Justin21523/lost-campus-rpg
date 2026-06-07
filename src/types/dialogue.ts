@@ -1,15 +1,33 @@
+// Phase 101 — speaker emotion for a node (drives portrait tint / future expressions).
+export type DialogueEmotion =
+  | 'neutral'
+  | 'happy'
+  | 'sad'
+  | 'angry'
+  | 'surprised'
+  | 'worried'
+  | 'thinking'
+  | 'excited';
+
 export interface DialogueNode {
   id: string;
   speaker: string;
   text: string;
   nextNodeId?: string | null;
   choices?: DialogueChoice[];
+  // Phase 101 — node-level extensions (all optional, backward-compatible):
+  emotion?: DialogueEmotion;          // portrait mood
+  actions?: DialogueEffect[];         // effects fired once when the node is entered
+  conditions?: DialogueCondition[];   // all must pass on entry, else jump to fallbackNodeId/end
+  fallbackNodeId?: string | null;     // redirect target when conditions fail
 }
 
 export interface DialogueTree {
   id: string;
   rootNodeId: string;
   nodes: Record<string, DialogueNode>;
+  // Phase 101 — opt-in: allow cycles back to a visited node without a validation error.
+  allowLoop?: boolean;
 }
 
 // Discriminated union — each condition type carries its own required fields
@@ -20,15 +38,27 @@ export type DialogueCondition =
   | { type: 'objectiveCompleted'; questId: string; objectiveId: string }
   | { type: 'doorUnlocked'; doorId: string }
   | { type: 'codexDiscovered'; yokaiId: string }
-  | { type: 'worldFlagSet'; flag: string };
+  | { type: 'worldFlagSet'; flag: string }
+  // Phase 101 — new condition kinds.
+  | { type: 'hasYokai'; yokaiId: string }
+  | { type: 'friendshipLevel'; yokaiId: string; level: number }
+  | { type: 'playerLevel'; level: number };
 
 export type DialogueEffect =
-  | { type: 'addItem'; itemId: string }
+  | { type: 'addItem'; itemId: string; quantity?: number }
   | { type: 'updateObjective'; questId: string; objectiveId: string }
   | { type: 'startQuest'; questId: string }
   | { type: 'discoverYokai'; yokaiId: string }
   | { type: 'setWorldFlag'; flag: string }
-  | { type: 'completeQuest'; questId: string };
+  | { type: 'completeQuest'; questId: string }
+  // Phase 101 — new effect kinds.
+  | { type: 'giveItem'; itemId: string; quantity?: number }
+  | { type: 'completeObjective'; questId: string; objectiveId: string }
+  | { type: 'increaseFriendship'; yokaiId: string; amount?: number }
+  | { type: 'openShop'; shopId?: string }
+  | { type: 'startActivity'; activityId: string }
+  | { type: 'startBattle'; enemyId: string }
+  | { type: 'closeDialogue' };
 
 export interface DialogueChoice {
   id: string;

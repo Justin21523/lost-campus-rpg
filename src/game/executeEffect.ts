@@ -3,14 +3,21 @@ import { useInventoryStore } from '../stores/inventoryStore';
 import { useQuestStore } from '../stores/questStore';
 import { useCodexStore } from '../stores/codexStore';
 import { useFlagStore } from '../stores/flagStore';
+import { useFriendshipStore } from '../stores/friendshipStore';
+import { useActivityStore } from '../stores/activityStore';
+import { useDialogueStore } from '../stores/dialogueStore';
+import { startEncounterBattle } from './battle/startEncounterBattle';
+import { notifyYokaiQuestProgress } from './quest/yokaiQuestTracker';
 import { autoSave } from './save/autoSave';
 
 export function executeEffect(effect: DialogueEffect): void {
   switch (effect.type) {
     case 'addItem':
-      useInventoryStore.getState().addItem(effect.itemId, 1);
+    case 'giveItem':
+      useInventoryStore.getState().addItem(effect.itemId, effect.quantity ?? 1);
       break;
     case 'updateObjective':
+    case 'completeObjective':
       useQuestStore.getState().updateObjective(effect.questId, effect.objectiveId, true);
       break;
     case 'startQuest':
@@ -25,6 +32,25 @@ export function executeEffect(effect: DialogueEffect): void {
     case 'setWorldFlag':
       useFlagStore.getState().setFlag(effect.flag);
       break;
+    // Phase 101 — new effect kinds.
+    case 'increaseFriendship':
+      useFriendshipStore.getState().addFriendship(effect.yokaiId, effect.amount ?? 10);
+      break;
+    case 'startActivity':
+      useActivityStore.getState().startActivity(effect.activityId);
+      break;
+    case 'startBattle':
+      startEncounterBattle(effect.enemyId);
+      break;
+    case 'openShop':
+      // No shop system yet — set a reserved flag the future shop phase can react to.
+      useFlagStore.getState().setFlag(`shop_open_${effect.shopId ?? 'default'}`);
+      break;
+    case 'closeDialogue':
+      useDialogueStore.getState().endDialogue();
+      break;
   }
+  // Quest objectives may depend on any of the above (friendship, items, flags…).
+  notifyYokaiQuestProgress();
   autoSave();
 }

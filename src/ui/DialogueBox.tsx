@@ -7,7 +7,22 @@ import { useQuestStore } from '../stores/questStore';
 import { useDoorStore } from '../stores/doorStore';
 import { useCodexStore } from '../stores/codexStore';
 import { useFlagStore } from '../stores/flagStore';
-import type { DialogueChoice } from '../types/dialogue';
+import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
+import { useFriendshipStore } from '../stores/friendshipStore';
+import { useProgressionStore } from '../stores/progressionStore';
+import type { DialogueChoice, DialogueEmotion } from '../types/dialogue';
+
+// Phase 101 — light portrait tint per speaker emotion.
+const EMOTION_TINT: Record<DialogueEmotion, string> = {
+  neutral: 'border-cyan-300/50 bg-cyan-950 text-cyan-100',
+  happy: 'border-emerald-300/50 bg-emerald-950 text-emerald-100',
+  sad: 'border-sky-300/50 bg-sky-950 text-sky-100',
+  angry: 'border-red-400/50 bg-red-950 text-red-100',
+  surprised: 'border-amber-300/50 bg-amber-950 text-amber-100',
+  worried: 'border-violet-300/50 bg-violet-950 text-violet-100',
+  thinking: 'border-slate-300/50 bg-slate-800 text-slate-100',
+  excited: 'border-pink-300/50 bg-pink-950 text-pink-100',
+};
 
 export const DialogueBox = () => {
   const { isActive, currentTreeId, currentNodeId, tempTrees, selectChoice, advanceDialogue, endDialogue } =
@@ -17,6 +32,9 @@ export const DialogueBox = () => {
   const isDoorUnlocked = useDoorStore((state) => state.isUnlocked);
   const unlockedYokaiIds = useCodexStore((state) => state.unlockedYokaiIds);
   const flags = useFlagStore((state) => state.flags);
+  const rosterInstances = useYokaiRosterStore((state) => state.instances);
+  const friendship = useFriendshipStore((state) => state.friendship);
+  const playerLevel = useProgressionStore((state) => state.level);
 
   // Resolve from runtime temp trees first, then seed ⊕ editor trees (Phase 88).
   const tree = tempTrees.find((t) => t.id === currentTreeId) ?? getDialogueTree(currentTreeId);
@@ -48,11 +66,17 @@ export const DialogueBox = () => {
           return unlockedYokaiIds.includes(cond.yokaiId);
         case 'worldFlagSet':
           return flags[cond.flag] === true;
+        case 'hasYokai':
+          return rosterInstances.some((i) => i.yokaiId === cond.yokaiId);
+        case 'friendshipLevel':
+          return (friendship[cond.yokaiId] ?? 0) >= cond.level;
+        case 'playerLevel':
+          return playerLevel >= cond.level;
         default:
           return false;
       }
     });
-  }, [choices, hasItem, quests, isDoorUnlocked, unlockedYokaiIds, flags]);
+  }, [choices, hasItem, quests, isDoorUnlocked, unlockedYokaiIds, flags, rosterInstances, friendship, playerLevel]);
 
   const activeQuestCount = useMemo(
     () => Object.values(quests).filter((q) => q.status === 'InProgress').length,
@@ -140,7 +164,7 @@ export const DialogueBox = () => {
               className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold ${
                 node.speaker === 'System'
                   ? 'border-slate-500/60 bg-slate-800 text-slate-200'
-                  : 'border-cyan-300/50 bg-cyan-950 text-cyan-100'
+                  : EMOTION_TINT[node.emotion ?? 'neutral']
               }`}
             >
               {node.speaker.charAt(0)}

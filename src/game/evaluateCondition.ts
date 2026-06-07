@@ -4,6 +4,9 @@ import { useQuestStore } from '../stores/questStore';
 import { useDoorStore } from '../stores/doorStore';
 import { useCodexStore } from '../stores/codexStore';
 import { useFlagStore } from '../stores/flagStore';
+import { useFriendshipStore } from '../stores/friendshipStore';
+import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
+import { useProgressionStore } from '../stores/progressionStore';
 import { DEBUG_EXPLORATION_ENABLED } from './debug/debugMode';
 
 export function evaluateCondition(cond: DialogueCondition): boolean {
@@ -26,5 +29,12 @@ export function evaluateCondition(cond: DialogueCondition): boolean {
       return useCodexStore.getState().isUnlocked(cond.yokaiId);
     case 'worldFlagSet':
       return useFlagStore.getState().hasFlag(cond.flag);
+    // Phase 101 — new condition kinds.
+    case 'hasYokai':
+      return useYokaiRosterStore.getState().hasYokai(cond.yokaiId);
+    case 'friendshipLevel':
+      return useFriendshipStore.getState().getLevel(cond.yokaiId) >= cond.level;
+    case 'playerLevel':
+      return useProgressionStore.getState().level >= cond.level;
   }
 }
