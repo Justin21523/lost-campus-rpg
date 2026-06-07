@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useCampaignStore } from '../stores/campaignStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { useQuestStore } from '../stores/questStore';
 import { MAIN_CAMPAIGN } from '../data/campaignSpine';
+import { playSfx } from '../game/audio/sfxEngine';
 
 // Phase 101 — full-screen win celebration shown once the final chapter completes. The
 // dismiss flag persists in the save so it only appears once.
@@ -15,7 +17,10 @@ export const CampaignEndingOverlay = () => {
   const recruited = useYokaiRosterStore((s) => s.instances.length);
   const completedQuests = useQuestStore((s) => Object.values(s.quests).filter((q) => q.status === 'Completed').length);
 
-  if (!completed || dismissed) return null;
+  const show = completed && !dismissed;
+  useEffect(() => { if (show) playSfx('victory'); }, [show]);
+
+  if (!show) return null;
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-[95] flex items-center justify-center bg-black/80 px-4">

@@ -10,7 +10,33 @@ import type { BossStrategySaveData } from '../../types/boss';
 const VALID_TIMES_OF_DAY: TimeOfDay[] = ['dawn', 'day', 'evening', 'night'];
 const VALID_WEATHER: WeatherCondition[] = ['clear', 'rain', 'fog'];
 
-const CURRENT_VERSION = 1;
+// Phase 103 — bump this whenever the save shape changes AND add a MIGRATIONS[oldVersion]
+// entry below. Old saves are upgraded (never discarded); only future / gapped versions are
+// refused. Exported so saveStore stamps the current version on every write.
+const CURRENT_VERSION = 2;
+export const SAVE_VERSION = CURRENT_VERSION;
+
+type RawSave = Record<string, unknown>;
+
+// Each migrator takes a save at version N and returns it shaped for version N+1.
+const MIGRATIONS: Record<number, (raw: RawSave) => RawSave> = {
+  // v1 → v2: framework bootstrap. The whitelist rebuild below fills any missing fields,
+  // so this just normalises the version stamp.
+  1: (raw) => ({ ...raw, saveVersion: 2 }),
+};
+
+// Upgrade a raw save to CURRENT_VERSION, or null if it can't be (future / gapped version).
+function migrate(raw: RawSave): RawSave | null {
+  let cur = raw;
+  let guard = 0;
+  while (typeof cur.saveVersion === 'number' && cur.saveVersion < CURRENT_VERSION) {
+    const m = MIGRATIONS[cur.saveVersion];
+    if (!m || guard++ > 50) return null; // missing migrator / loop guard
+    cur = m(cur);
+  }
+  if (cur.saveVersion !== CURRENT_VERSION) return null; // future or non-numeric version
+  return cur;
+}
 
 function isPositionLike(v: unknown): v is { x: number; y: number; z: number } {
   return (
@@ -33,11 +59,13 @@ function getLocalDateKey(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function validateSaveData(raw: unknown): SaveData | null {
-  if (!isRecord(raw)) return null;
+export function validateSaveData(rawInput: unknown): SaveData | null {
+  if (!isRecord(rawInput)) return null;
 
-  if (raw.saveVersion !== CURRENT_VERSION) {
-    console.warn(`[saveManager] Incompatible save version (${raw.saveVersion}), discarding.`);
+  // Phase 103 — upgrade older saves through the migration chain before validating.
+  const raw = migrate(rawInput as RawSave);
+  if (!raw) {
+    console.warn(`[saveManager] Incompatible/un-migratable save version (${(rawInput as RawSave).saveVersion}), discarding.`);
     return null;
   }
 

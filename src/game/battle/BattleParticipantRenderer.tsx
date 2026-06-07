@@ -5,6 +5,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import type { Group, Mesh } from 'three';
 import { YokaiRenderer } from '../yokai/YokaiRenderer';
 import { resolveYokaiVisual } from '../yokai/YokaiModelResolver';
+import { playSfx } from '../audio/sfxEngine';
 import { useBattleAnimationStore } from '../../stores/battleAnimationStore';
 import type { BattleParticipant } from '../../types/battle';
 import type { StatusKind } from '../../types/encounter';
@@ -108,6 +109,7 @@ export function BattleParticipantRenderer({
     const delta = participant.currentHp - prevHp.current;
     prevHp.current = participant.currentHp;
     lastHit.current = performance.now();
+    playSfx(delta < 0 ? 'hit' : 'heal'); // Phase 103
     const timer = pushFloater(delta < 0 ? `${delta}` : `+${delta}`, delta < 0 ? '#fda4af' : '#86efac');
     return () => clearTimeout(timer);
   }, [participant.currentHp]);

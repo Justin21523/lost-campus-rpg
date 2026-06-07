@@ -4,6 +4,7 @@ import { useYokaiLevelUpStore } from '../stores/yokaiLevelUpStore';
 import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { getYokaiDefinition } from '../data/yokaiDefinitions';
 import { getYokaiSkill } from '../data/yokaiSkills';
+import { playSfx } from '../game/audio/sfxEngine';
 
 const TOAST_MS = 3500;
 
@@ -15,6 +16,7 @@ export const YokaiLevelUpToast = () => {
 
   useEffect(() => {
     if (!current) return;
+    playSfx('levelup');
     const t = setTimeout(dismiss, TOAST_MS);
     return () => clearTimeout(t);
     // Re-arm whenever the displayed event changes.

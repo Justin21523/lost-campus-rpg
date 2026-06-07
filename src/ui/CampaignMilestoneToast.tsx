@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useCampaignStore } from '../stores/campaignStore';
+import { playSfx } from '../game/audio/sfxEngine';
 
 // Phase 101 — transient banner when a main-story chapter completes.
 export const CampaignMilestoneToast = () => {
@@ -8,6 +9,7 @@ export const CampaignMilestoneToast = () => {
 
   useEffect(() => {
     if (!title) return;
+    playSfx('milestone');
     const t = setTimeout(clear, 3800);
     return () => clearTimeout(t);
   }, [title, clear]);

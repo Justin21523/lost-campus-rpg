@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useYokaiEvolutionStore } from '../stores/yokaiEvolutionStore';
 import { getYokaiDefinition } from '../data/yokaiDefinitions';
+import { playSfx } from '../game/audio/sfxEngine';
 
 const TOAST_MS = 4000;
 
@@ -12,6 +13,7 @@ export const YokaiEvolutionToast = () => {
 
   useEffect(() => {
     if (!current) return;
+    playSfx('evolve');
     const t = setTimeout(dismiss, TOAST_MS);
     return () => clearTimeout(t);
   }, [current, dismiss]);

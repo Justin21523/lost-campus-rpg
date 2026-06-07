@@ -21,7 +21,7 @@ import { useActivityStore } from './activityStore';
 import { useCampaignStore } from './campaignStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
-import { validateSaveData } from '../game/save/saveManager';
+import { validateSaveData, SAVE_VERSION } from '../game/save/saveManager';
 
 const SAVE_KEY = 'lost-yokai-campus-save-v1';
 const LEGACY_SAVE_KEY = 'lost_yokai_save_v1';
@@ -89,6 +89,9 @@ interface SaveState {
   loadSlot: (id: string) => boolean;
   deleteSlot: (id: string) => void;
   refreshSlots: () => void;
+  // Phase 103 — export/import a save as a portable JSON file.
+  exportSlotJson: (id: string) => string | null;          // raw stored JSON for download
+  importSaveJson: (json: string, name?: string) => string | null; // validate+migrate → new slot id
 }
 
 export const useSaveStore = create<SaveState>((set, get) => ({
@@ -107,7 +110,7 @@ export const useSaveStore = create<SaveState>((set, get) => ({
     const randomEvents = useRandomEventStore.getState().getSaveData();
     const clock = useWorldClockStore.getState().getSaveData();
     const saveData: SaveData = {
-      saveVersion: 1,
+      saveVersion: SAVE_VERSION,
       playerName: 'Researcher',
       currentAreaId: usePlayerStore.getState().currentAreaId,
       playerPosition: usePlayerStore.getState().position || { x: 0, y: 2, z: 0 },
@@ -313,4 +316,27 @@ export const useSaveStore = create<SaveState>((set, get) => ({
   },
 
   refreshSlots: () => set({ slots: ensureMigrated() }),
+
+  // Phase 103 — return a slot's stored JSON for download (null if the slot is empty).
+  exportSlotJson: (id) => {
+    try { return localStorage.getItem(slotKey(id)); } catch { return null; }
+  },
+
+  // Import a save JSON (from a file): validate + migrate, then store it as a NEW slot so it
+  // sits alongside existing saves and can be loaded. Returns the new slot id, or null.
+  importSaveJson: (json, name) => {
+    let parsed: unknown;
+    try { parsed = JSON.parse(json); } catch { return null; }
+    const data = validateSaveData(parsed);
+    if (!data) return null;
+    const id = `slot_${Date.now().toString(36)}`;
+    const slotName = name ?? `匯入 ${new Date().toLocaleDateString()}`;
+    try {
+      localStorage.setItem(slotKey(id), JSON.stringify(data));
+      const slots = upsertSlot(get().slots, metaFromData(id, slotName, data));
+      writeIndex(slots);
+      set({ slots });
+      return id;
+    } catch { return null; }
+  },
 }));

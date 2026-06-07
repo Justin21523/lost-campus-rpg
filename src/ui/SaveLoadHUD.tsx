@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSaveStore } from '../stores/saveStore';
 import { SEED_AREAS } from '../data/areas';
 
@@ -16,9 +16,12 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const saveToSlot = useSaveStore((s) => s.saveToSlot);
   const loadSlot = useSaveStore((s) => s.loadSlot);
   const deleteSlot = useSaveStore((s) => s.deleteSlot);
+  const exportSlotJson = useSaveStore((s) => s.exportSlotJson);
+  const importSaveJson = useSaveStore((s) => s.importSaveJson);
 
   const [picked, setPicked] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (isOpen) refreshSlots(); }, [isOpen, refreshSlots]);
 
@@ -28,6 +31,33 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const setSelectedId = setPicked;
   const selected = slots.find((s) => s.id === selectedId) ?? null;
   const flash = (m: string) => { setMsg(m); window.setTimeout(() => setMsg(null), 2500); };
+
+  // Export the selected slot as a downloadable JSON file.
+  const exportSelected = () => {
+    if (!selectedId || !selected) return;
+    const json = exportSlotJson(selectedId);
+    if (!json) { flash('此槽沒有資料。'); return; }
+    const safeName = selected.name.replace(/[^\w一-龥-]+/g, '_');
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lost-yokai-save_${safeName}_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flash('已匯出存檔檔案。');
+  };
+
+  // Import a save JSON file → a new slot.
+  const importFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const id = importSaveJson(String(reader.result ?? ''), file.name.replace(/\.json$/i, ''));
+      if (id) { setSelectedId(id); flash('已匯入為新存檔槽。'); }
+      else flash('匯入失敗:檔案無效或版本不相容。');
+    };
+    reader.readAsText(file);
+  };
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-[82] flex items-center justify-center bg-black/60 px-4">
@@ -77,8 +107,27 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
           >🗑️ 刪除此槽</button>
         </div>
 
+        <div className="mt-2 flex gap-2">
+          <button
+            onClick={exportSelected}
+            disabled={!selectedId}
+            className="flex-1 rounded-md border border-slate-600 bg-slate-800/70 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
+          >⬇ 匯出存檔檔案</button>
+          <button
+            onClick={() => fileRef.current?.click()}
+            className="flex-1 rounded-md border border-slate-600 bg-slate-800/70 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700"
+          >⬆ 匯入存檔檔案</button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }}
+          />
+        </div>
+
         {msg && <p className="mt-3 rounded bg-slate-900/70 px-2 py-1 text-center text-[12px] text-emerald-200">{msg}</p>}
-        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">「存到新槽」每次建立一筆新紀錄;載入某槽後,之後的自動存檔會更新該槽。</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">「存到新槽」每次建立一筆新紀錄;載入某槽後自動存檔會更新該槽。「匯出」下載 JSON 檔(可放進專案保存),「匯入」讀檔成新槽(自動驗證 + 版本升級)。</p>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRecruitmentStore } from '../stores/recruitmentStore';
 import type { RecruitmentResult } from '../types/yokaiSocial';
+import { playSfx } from '../game/audio/sfxEngine';
 
 const STYLE: Record<RecruitmentResult, { ring: string; bg: string; icon: string }> = {
   success: { ring: 'border-emerald-400', bg: 'from-emerald-500/25 to-emerald-500/10', icon: '🎉' },
@@ -15,6 +16,7 @@ export const RecruitmentResultToast = () => {
 
   useEffect(() => {
     if (!result) return;
+    if (result.result === 'success') playSfx('recruit');
     const timer = setTimeout(dismiss, 4500);
     return () => clearTimeout(timer);
   }, [result, dismiss]);
