@@ -11,7 +11,15 @@ import { fireEditorTrigger } from '../../game/editor/fireEditorTrigger';
 import { validateTriggerLive } from '../../game/editor/validateTrigger';
 import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
 import { RANDOM_EVENT_RULES } from '../../data/randomEvents';
+import { MODEL_ASSETS, MODEL_CATEGORY_ORDER, modelAnimationNames } from '../../data/yokaiModelAssets';
 import { Field, Check, inp, lbl, csv, parseCsv } from './triggerEditorShared';
+
+const TRIG_CAT_LABEL: Record<string, string> = { yokai: 'Characters', decor: 'Decor', props: 'Props', buildings: 'Buildings', ground: 'Ground', kit: 'Kit', scenes: 'Scenes', markers: 'Markers' };
+const TRIG_MODEL_GROUPS = (() => {
+  const byCat: Record<string, string[]> = {};
+  for (const [id, a] of Object.entries(MODEL_ASSETS)) (byCat[a.category] ??= []).push(id);
+  return MODEL_CATEGORY_ORDER.filter((c) => byCat[c]?.length).map((c) => ({ cat: c, ids: byCat[c].sort() }));
+})();
 import { TravelGateConfigEditor } from './TravelGateConfigEditor';
 import { ExplorationPointConfigEditor } from './ExplorationPointConfigEditor';
 import { BattleTriggerConfigEditor } from './BattleTriggerConfigEditor';
@@ -68,6 +76,17 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         <Field label="zoneId"><input value={t.zoneId} disabled className={`${inp} opacity-60`} /></Field>
         <Field label="interactionLabel"><input value={t.interactionLabel} onChange={(e) => set({ interactionLabel: e.target.value })} className={inp} /></Field>
         <Field label="color"><input type="color" value={t.color ?? '#38bdf8'} onChange={(e) => set({ color: e.target.value })} className="h-7 w-full rounded bg-slate-800" /></Field>
+        <Field label="display model (optional)">
+          <select value={t.displayModelAssetId ?? ''} onChange={(e) => set({ displayModelAssetId: e.target.value || undefined })} className={inp}>
+            <option value="">(box / marker only)</option>
+            {TRIG_MODEL_GROUPS.map((g) => <optgroup key={g.cat} label={TRIG_CAT_LABEL[g.cat] ?? g.cat}>{g.ids.map((id) => <option key={id} value={id}>{id}</option>)}</optgroup>)}
+          </select>
+        </Field>
+        <Field label="model animation">
+          <select value={t.displayModelAnimation ?? 'idle'} onChange={(e) => set({ displayModelAnimation: e.target.value })} disabled={!t.displayModelAssetId} className={inp}>
+            {modelAnimationNames(t.displayModelAssetId).map((an) => <option key={an} value={an}>{an}</option>)}
+          </select>
+        </Field>
         <Field label="description"><input value={t.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={`col-span-2 ${inp}`} /></Field>
         <Check label="isEnabled" checked={t.isEnabled !== false} onChange={(v) => set({ isEnabled: v })} />
         <Check label="isVisibleInPlayMode" checked={t.isVisibleInPlayMode !== false} onChange={(v) => set({ isVisibleInPlayMode: v })} />

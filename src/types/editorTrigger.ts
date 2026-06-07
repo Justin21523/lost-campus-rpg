@@ -109,6 +109,9 @@ export interface EditorTrigger {
   size: [number, number, number];
   interactionLabel: string;
   color?: string;
+  // Phase 102 — optional 3D model shown at the trigger (instead of just the box/marker).
+  displayModelAssetId?: string;
+  displayModelAnimation?: string;
   isEnabled?: boolean;          // Phase 100 — default true; false = never fires, hidden in play
   isVisibleInPlayMode?: boolean; // Phase 100 — default true
   tags?: string[];

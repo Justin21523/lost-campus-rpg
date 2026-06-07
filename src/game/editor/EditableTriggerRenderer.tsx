@@ -7,9 +7,11 @@ import { CONTACT_TRIGGER_TYPES, TRIGGER_COLOR, gateConfig } from '../../types/ed
 import { useUiStore } from '../../stores/uiStore';
 import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
 import { useInteractionStore } from '../../stores/interactionStore';
+import { Suspense } from 'react';
 import { useSceneEditStore, useMergedTransform } from '../../stores/sceneEditStore';
 import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
 import { objKey } from '../edit/sceneEditMerge';
+import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
 import { evaluateTrigger } from './evaluateTrigger';
 import { fireEditorTrigger } from './fireEditorTrigger';
 
@@ -31,6 +33,9 @@ const TriggerVisual = ({ trigger, selected, displayMode }: {
   const label = trigger.displayName || trigger.triggerType;
   return (
     <group>
+      {trigger.displayModelAssetId && (
+        <Suspense fallback={null}><YokaiGlbModel assetId={trigger.displayModelAssetId} motion={trigger.displayModelAnimation ?? 'idle'} /></Suspense>
+      )}
       {displayMode !== 'marker' && (
         <mesh position={[0, sy / 2, 0]}>
           <boxGeometry args={[sx, sy, sz]} />

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { EditorYokaiSpawnRule } from '../../types/editorYokai';
 import type { YokaiSpawnBehaviorType, YokaiSpawnType, YokaiSpawnTimeCondition, YokaiSpawnWeatherCondition } from '../../types/worldContent';
-import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
+import { YOKAI_DEFINITIONS, getYokaiDefinition } from '../../data/yokaiDefinitions';
+import { getYokaiModelProfile } from '../../data/yokaiModelProfiles';
+import { modelAnimationNames } from '../../data/yokaiModelAssets';
 import { YOKAI_FRIENDSHIP_PROFILES } from '../../data/yokaiFriendshipProfiles';
 import { useEditorYokaiStore } from '../../stores/editorYokaiStore';
 import { useUiStore } from '../../stores/uiStore';
@@ -89,7 +91,7 @@ export const YokaiSpawnInspector = ({ rule }: { rule: EditorYokaiSpawnRule }) =>
         <Field label="interactionLabel"><input value={rule.interactionLabel ?? ''} onChange={(e) => set({ interactionLabel: e.target.value })} className={inp} /></Field>
         {isCombat
           ? <Field label="level"><input type="number" min={1} max={99} value={rule.level ?? 5} onChange={(e) => set({ level: parseInt(e.target.value, 10) || 1 })} className={inp} /></Field>
-          : <Field label="animation"><input value={rule.animation ?? 'idle'} onChange={(e) => set({ animation: e.target.value })} className={inp} /></Field>}
+          : <Field label="animation"><select value={rule.animation ?? 'idle'} onChange={(e) => set({ animation: e.target.value })} className={inp}>{modelAnimationNames(getYokaiModelProfile(getYokaiDefinition(rule.yokaiId)?.modelProfileId ?? '')?.modelAssetId).map((an) => <option key={an} value={an}>{an}</option>)}</select></Field>}
         <Field label="color"><input type="color" value={rule.color} onChange={(e) => set({ color: e.target.value })} className="h-7 w-full rounded bg-slate-800" /></Field>
       </div>
 
