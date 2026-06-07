@@ -10,11 +10,15 @@ from schemas import (
     DialogueGenerationRequest, DialogueGenerationResult,
     QuestDraftGenerationRequest, QuestDraftGenerationResult, QuestDraftData, QuestObjectiveDraft,
     EventNarrationRequest, EventNarrationResult,
+    BattleDirectorRequest, BattleDirectorResult,
+    ActivityDirectorRequest, ActivityDirectorResult,
     YokaiCodexGenerationRequest, YokaiCodexGenerationResult,
     DispatchReportGenerationRequest, DispatchReportGenerationResult,
     WorldPackGenerationRequest, WorldPackGenerationResult,
     IndoorLevelGenerationRequest, IndoorLevelGenerationResult,
     OutdoorRegionGenerationRequest, OutdoorRegionGenerationResult,
+    CampaignPlanGenerationRequest, CampaignPlanGenerationResult,
+    YokaiDesignRequest, YokaiDesignResult,
     DEFAULT_CONTENT_BUDGET, DEFAULT_INDOOR_BUDGET, DEFAULT_OUTDOOR_BUDGET,
     build_metadata,
 )
@@ -112,6 +116,28 @@ async def generate_event_narration(req: EventNarrationRequest):
             suggestedFollowUpHint=data["suggestedFollowUpHint"],
             metadata=build_metadata(config.LLM_MODEL_NAME),
         )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/llm/generate-battle-director-suggestion", response_model=BattleDirectorResult)
+async def generate_battle_director_suggestion(req: BattleDirectorRequest):
+    try:
+        messages = pb.build_battle_director_messages(req)
+        raw = await llm.chat_completion(messages, max_tokens=350)
+        data = val.validate_battle_director(raw)
+        return BattleDirectorResult(**data, metadata=build_metadata(config.LLM_MODEL_NAME))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/llm/generate-activity-director-suggestion", response_model=ActivityDirectorResult)
+async def generate_activity_director_suggestion(req: ActivityDirectorRequest):
+    try:
+        messages = pb.build_activity_director_messages(req)
+        raw = await llm.chat_completion(messages, max_tokens=400)
+        data = val.validate_activity_director(raw)
+        return ActivityDirectorResult(**data, metadata=build_metadata(config.LLM_MODEL_NAME))
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
@@ -244,6 +270,44 @@ async def generate_outdoor_region(req: OutdoorRegionGenerationRequest):
     except Exception as exc:
         return OutdoorRegionGenerationResult(
             rawText=raw, parsedDraft=None, success=False, errorMessage=str(exc)[:500], metadata=meta,
+        )
+
+
+@app.post("/api/llm/suggest-campaign-plan", response_model=CampaignPlanGenerationResult)
+async def suggest_campaign_plan(req: CampaignPlanGenerationRequest):
+    meta = build_metadata(config.LLM_MODEL_NAME)
+    raw = ""
+    try:
+        messages = pb.build_campaign_director_messages(req)
+        raw = await llm.chat_completion(messages, max_tokens=700)
+        parsed = val.validate_campaign_plan(raw)
+        return CampaignPlanGenerationResult(rawText=raw, parsedPlan=parsed, success=True, metadata=meta)
+    except Exception as exc:
+        return CampaignPlanGenerationResult(
+            rawText=raw, parsedPlan=None, success=False, errorMessage=str(exc)[:500], metadata=meta,
+        )
+
+
+@app.post("/api/llm/design-yokai", response_model=YokaiDesignResult)
+async def design_yokai(req: YokaiDesignRequest):
+    meta = build_metadata(config.LLM_MODEL_NAME)
+    raw = ""
+    try:
+        messages = pb.build_yokai_designer_messages(req)
+        raw = await llm.chat_completion(messages, max_tokens=700)
+        allowed = {
+            "skills": req.allowedSkillIds,
+            "passives": req.allowedPassiveIds,
+            "growth": req.growthProfileIds,
+            "friendship": req.friendshipProfileIds,
+            "dispatch": req.dispatchProfileIds,
+            "models": req.modelAssetIds,
+        }
+        parsed = val.validate_yokai_design(raw, allowed, req.recommendedLevel)
+        return YokaiDesignResult(rawText=raw, parsedYokai=parsed, success=True, metadata=meta)
+    except Exception as exc:
+        return YokaiDesignResult(
+            rawText=raw, parsedYokai=None, success=False, errorMessage=str(exc)[:500], metadata=meta,
         )
 
 

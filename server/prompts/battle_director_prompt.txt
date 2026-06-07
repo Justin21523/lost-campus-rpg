@@ -1,0 +1,24 @@
+Battle state: {battle_state}
+Player team: {player_team}
+Enemy team: {enemy_team}
+Turn: {current_turn}
+Boss phase: {boss_phase}
+Recent battle log:
+{recent_log}
+
+Desired tone: {tone}
+Allowed suggestion types (pick at most one, or leave empty): {allowed_types}
+
+Write {max_lines} short line(s) of in-character battle dialogue, taunt, or narration that fit the
+tone. Keep each line under ~30 words. Do NOT invent numbers, damage, rewards, or new skills — this
+is flavor only.
+
+Respond with JSON only, in this exact shape:
+{{
+  "dialogueLines": ["...", "..."],
+  "suggestedEnemyIntent": "a brief flavor hint of what the enemy might do next",
+  "suggestedBattleEvent": "one of the allowed suggestion types, or an empty string",
+  "narrativeText": "one short sentence of scene narration",
+  "confidence": 0.6,
+  "needsValidation": true
+}}

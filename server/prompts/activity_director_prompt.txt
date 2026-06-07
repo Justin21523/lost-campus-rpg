@@ -1,0 +1,28 @@
+Current area: {area}
+Player journey: {journey}
+Available yokai: {yokai}
+Recent activities:
+{recent}
+
+Allowed activity types (pick exactly one): {allowed_types}
+Desired tone: {tone}
+Difficulty range: {difficulty}
+
+Suggest ONE fun random mini-game for the player to trigger here. Pick a `suggestedActivityType`
+from the allowed list ONLY. Write an original, theme-appropriate title and a short intro narration,
+a couple of rival yokai taunts, a couple of player-yokai encouragement lines, and a few reusable
+result-commentary templates. Original content only — never reference official games, characters, or
+lore. Do NOT decide win/loss, scores, or rewards; this is flavour and a suggestion only.
+
+Respond with JSON only, in this exact shape:
+{{
+  "suggestedActivityType": "one of the allowed activity types",
+  "activityTitle": "a short original title",
+  "introNarration": "1-2 sentences setting the scene",
+  "rivalLines": ["...", "..."],
+  "participantLines": ["...", "..."],
+  "resultCommentaryTemplates": ["a line for a win", "a line for a loss"],
+  "suggestedTags": ["tag1", "tag2"],
+  "confidence": 0.6,
+  "needsValidation": true
+}}

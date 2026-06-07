@@ -39,6 +39,8 @@ Max travel gates: {max_travel_gates}
 
 === EXISTING WORLD ZONES ===
 {existing_world_summary}
+CONTINUITY: Do NOT reuse the names or IDs of any zone/area/NPC/yokai listed above —
+invent new, distinct ones. You may reference an existing area ID only as a travelGate target.
 === END EXISTING WORLD ZONES ===
 
 === AVAILABLE YOKAI IDs (existing data — optional to reference) ===

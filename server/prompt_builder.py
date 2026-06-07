@@ -8,6 +8,29 @@ def _load(template_name: str) -> str:
         return f.read()
 
 
+_LANG_NAMES = {
+    "zh-TW": "Traditional Chinese (Taiwan)",
+    "zh-CN": "Simplified Chinese",
+    "zh-HK": "Traditional Chinese (Hong Kong)",
+    "ja": "Japanese",
+    "en": "English",
+}
+
+
+def _lang(req) -> str:
+    """Language directive appended to every system message so all generated
+    player-facing text honours the requested language while ids/enums stay ASCII."""
+    code = (getattr(req, "language", "") or "zh-TW").strip()
+    name = _LANG_NAMES.get(code, code)
+    return (
+        f" IMPORTANT: write EVERY player-facing text value (names, titles, descriptions, "
+        f"hints, narration, dialogue) in {name}. Keep all JSON field names, ids, keys and "
+        f"enum values (tribe/role/rarity/type/category/behavior) in English ASCII exactly as specified. "
+        f"Use ASCII JSON syntax ONLY — straight double quotes and ASCII , : {{ }} [ ] — and put "
+        f"non-ASCII characters strictly inside string values; never use full-width punctuation for JSON structure."
+    )
+
+
 def build_dialogue_messages(req) -> list[dict[str, str]]:
     template = _load("dialogue_prompt.txt")
 
@@ -48,7 +71,7 @@ def build_dialogue_messages(req) -> list[dict[str, str]]:
                 "You are a dialogue writer for a Japanese school campus yokai RPG. "
                 "All content must be original placeholder text for this prototype — never reproduce official lore. "
                 "Output valid JSON only. No text outside the JSON object."
-            ),
+            ) + _lang(req),
         },
         {"role": "user", "content": user_content},
     ]
@@ -78,7 +101,7 @@ def build_quest_draft_messages(req) -> list[dict[str, str]]:
                 "You are a quest designer for a Japanese campus yokai RPG prototype. "
                 "Create original quests — never reproduce official game content. "
                 "Only use objective types from the whitelist. Output valid JSON only."
-            ),
+            ) + _lang(req),
         },
         {"role": "user", "content": user_content},
     ]
@@ -113,7 +136,65 @@ def build_event_narration_messages(req) -> list[dict[str, str]]:
                 "You are an event narrator for a Japanese campus yokai RPG prototype. "
                 "Write vivid second-person narration — original content only, never official lore. "
                 "Output valid JSON only."
-            ),
+            ) + _lang(req),
+        },
+        {"role": "user", "content": user_content},
+    ]
+
+
+def build_battle_director_messages(req) -> list[dict[str, str]]:
+    template = _load("battle_director_prompt.txt")
+    recent = "\n".join(f"- {line}" for line in req.recentBattleLog[-6:]) if req.recentBattleLog else "(none)"
+    allowed = ", ".join(req.allowedSuggestionTypes) if req.allowedSuggestionTypes else "none"
+    user_content = template.format(
+        battle_state=req.battleStateSummary or "(unknown)",
+        player_team=req.playerTeamSummary or "(unknown)",
+        enemy_team=req.enemyTeamSummary or "(unknown)",
+        current_turn=req.currentTurn,
+        boss_phase=req.bossPhase,
+        recent_log=recent,
+        tone=req.desiredTone,
+        allowed_types=allowed,
+        max_lines=req.maxLines,
+    )
+    return [
+        {
+            "role": "system",
+            "content": (
+                "You are a battle director for a Japanese campus yokai RPG prototype. "
+                "Write short, punchy battle dialogue, boss taunts, and combat narration — "
+                "original content only, never official lore. You MUST NOT change HP, damage, rewards, "
+                "skills, or any game state; you only produce flavor text and an optional suggestion tag "
+                "chosen from the allowed list. Output valid JSON only."
+            ) + _lang(req),
+        },
+        {"role": "user", "content": user_content},
+    ]
+
+
+def build_activity_director_messages(req) -> list[dict[str, str]]:
+    template = _load("activity_director_prompt.txt")
+    recent = "\n".join(f"- {line}" for line in req.recentActivities[-6:]) if req.recentActivities else "(none)"
+    allowed = ", ".join(req.allowedActivityTypes) if req.allowedActivityTypes else "none"
+    user_content = template.format(
+        area=req.currentAreaSummary or "(unknown)",
+        journey=req.playerJourneySummary or "(unknown)",
+        yokai=req.availableYokaiSummary or "(unknown)",
+        recent=recent,
+        allowed_types=allowed,
+        tone=req.desiredTone,
+        difficulty=req.difficultyRange,
+    )
+    return [
+        {
+            "role": "system",
+            "content": (
+                "You are an activity director for a Japanese campus yokai RPG prototype. "
+                "Suggest a fun random mini-game plus flavour text — original content only, never "
+                "official lore. You MUST NOT decide win/loss, change scores, grant rewards, move "
+                "characters, or invent activity modes outside the allowed list; you only produce a "
+                "suggested activity type from the allowed list and flavour text. Output valid JSON only."
+            ) + _lang(req),
         },
         {"role": "user", "content": user_content},
     ]
@@ -140,7 +221,7 @@ def build_yokai_codex_messages(req) -> list[dict[str, str]]:
             "You are a yokai codex writer for a Japanese campus RPG prototype. "
             "Write vivid original placeholder encyclopedia entries — never official lore. "
             "Output valid JSON only."
-        )},
+        ) + _lang(req)},
         {"role": "user", "content": user_content},
     ]
 
@@ -183,7 +264,7 @@ def build_world_pack_messages(req) -> list[dict[str, str]]:
                 "You are a world content designer for a Japanese campus yokai RPG prototype. "
                 "Generate original placeholder zone content — never reproduce official copyrighted material. "
                 "Output valid JSON only. No text outside the JSON. No markdown fences."
-            ),
+            ) + _lang(req),
         },
         {"role": "user", "content": user_content},
     ]
@@ -200,6 +281,7 @@ def build_indoor_level_messages(req) -> list[dict[str, str]]:
         size=req.size,
         density=req.density,
         recommended_level=req.recommendedLevel,
+        existing_world_summary=getattr(req, "existingWorldSummary", "") or "none specified",
     )
     return [
         {
@@ -210,7 +292,7 @@ def build_indoor_level_messages(req) -> list[dict[str, str]]:
                 "official copyrighted material. Floors must be walkable: every upper floor needs "
                 "a stairwell and a floor opening so the player can go up. "
                 "Output valid JSON only. No text outside the JSON. No markdown fences."
-            ),
+            ) + _lang(req),
         },
         {"role": "user", "content": user_content},
     ]
@@ -236,7 +318,61 @@ def build_outdoor_region_messages(req) -> list[dict[str, str]]:
                 "copyrighted material. Avoid empty flat planes: every zone needs landmarks, a "
                 "clear exploration route, and points of interest. "
                 "Output valid JSON only. No text outside the JSON. No markdown fences."
-            ),
+            ) + _lang(req),
+        },
+        {"role": "user", "content": user_content},
+    ]
+
+
+def build_campaign_director_messages(req) -> list[dict[str, str]]:
+    template = _load("campaign_director_prompt.txt")
+    user_content = template.format(
+        player_level=req.playerLevel,
+        progress_summary=req.progressSummary or "no progress data",
+        biome_coverage=req.biomeCoverage or "none",
+        content_density=req.contentDensity or "none",
+        recruited_yokai_summary=req.recruitedYokaiSummary or "none",
+        world_summary=req.worldSummary or "empty world",
+    )
+    return [
+        {
+            "role": "system",
+            "content": (
+                "You are a campaign director for a Japanese campus yokai RPG prototype. "
+                "You ONLY suggest what to generate next — never write the content itself. "
+                "Output valid JSON only. No text outside the JSON. No markdown fences."
+            ) + _lang(req),
+        },
+        {"role": "user", "content": user_content},
+    ]
+
+
+def build_yokai_designer_messages(req) -> list[dict[str, str]]:
+    template = _load("yokai_designer_prompt.txt")
+    j = lambda xs, default: ", ".join(xs) if xs else default
+    user_content = template.format(
+        name_hint=req.nameHint or "an original campus yokai",
+        biome=req.biome,
+        recommended_level=req.recommendedLevel,
+        tribe_hint=req.tribeHint or "any",
+        role_hint=req.roleHint or "any",
+        design_prompt=req.designPrompt or "none",
+        allowed_skill_ids=j(req.allowedSkillIds, "skill_strike"),
+        allowed_passive_ids=j(req.allowedPassiveIds, "(none)"),
+        growth_profile_ids=j(req.growthProfileIds, "growth_balanced"),
+        friendship_profile_ids=j(req.friendshipProfileIds, "friendship_normal"),
+        dispatch_profile_ids=j(req.dispatchProfileIds, "dispatch_none"),
+        model_asset_ids=j(req.modelAssetIds, "cat_warrior"),
+        existing_yokai_summary=req.existingYokaiSummary or "none",
+    )
+    return [
+        {
+            "role": "system",
+            "content": (
+                "You are a yokai designer for a Japanese campus yokai RPG prototype. "
+                "Design ONE original placeholder yokai. Reference only the allowed ids given. "
+                "Output valid JSON only. No text outside the JSON. No markdown fences."
+            ) + _lang(req),
         },
         {"role": "user", "content": user_content},
     ]
@@ -273,6 +409,6 @@ def build_dispatch_report_messages(req) -> list[dict[str, str]]:
             "You are a dispatch reporter for a Japanese campus yokai RPG prototype. "
             "Write vivid original mission log entries — never official lore. "
             "Output valid JSON only."
-        )},
+        ) + _lang(req)},
         {"role": "user", "content": user_content},
     ]

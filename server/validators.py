@@ -10,6 +10,68 @@ def _strip_json_fences(text: str) -> str:
     return re.sub(r"^```(?:json)?\n?|```$", "", text.strip(), flags=re.MULTILINE).strip()
 
 
+def _balanced_span(text: str, start: int) -> int | None:
+    """Return the index just past the bracket that balances text[start], honouring
+    string literals/escapes. None if the structure is unbalanced (e.g. truncated)."""
+    depth = 0
+    in_str = False
+    esc = False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth += 1
+        elif ch in "}]":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return None
+
+
+def _remove_trailing_commas(s: str) -> str:
+    """Drop trailing commas before } or ] — a very common local-model JSON defect."""
+    return re.sub(r",(\s*[}\]])", r"\1", s)
+
+
+def _extract_json(raw: str):
+    """Tolerantly parse a JSON object/array out of a raw LLM response.
+
+    Real local models (Qwen2.5-14B Q4) frequently wrap JSON in prose, markdown
+    fences, or trailing commas, or truncate large outputs. This strips fences,
+    isolates the first balanced {...}/[...] span, removes trailing commas, then
+    parses — raising a clear, actionable error when the output is unrecoverable.
+    """
+    if not raw or not raw.strip():
+        raise ValueError("LLM returned an empty response.")
+    text = _strip_json_fences(raw)
+
+    start = next((i for i, ch in enumerate(text) if ch in "{["), None)
+    if start is None:
+        raise ValueError("No JSON object/array found in the LLM response.")
+
+    end = _balanced_span(text, start)
+    if end is None:
+        raise ValueError(
+            "LLM JSON looks truncated or unbalanced — try raising LLM_MAX_TOKENS "
+            "or the llama.cpp --ctx-size."
+        )
+
+    candidate = _remove_trailing_commas(text[start:end])
+    try:
+        return json.loads(candidate)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Could not parse LLM JSON: {exc.msg} (position {exc.pos}).")
+
+
 # ── Shared cleaning helpers (Phase 53/54) ──────────────────────────────────────
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -71,8 +133,7 @@ def validate_dialogue_draft(raw: str) -> dict:
 
     Returns dict with keys: lines, suggestedEmotion, suggestedNextAction.
     """
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
     lines = data.get("lines", [])
     if not isinstance(lines, list) or not lines:
         raise ValueError("'lines' must be a non-empty list")
@@ -90,8 +151,7 @@ def validate_dialogue_draft(raw: str) -> dict:
 
 def validate_quest_draft_v44(raw: str) -> dict:
     from schemas import OBJECTIVE_TYPE_WHITELIST, QUEST_CATEGORIES, QUEST_DIFFICULTIES
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
 
     quests_raw = data if isinstance(data, list) else data.get("quests", [data])
 
@@ -149,8 +209,7 @@ def validate_event_narration(raw: str) -> str:
 
 def validate_event_narration_v45(raw: str) -> dict:
     """Parse and validate Phase 45 event narration JSON output."""
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
     narration   = str(data.get("narration", ""))[:400].strip()
     short_text  = str(data.get("shortToastText", ""))[:80].strip()
     log_text    = str(data.get("eventLogText", ""))[:220].strip()
@@ -165,9 +224,56 @@ def validate_event_narration_v45(raw: str) -> dict:
     }
 
 
+def validate_battle_director(raw: str) -> dict:
+    """Phase 75 — parse/clamp the LLM battle-director output (flavor text only)."""
+    data = _extract_json(raw)
+    lines = data.get("dialogueLines", [])
+    if not isinstance(lines, list):
+        lines = [lines]
+    lines = [str(x)[:120].strip() for x in lines if str(x).strip()][:3]
+    try:
+        confidence = float(data.get("confidence", 0.5))
+    except (TypeError, ValueError):
+        confidence = 0.5
+    return {
+        "dialogueLines": lines,
+        "suggestedEnemyIntent": str(data.get("suggestedEnemyIntent", ""))[:160].strip(),
+        "suggestedBattleEvent": str(data.get("suggestedBattleEvent", ""))[:48].strip(),
+        "narrativeText": str(data.get("narrativeText", ""))[:300].strip(),
+        "confidence": max(0.0, min(1.0, confidence)),
+        "needsValidation": bool(data.get("needsValidation", True)),
+    }
+
+
+def validate_activity_director(raw: str) -> dict:
+    """Phase 83 — parse/clamp the LLM activity-director output (suggestion + flavor only)."""
+    data = _extract_json(raw)
+
+    def _list(key: str, max_items: int, cap: int) -> list:
+        items = data.get(key, [])
+        if not isinstance(items, list):
+            items = [items]
+        return [str(x)[:cap].strip() for x in items if str(x).strip()][:max_items]
+
+    try:
+        confidence = float(data.get("confidence", 0.5))
+    except (TypeError, ValueError):
+        confidence = 0.5
+    return {
+        "suggestedActivityType": str(data.get("suggestedActivityType", ""))[:32].strip(),
+        "activityTitle": str(data.get("activityTitle", ""))[:80].strip(),
+        "introNarration": str(data.get("introNarration", ""))[:400].strip(),
+        "rivalLines": _list("rivalLines", 4, 160),
+        "participantLines": _list("participantLines", 4, 160),
+        "resultCommentaryTemplates": _list("resultCommentaryTemplates", 4, 160),
+        "suggestedTags": _list("suggestedTags", 6, 24),
+        "confidence": max(0.0, min(1.0, confidence)),
+        "needsValidation": bool(data.get("needsValidation", True)),
+    }
+
+
 def validate_yokai_codex(raw: str) -> dict:
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
     return {
         "shortDescription": str(data.get("shortDescription", ""))[:300],
         "discoveryHint": str(data.get("discoveryHint", "???"))[:200],
@@ -175,8 +281,7 @@ def validate_yokai_codex(raw: str) -> dict:
 
 
 def validate_yokai_codex_v46(raw: str) -> dict:
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
 
     def _s(key: str, cap: int) -> str:
         return str(data.get(key, ""))[:cap].strip()
@@ -206,8 +311,7 @@ def validate_yokai_codex_v46(raw: str) -> dict:
 
 
 def validate_dispatch_report(raw: str) -> dict:
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
     return {
         "reportText": str(data.get("reportText", ""))[:500],
         "flavorLine": str(data.get("flavorLine", ""))[:200],
@@ -220,8 +324,7 @@ def validate_world_pack_v50(raw: str, metadata: dict, content_budget: dict) -> d
     Injects metadata and contentBudget (not generated by the LLM).
     Forces safety fields on all entities.
     """
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
 
     _ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -542,8 +645,7 @@ def _clean_shared_entities(data: dict, budget: dict) -> dict:
 
 def validate_indoor_level(raw: str, metadata: dict, budget: dict) -> dict:
     """Parse LLM indoor level JSON → cleaned IndoorLevelDraft-shaped dict."""
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
 
     floors = [force_review({
         "id": clean_id(f.get("id")),
@@ -675,8 +777,7 @@ def validate_indoor_level(raw: str, metadata: dict, budget: dict) -> dict:
 
 def validate_outdoor_region(raw: str, metadata: dict, budget: dict) -> dict:
     """Parse LLM outdoor region JSON → cleaned OutdoorRegionDraft-shaped dict."""
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
 
     def _size2(val, default):
         v = val or default
@@ -843,9 +944,138 @@ def validate_outdoor_region(raw: str, metadata: dict, budget: dict) -> dict:
     }
 
 
+def validate_campaign_plan(raw: str) -> dict:
+    """Parse LLM campaign-director JSON → cleaned CampaignPlanDraft-shaped dict (suggest only)."""
+    data = _extract_json(raw)
+
+    ctype = clean_str(data.get("nextRecommendedContentType"), 20)
+    if ctype not in {"worldPack", "indoor", "outdoor"}:
+        ctype = "worldPack"
+
+    lr = data.get("suggestedLevelRange") or {}
+    def _lvl(v, default):
+        try:
+            return max(1, min(50, int(v)))
+        except (TypeError, ValueError):
+            return default
+    lmin = _lvl(lr.get("min"), 1)
+    lmax = _lvl(lr.get("max"), max(lmin, 5))
+    if lmax < lmin:
+        lmax = lmin
+
+    budget_raw = data.get("contentBudgetRecommendation") or {}
+    budget: dict[str, int] = {}
+    if isinstance(budget_raw, dict):
+        for k, v in list(budget_raw.items())[:12]:
+            try:
+                budget[clean_str(k, 40)] = max(0, min(200, int(v)))
+            except (TypeError, ValueError):
+                continue
+
+    def _str_list(key, cap, item_cap):
+        raw_list = data.get(key, [])
+        if not isinstance(raw_list, list):
+            return []
+        return [clean_str(x, item_cap) for x in raw_list[:cap] if clean_str(x, item_cap)]
+
+    return {
+        "nextRecommendedContentType": ctype,
+        "reason": clean_str(data.get("reason"), 400),
+        "suggestedBiome": clean_str(data.get("suggestedBiome"), 40) or "campus",
+        "suggestedLevelRange": {"min": lmin, "max": lmax},
+        "suggestedQuestTheme": clean_str(data.get("suggestedQuestTheme"), 120),
+        "suggestedYokaiRoles": _str_list("suggestedYokaiRoles", 8, 40),
+        "suggestedBossType": clean_str(data.get("suggestedBossType"), 120),
+        "suggestedWorldPackPrompt": clean_str(data.get("suggestedWorldPackPrompt"), 800),
+        "contentBudgetRecommendation": budget,
+        "risks": _str_list("risks", 8, 160),
+        "needsReview": True,
+    }
+
+
+_TRIBES = {"Brave", "Tough", "Mysterious", "Charming", "Heartful", "Shady", "Eerie", "Slippery", "Enma"}
+_RANKS = {"E", "D", "C", "B", "A", "S"}
+_ROLES = {"attacker", "tank", "healer", "buffer", "debuffer", "controller", "explorer",
+          "scout", "collector", "guardian", "bossKiller", "support", "questSpecialist"}
+_RARITIES = {"common", "uncommon", "rare", "epic", "legendary", "mythic", "hidden"}
+_STAT_RANGES = {
+    "hp": (20, 300), "attack": (5, 60), "defense": (2, 40), "spirit": (2, 40),
+    "speed": (2, 40), "luck": (0, 30), "friendshipPower": (0, 30),
+    "explorationPower": (0, 30), "bossPower": (0, 30), "supportPower": (0, 30),
+}
+
+
+def validate_yokai_design(raw: str, allowed: dict, level: int) -> dict:
+    """Parse an LLM yokai design → cleaned GeneratedYokaiDesign dict. Ids are restricted
+    to the allowed lists so the design always references valid skills/profiles/models."""
+    data = _extract_json(raw)
+
+    def pick(val, allowed_set, fallback):
+        v = clean_str(val, 60)
+        return v if v in allowed_set else fallback
+
+    def pick_list(vals, allowed_set, cap):
+        out = [clean_str(v, 60) for v in (vals or []) if clean_str(v, 60) in allowed_set]
+        return out[:cap]
+
+    skills = set(allowed.get("skills", []))
+    passives = set(allowed.get("passives", []))
+    growth = set(allowed.get("growth", []))
+    friendship = set(allowed.get("friendship", []))
+    dispatch = set(allowed.get("dispatch", []))
+    models = set(allowed.get("models", []))
+
+    stats_raw = data.get("baseStats") or {}
+    base_stats = {}
+    for key, (lo, hi) in _STAT_RANGES.items():
+        try:
+            base_stats[key] = max(lo, min(hi, int(stats_raw.get(key, lo))))
+        except (TypeError, ValueError):
+            base_stats[key] = lo
+
+    tribe = clean_str(data.get("tribe"), 20)
+    rank = clean_str(data.get("rank"), 4)
+    rarity = clean_str(data.get("rarityTier"), 20)
+    roles = [r for r in (clean_str(x, 30) for x in (data.get("roles") or [])) if r in _ROLES]
+    behavior = clean_str(data.get("behavior"), 20)
+    name = clean_str(data.get("name"), 60) or "Mystery Yokai"
+    codex = data.get("codex") or {}
+
+    skill_ids = pick_list(data.get("skillIds"), skills, 4)
+    if not skill_ids:
+        skill_ids = [next(iter(skills))] if skills else ["skill_strike"]
+
+    return {
+        "id": clean_id(data.get("id")) or "genyokai_unknown",
+        "name": name,
+        "tribe": tribe if tribe in _TRIBES else "Mysterious",
+        "rank": rank if rank in _RANKS else "D",
+        "roles": roles or ["attacker"],
+        "rarityTier": rarity if rarity in _RARITIES else "common",
+        "biomeTags": [clean_str(b, 30) for b in (data.get("biomeTags") or [])[:5] if clean_str(b, 30)],
+        "personalityTags": [clean_str(t, 30) for t in (data.get("personalityTags") or [])[:5] if clean_str(t, 30)],
+        "baseStats": base_stats,
+        "growthProfileId": pick(data.get("growthProfileId"), growth, "growth_balanced"),
+        "skillIds": skill_ids,
+        "passiveAbilityIds": pick_list(data.get("passiveAbilityIds"), passives, 2),
+        "friendshipProfileId": pick(data.get("friendshipProfileId"), friendship, "friendship_normal"),
+        "dispatchProfileId": pick(data.get("dispatchProfileId"), dispatch, "dispatch_none"),
+        "modelAssetId": pick(data.get("modelAssetId"), models, next(iter(models)) if models else "cat_warrior"),
+        "behavior": behavior if behavior in {"friendly", "hostile"} else "hostile",
+        "recommendedLevel": max(1, min(50, int(level))),
+        "codex": {
+            "shortDescription": clean_str(codex.get("shortDescription"), 300) or f"A {tribe or 'mysterious'} campus yokai.",
+            "discoveryHint": clean_str(codex.get("discoveryHint"), 200) or "Found while exploring generated areas.",
+            "habitatTags": [clean_str(h, 30) for h in (codex.get("habitatTags") or [])[:5] if clean_str(h, 30)],
+        },
+        "verificationStatus": "Speculative",
+        "isLLMCreated": True,
+        "needsReview": True,
+    }
+
+
 def validate_dispatch_report_v47(raw: str) -> dict:
-    cleaned = _strip_json_fences(raw)
-    data = json.loads(cleaned)
+    data = _extract_json(raw)
 
     def _s(key: str, cap: int) -> str:
         return str(data.get(key, ""))[:cap].strip()

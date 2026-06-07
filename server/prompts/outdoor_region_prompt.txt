@@ -42,6 +42,8 @@ Density: {density}
 Recommended player level: {recommended_level}
 Existing world zones (optional to link): {existing_world_summary}
 Design prompt: {design_prompt}
+CONTINUITY: Do NOT reuse the names or IDs of any zone/area/NPC/yokai listed above —
+invent new, distinct ones. You may reference an existing area ID only as a travelGate target.
 === END DESIGN REQUEST ===
 
 === OUTPUT FORMAT ===

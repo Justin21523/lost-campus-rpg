@@ -155,6 +155,59 @@ class EventNarrationResult(BaseModel):
     metadata: LLMContentMetadata
 
 
+# ── Battle Director (Phase 75) ────────────────────────────────────────────────
+class BattleDirectorRequest(BaseModel):
+    battleStateSummary: str = ""
+    playerTeamSummary: str = ""
+    enemyTeamSummary: str = ""
+    currentTurn: int = 1
+    bossPhase: int = 0
+    recentBattleLog: list[str] = Field(default_factory=list)
+    desiredTone: str = "heroic"
+    allowedSuggestionTypes: list[str] = Field(default_factory=list)
+    maxLines: int = Field(default=2, ge=1, le=3)
+    language: str = "zh-TW"
+
+class BattleDirectorResult(BaseModel):
+    dialogueLines: list[str] = Field(default_factory=list)
+    suggestedEnemyIntent: str = ""
+    suggestedBattleEvent: str = ""   # one of the allowed suggestion tags (or "")
+    narrativeText: str = ""
+    confidence: float = 0.5
+    needsValidation: bool = True
+    llmGenerated: bool = True
+    metadata: LLMContentMetadata
+
+
+# ── Activity Director (Phase 83) ──────────────────────────────────────────────
+# The LLM suggests an activity type/theme + flavour text only. It never decides
+# win/loss, changes scores, grants rewards, moves characters, or invents a mode
+# outside the allowed list. The client validator is the authoritative gate.
+class ActivityDirectorRequest(BaseModel):
+    currentAreaSummary: str = ""
+    playerJourneySummary: str = ""
+    availableYokaiSummary: str = ""
+    recentActivities: list[str] = Field(default_factory=list)
+    allowedActivityTypes: list[str] = Field(default_factory=list)
+    desiredTone: str = "heroic"
+    difficultyRange: str = "any"
+    language: str = "zh-TW"
+
+
+class ActivityDirectorResult(BaseModel):
+    suggestedActivityType: str = ""   # must be one of allowedActivityTypes (validated client-side)
+    activityTitle: str = ""
+    introNarration: str = ""
+    rivalLines: list[str] = Field(default_factory=list)
+    participantLines: list[str] = Field(default_factory=list)
+    resultCommentaryTemplates: list[str] = Field(default_factory=list)
+    suggestedTags: list[str] = Field(default_factory=list)
+    confidence: float = 0.5
+    needsValidation: bool = True
+    llmGenerated: bool = True
+    metadata: LLMContentMetadata
+
+
 # ── Yokai Codex ───────────────────────────────────────────────────────────────
 class YokaiCodexGenerationRequest(BaseModel):
     yokaiId: str
@@ -170,7 +223,7 @@ class YokaiCodexGenerationRequest(BaseModel):
     modelStatus: str = "stub"
     verificationStatus: str = "unverified"
     tone: str = "atmospheric"
-    language: str = "en"
+    language: str = "zh-TW"
     # legacy compat
     habitatTags: list[str] = Field(default_factory=list)
 
@@ -241,7 +294,7 @@ class WorldPackGenerationRequest(BaseModel):
     contentBudget: dict[str, int] = Field(default_factory=dict)
     requiredConnections: list[str] = Field(default_factory=list)
     forbiddenContentRules: list[str] = Field(default_factory=list)
-    language: str = "en"
+    language: str = "zh-TW"
 
 
 class WorldPackGenerationResult(BaseModel):
@@ -276,8 +329,9 @@ class IndoorLevelGenerationRequest(BaseModel):
     size: str = "medium"        # small | medium | large
     density: str = "medium"     # sparse | medium | dense
     recommendedLevel: int = Field(default=5, ge=1, le=50)
+    existingWorldSummary: str = ""  # Phase 55 continuity context
     contentBudget: dict[str, int] = Field(default_factory=dict)
-    language: str = "en"
+    language: str = "zh-TW"
 
 
 class IndoorLevelGenerationResult(BaseModel):
@@ -316,12 +370,59 @@ class OutdoorRegionGenerationRequest(BaseModel):
     recommendedLevel: int = Field(default=5, ge=1, le=50)
     existingWorldSummary: str = ""
     contentBudget: dict[str, int] = Field(default_factory=dict)
-    language: str = "en"
+    language: str = "zh-TW"
 
 
 class OutdoorRegionGenerationResult(BaseModel):
     rawText: str
     parsedDraft: dict[str, Any] | None = None
+    success: bool
+    errorMessage: str | None = None
+    llmGenerated: bool = True
+    metadata: LLMContentMetadata
+
+
+# ── Campaign Director (Phase 56) ────────────────────────────────────────────────
+class CampaignPlanGenerationRequest(BaseModel):
+    playerLevel: int = 1
+    progressSummary: str = ""
+    biomeCoverage: str = ""
+    contentDensity: str = ""
+    recruitedYokaiSummary: str = ""
+    worldSummary: str = ""
+    language: str = "zh-TW"
+
+
+class CampaignPlanGenerationResult(BaseModel):
+    rawText: str
+    parsedPlan: dict[str, Any] | None = None
+    success: bool
+    errorMessage: str | None = None
+    llmGenerated: bool = True
+    metadata: LLMContentMetadata
+
+
+# ── Yokai Designer (Phase 57) ───────────────────────────────────────────────────
+class YokaiDesignRequest(BaseModel):
+    nameHint: str = ""
+    biome: str = "campus"
+    recommendedLevel: int = Field(default=5, ge=1, le=50)
+    tribeHint: str = ""
+    roleHint: str = ""
+    designPrompt: str = ""
+    allowedSkillIds: list[str] = Field(default_factory=list)
+    allowedPassiveIds: list[str] = Field(default_factory=list)
+    growthProfileIds: list[str] = Field(default_factory=list)
+    friendshipProfileIds: list[str] = Field(default_factory=list)
+    dispatchProfileIds: list[str] = Field(default_factory=list)
+    modelAssetIds: list[str] = Field(default_factory=list)
+    existingYokaiSummary: str = ""
+    language: str = "zh-TW"
+
+
+class YokaiDesignResult(BaseModel):
+    rawText: str
+    parsedYokai: dict[str, Any] | None = None
     success: bool
     errorMessage: str | None = None
     llmGenerated: bool = True

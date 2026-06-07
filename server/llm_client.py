@@ -103,6 +103,14 @@ async def chat_completion(
             return _build_mock_indoor_level_response(messages)
         if "outdoor region designer" in system_msg:
             return _build_mock_outdoor_region_response(messages)
+        if "campaign director" in system_msg:
+            return _build_mock_campaign_plan_response(messages)
+        if "yokai designer" in system_msg:
+            return _build_mock_yokai_design_response(messages)
+        if "battle director" in system_msg:
+            return _build_mock_battle_director_response(messages)
+        if "activity director" in system_msg:
+            return _build_mock_activity_director_response(messages)
         return _build_mock_response(messages)
 
     payload = {
@@ -614,6 +622,146 @@ _MOCK_OUTDOOR_REGION = {
 def _build_mock_outdoor_region_response(messages: list[dict[str, str]]) -> str:
     import json as _json
     return _json.dumps(_MOCK_OUTDOOR_REGION)
+
+
+_MOCK_CAMPAIGN_PLAN = {
+    "nextRecommendedContentType": "outdoor",
+    "reason": "The player has cleared the early campus quests but no coastal biome exists yet; a seaside region adds variety and follows the unresolved harbor mystery thread.",
+    "suggestedBiome": "coast",
+    "suggestedLevelRange": {"min": 4, "max": 7},
+    "suggestedQuestTheme": "investigate strange tides and a missing fisherman",
+    "suggestedYokaiRoles": ["scout", "friendly", "hidden"],
+    "suggestedBossType": "tidal guardian spirit blocking the lighthouse",
+    "suggestedWorldPackPrompt": "A windswept coastal village with a lighthouse, fishing docks, tide pools and hidden sea-spirit yokai. Include a short investigation quest about strange tides and a clear path along the waterfront.",
+    "contentBudgetRecommendation": {"maxZones": 1, "maxNPCs": 4, "maxYokaiSpawns": 5, "maxQuests": 2},
+    "risks": ["Coastal water rendering is placeholder only", "Boss is a stub and needs balancing"],
+    "needsReview": True,
+}
+
+
+def _build_mock_campaign_plan_response(messages: list[dict[str, str]]) -> str:
+    import json as _json
+    return _json.dumps(_MOCK_CAMPAIGN_PLAN)
+
+
+_MOCK_YOKAI_DESIGN = {
+    "id": "genyokai_mistfox",
+    "name": "Mistfox",
+    "tribe": "Mysterious",
+    "rank": "C",
+    "roles": ["scout", "attacker"],
+    "rarityTier": "uncommon",
+    "biomeTags": ["forest"],
+    "personalityTags": ["curious", "elusive"],
+    "baseStats": {"hp": 42, "attack": 14, "defense": 7, "spirit": 12, "speed": 15,
+                   "luck": 6, "friendshipPower": 8, "explorationPower": 10, "bossPower": 4, "supportPower": 5},
+    "growthProfileId": "growth_balanced",
+    "skillIds": ["skill_strike", "skill_pathfind"],
+    "passiveAbilityIds": ["passive_seeker"],
+    "friendshipProfileId": "friendship_normal",
+    "dispatchProfileId": "dispatch_explorer",
+    "modelAssetId": "cat_fantasy",
+    "behavior": "hostile",
+    "codex": {"shortDescription": "A pale fox-spirit that drifts through forest mist.",
+               "discoveryHint": "Seen near misty forest trails at dusk.", "habitatTags": ["forest"]},
+    "needsReview": True,
+}
+
+
+def _build_mock_yokai_design_response(messages: list[dict[str, str]]) -> str:
+    import json as _json
+    return _json.dumps(_MOCK_YOKAI_DESIGN)
+
+
+def _build_mock_battle_director_response(messages: list[dict[str, str]]) -> str:
+    import json as _json
+    import re
+
+    last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+    m = re.search(r"Desired tone:\s*(.+)", last_user, re.IGNORECASE)
+    tone = (m.group(1).strip().lower() if m else "")
+
+    if "boss" in tone or "taunt" in tone:
+        lines = ["哼……你逼我認真了！", "別以為這樣就贏得了我！"]
+        intent = "Boss 正凝聚妖力，似乎在準備強力一擊。"
+        event = "bossPreparesSpecial"
+    elif "victory" in tone or "win" in tone:
+        lines = ["這一戰，是你們的了。", "做得好——它已無力再戰。"]
+        intent = ""
+        event = ""
+    elif "defeat" in tone or "lose" in tone or "lost" in tone:
+        lines = ["可惡……再強一點，下次再來挑戰吧。"]
+        intent = ""
+        event = ""
+    elif "intent" in tone:
+        lines = ["敵方壓低身形，氣息變得謹慎。"]
+        intent = "敵方轉為謹慎，似乎想拖延。"
+        event = "enemyBecomesCautious"
+    else:
+        lines = ["戰意正濃，塵土在競技場中升騰！"]
+        intent = ""
+        event = ""
+
+    return _json.dumps({
+        "dialogueLines": lines,
+        "suggestedEnemyIntent": intent,
+        "suggestedBattleEvent": event,
+        "narrativeText": "光與塵在競技台上交織，戰意攀至頂點。",
+        "confidence": 0.6,
+        "needsValidation": True,
+    })
+
+
+def _build_mock_activity_director_response(messages: list[dict[str, str]]) -> str:
+    import json as _json
+    import re
+
+    last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+    area = ""
+    m = re.search(r"Current area:\s*(.+)", last_user, re.IGNORECASE)
+    if m:
+        area = m.group(1).strip().lower()
+    allowed = ""
+    m = re.search(r"Allowed activity types[^:]*:\s*(.+)", last_user, re.IGNORECASE)
+    if m:
+        allowed = m.group(1).strip().lower()
+
+    def _allow(kind: str) -> bool:
+        return kind.lower() in allowed if allowed else True
+
+    # Theme the suggestion off the area, but only pick an allowed type.
+    if ("harbor" in area or "port" in area or "beach" in area) and _allow("collectionRush"):
+        act = "collectionRush"
+        title = "海濱拾光"
+        intro = "海風捲起閃爍的碎光，散落在港邊。趁退潮，把它們收進口袋吧！"
+    elif ("forest" in area or "shrine" in area) and _allow("enemyRush"):
+        act = "enemyRush"
+        title = "林間突襲"
+        intro = "林影騷動，妖怪自四方湧現——守住陣腳，迎擊來犯者！"
+    elif ("shrine" in area) and _allow("defenseZone"):
+        act = "defenseZone"
+        title = "神社守護儀式"
+        intro = "御神核微微發光，邪祟正欲靠近。守住它，直到風波平息。"
+    elif _allow("race"):
+        act = "race"
+        title = "夜間校園競速"
+        intro = "月光灑在中庭，妖怪們在起跑線上躍躍欲試。衝向終點吧！"
+    else:
+        act = (allowed.split(",")[0].strip() if allowed else "race") or "race"
+        title = "妖怪小遊戲"
+        intro = "一場即興的妖怪小遊戲，正等著你加入。"
+
+    return _json.dumps({
+        "suggestedActivityType": act,
+        "activityTitle": title,
+        "introNarration": intro,
+        "rivalLines": ["哼，別以為你能贏過我！", "讓你見識真正的實力。"],
+        "participantLines": ["我們一起上吧！", "交給我，沒問題的！"],
+        "resultCommentaryTemplates": ["漂亮的一場！這份默契無人能敵。", "雖敗猶榮，下次必能更進一步。"],
+        "suggestedTags": ["campus", "casual", act.lower()],
+        "confidence": 0.6,
+        "needsValidation": True,
+    })
 
 
 def _build_mock_response(messages: list[dict[str, str]]) -> str:

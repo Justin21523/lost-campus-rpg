@@ -38,6 +38,12 @@ A floor's WALKABLE SURFACE is made of its rooms and hallways — there is NO sol
 8. Give every floor, room, hallway and stairwell a clear human-readable `label` (debug labels).
 === END INDOOR LAYOUT RULES ===
 
+=== EXISTING WORLD (do NOT duplicate) ===
+{existing_world_summary}
+CONTINUITY: Do NOT reuse the names or IDs of any zone/area/NPC/yokai listed above —
+invent new, distinct ones. You may reference an existing area ID only as a travelGate target.
+=== END EXISTING WORLD ===
+
 === DESIGN REQUEST ===
 Building type: {building_type}
 Theme: {theme}
