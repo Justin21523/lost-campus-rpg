@@ -56,6 +56,25 @@ const INDOOR_BUILDING_TYPES = [
 const SIZE_OPTIONS = ['small', 'medium', 'large'] as const;
 const DENSITY_OPTIONS = ['sparse', 'medium', 'dense'] as const;
 
+// Phase: selection-first generation — the prompt is OPTIONAL. Quick-theme presets fill it with
+// one click, and if it's left blank we auto-build a sensible prompt from the chosen selections.
+const QUICK_THEMES: { label: string; prompt: string }[] = [
+  { label: '— Quick theme (optional) —', prompt: '' },
+  { label: 'Haunted shrine grove', prompt: 'A quiet shrine surrounded by a misty grove, with hidden yokai, a caretaker NPC, and one exploration quest to cleanse a cursed lantern.' },
+  { label: 'Abandoned classroom wing', prompt: 'A sealed-off classroom wing full of restless school spirits, a lone janitor NPC, scattered clues, and a quest to find a lost class register.' },
+  { label: 'Misty forest path', prompt: 'A winding forest path under thick fog, with shy forest yokai, a ranger NPC, a small rest spot, and a quest to follow glowing footprints.' },
+  { label: 'Rooftop garden at dusk', prompt: 'A hidden rooftop garden glowing at dusk, with playful sky yokai, a gardener NPC, and a quest to return a runaway paper crane.' },
+  { label: 'Underground tunnel network', prompt: 'A maze of old underground tunnels with echoing yokai, a wary explorer NPC, locked gates, and a quest to map a safe route.' },
+  { label: 'Seaside festival night', prompt: 'A coastal festival ground at night with lantern yokai, a stall-keeper NPC, mini-games, and a quest to relight the festival flames.' },
+];
+
+// When no prompt is typed, derive one from the current selections so generation always works.
+function buildAutoPrompt(mode: GenMode, biome: string, level: number, size: string, density: string, building: string, theme: string): string {
+  if (mode === 'indoor') return `Generate a ${size} ${building.replace(/_/g, ' ')} interior with a ${theme} theme for level ${level} players: several connected rooms, an NPC, some yokai, and one exploration point.`;
+  if (mode === 'outdoor') return `Generate a ${size}, ${density}-density ${biome} outdoor region for level ${level} players: a few zones, landmarks and paths, an NPC, hidden yokai, and one exploration quest.`;
+  return `Generate a ${biome} side-area for level ${level} players: a few connected zones, an NPC, hidden yokai, an exploration point, and one short quest.`;
+}
+
 const EXISTING_WORLD_DEFAULT =
   'area_central_courtyard (Central Courtyard), area_old_library_entrance (Old Library Entrance), ' +
   'area_school_rooftop (School Rooftop), area_shrine_path (Shrine Path), ' +
@@ -295,7 +314,6 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
   if (!isOpen) return null;
 
   const handleGenerate = async () => {
-    if (!designPrompt.trim()) return;
     setGenerating(true);
     setError(null);
     setRawText(null);
@@ -303,7 +321,8 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
     setCurrentReport(null);
 
     try {
-      const prompt = designPrompt.trim();
+      // Prompt is optional — fall back to an auto-built prompt from the current selections.
+      const prompt = designPrompt.trim() || buildAutoPrompt(mode, targetBiome, recommendedLevel, size, density, buildingType, indoorTheme);
       const worldContext = resolveWorldContext();
       let result;
       let report: ValidationReport;
@@ -521,16 +540,25 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
                 ))}
               </div>
 
+              {/* Quick-theme presets — one click fills the prompt (purely optional) */}
+              <Field label="Quick theme (optional)">
+                <Select
+                  value=""
+                  onChange={(label) => { const p = QUICK_THEMES.find((t) => t.label === label)?.prompt; if (p) setDesignPrompt(p); }}
+                  options={QUICK_THEMES.map((t) => t.label)}
+                />
+              </Field>
+
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                  Design Prompt *
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Design Prompt (optional)
                 </label>
                 <textarea
                   ref={promptRef}
                   value={designPrompt}
                   onChange={(e) => setDesignPrompt(e.target.value)}
-                  placeholder='e.g. "Generate a small shrine forest side area with hidden yokai and one exploration quest."'
-                  rows={5}
+                  placeholder='Leave blank to auto-build from your selections, or type / pick a quick theme above.'
+                  rows={4}
                   className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
@@ -626,7 +654,7 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
 
               <button
                 onClick={handleGenerate}
-                disabled={generating || !designPrompt.trim()}
+                disabled={generating}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {generating
@@ -836,7 +864,7 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
                 ) : (
                   <>
                     <Layers className="h-10 w-10 text-slate-700" />
-                    <p className="text-sm text-slate-500">Enter a design prompt and click Generate Pack.</p>
+                    <p className="text-sm text-slate-500">Pick a biome (and optionally a quick theme), then click Generate. The prompt is optional.</p>
                     <p className="text-xs text-slate-700">
                       Results will show a draft summary, validation report, and raw LLM output.
                     </p>
