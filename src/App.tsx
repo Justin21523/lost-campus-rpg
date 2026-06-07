@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Preload } from '@react-three/drei';
 import type { RootState } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
@@ -19,6 +18,7 @@ import { GraphicsSettingsPanel } from './ui/GraphicsSettingsPanel';
 import { PerfHud, PerfHudProbe } from './ui/PerfHud';
 import { RenderTuner, AutoPerformanceMonitor } from './game/render/RenderTuner';
 import { useGraphicsSettingsStore } from './stores/graphicsSettingsStore';
+import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -501,27 +501,28 @@ const App: React.FC = () => {
         </div>
       )}
 
-      <Canvas
-        shadows
-        dpr={[1, maxDpr]}
-        gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
-        camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
-        onCreated={onCanvasCreated}
-      >
-        <PerfHudProbe />
-        <RenderTuner />
-        {autoAdapt && <AutoPerformanceMonitor />}
-        {battleActive ? (
-          <BattleFieldScene />
-        ) : isInEncounter ? (
-          <BattleScene />
-        ) : previewActive ? (
-          <GeneratedWorldPackPreviewScene />
-        ) : (
-          <Scene />
-        )}
-        <Preload all />
-      </Canvas>
+      <CanvasErrorBoundary>
+        <Canvas
+          shadows
+          dpr={[1, maxDpr]}
+          gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
+          camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
+          onCreated={onCanvasCreated}
+        >
+          <PerfHudProbe />
+          <RenderTuner />
+          {autoAdapt && <AutoPerformanceMonitor />}
+          {battleActive ? (
+            <BattleFieldScene />
+          ) : isInEncounter ? (
+            <BattleScene />
+          ) : previewActive ? (
+            <GeneratedWorldPackPreviewScene />
+          ) : (
+            <Scene />
+          )}
+        </Canvas>
+      </CanvasErrorBoundary>
     </div>
   );
 };
