@@ -1,4 +1,5 @@
 import type { EditorTrigger } from '../../types/editorTrigger';
+import { gateConfig, explorationConfig, battleConfig, activityConfig, randomEventConfig, itemPickupConfig, dialogueConfig, restPointConfig } from '../../types/editorTrigger';
 import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
 import { evaluateTrigger } from './evaluateTrigger';
 import { usePlayerStore } from '../../stores/playerStore';
@@ -9,6 +10,9 @@ import { useCodexStore } from '../../stores/codexStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
 import { useActivityStore } from '../../stores/activityStore';
 import { useRandomEventStore } from '../../stores/randomEventStore';
+import { useInventoryStore } from '../../stores/inventoryStore';
+import { useEncounterStore } from '../../stores/encounterStore';
+import { useQuestStore } from '../../stores/questStore';
 import { useUiStore } from '../../stores/uiStore';
 import { executeEffect } from '../executeEffect';
 import { startEncounterBattle, startPlacedBossBattle } from '../battle/startEncounterBattle';
@@ -23,6 +27,7 @@ import { getGeneratedAreas } from '../generation/runtime/generatedRuntime';
 // once/cooldown marking so the editor can always fire it.
 export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: boolean }): { ok: boolean; message: string } {
   if (!t) return { ok: false, message: 'no trigger' };
+  if (t.isEnabled === false && !opts?.test) return { ok: false, message: 'Disabled' };
   if (!opts?.test) {
     const ev = evaluateTrigger(t);
     if (!ev.active) return { ok: false, message: ev.reasons.join(', ') };
@@ -32,20 +37,34 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
   switch (t.triggerType) {
     case 'travelGate':
     case 'zoneGate': {
-      const area = SEED_AREAS.find((a) => a.id === t.targetAreaId) ?? getGeneratedAreas().find((a) => a.id === t.targetAreaId);
-      if (!area) return { ok: false, message: `Area not found: ${t.targetAreaId}` };
+      const g = gateConfig(t);
+      // Locked gate: blocked until its unlock world flag is set / unlock quest is completed.
+      if (g.isLocked) {
+        const flagOk = !g.unlockWorldFlag || useFlagStore.getState().hasFlag(g.unlockWorldFlag);
+        const questOk = !g.unlockQuestId || useQuestStore.getState().getQuestById(g.unlockQuestId)?.status === 'Completed';
+        if (!(flagOk && questOk)) return { ok: false, message: g.lockedMessage || 'This gate is locked.' };
+      }
+      const area = SEED_AREAS.find((a) => a.id === g.targetAreaId) ?? getGeneratedAreas().find((a) => a.id === g.targetAreaId);
+      if (!area) return { ok: false, message: `Area not found: ${g.targetAreaId}` };
       useTransitionStore.getState().trigger();
-      usePlayerStore.getState().travelToArea(area.id, area.spawnPoint);
-      useWorldStore.getState().discoverArea(area.id);
+      const spawn = g.targetPosition
+        ? { x: g.targetPosition[0], y: g.targetPosition[1], z: g.targetPosition[2] }
+        : area.spawnPoint;
+      usePlayerStore.getState().travelToArea(area.id, spawn);
+      if (g.showOnMap !== false) useWorldStore.getState().discoverArea(area.id);
       message = `→ ${area.id}`;
       break;
     }
     case 'explorationPoint': {
+      const ex = explorationConfig(t);
       useFlagStore.getState().setFlag(t.id);
       t.onInteractEffects?.forEach(executeEffect);
+      (ex.rewardItemIds ?? []).forEach((itemId) => useInventoryStore.getState().addItem(itemId, 1));
+      (ex.relatedYokaiIds ?? []).forEach((yid) => useCodexStore.getState().unlockYokai(yid));
+      (ex.possibleEventIds ?? []).forEach((ruleId) => useRandomEventStore.getState().tryTrigger('explorationPoint', { zoneId: t.zoneId, ruleId }));
       useDialogueStore.getState().startDialogue('dialogue_exploration_discovery');
-      useRandomEventStore.getState().tryTrigger('explorationPoint', { zoneId: t.zoneId, explorationPointId: t.id });
-      message = 'explored';
+      if (ex.consumeOnUse) useEditorTriggerStore.getState().markFired(t.id);
+      message = ex.discoveryText ? `explored: ${ex.discoveryText}` : 'explored';
       break;
     }
     case 'interactionPoint': {
@@ -53,31 +72,57 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
       message = 'interacted';
       break;
     }
+    case 'restPoint': {
+      const pct = restPointConfig(t).healAmount ?? 1.0;
+      useEncounterStore.getState().healAllMembers(pct);
+      message = restPointConfig(t).message || 'rested';
+      break;
+    }
+    case 'itemPickup': {
+      const ip = itemPickupConfig(t);
+      if (!ip.itemId) return { ok: false, message: 'Missing itemId' };
+      useInventoryStore.getState().addItem(ip.itemId, ip.quantity ?? 1);
+      message = `got ${ip.itemId} ×${ip.quantity ?? 1}`;
+      break;
+    }
+    case 'dialogueTrigger': {
+      const dc = dialogueConfig(t);
+      if (!dc.dialogueId) return { ok: false, message: 'Missing dialogueId' };
+      useDialogueStore.getState().startDialogue(dc.dialogueId);
+      message = 'dialogue';
+      break;
+    }
     case 'battleTrigger': {
+      const b = battleConfig(t);
       // Phase 92: prefer a linked multi-enemy editor encounter, else single-enemy (Phase 91).
-      const enc = getEditorEncounterByTrigger(t.id) ?? getEditorEncounter(t.encounterId);
+      const enc = getEditorEncounterByTrigger(t.id) ?? getEditorEncounter(b.encounterId);
       if (enc) { startEditorEncounter(enc); message = 'encounter'; break; }
-      if (!t.encounterId) return { ok: false, message: 'Missing encounterId / encounter' };
-      startEncounterBattle(t.encounterId, { level: t.level });
+      const enemyId = b.encounterId ?? b.enemyYokaiIds?.[0];
+      if (!enemyId) return { ok: false, message: 'Missing encounterId / enemyYokaiIds' };
+      startEncounterBattle(enemyId, { level: b.recommendedLevel });
       message = 'battle';
       break;
     }
     case 'bossGate': {
-      const enc = getEditorEncounterByTrigger(t.id) ?? getEditorEncounter(t.encounterId);
+      const b = battleConfig(t);
+      const enc = getEditorEncounterByTrigger(t.id) ?? getEditorEncounter(b.encounterId);
       if (enc) { startEditorEncounter(enc); message = 'encounter'; break; }
-      if (!t.encounterId) return { ok: false, message: 'Missing encounterId / encounter' };
-      startPlacedBossBattle(t.encounterId, t.level);
+      const enemyId = b.encounterId ?? b.enemyYokaiIds?.[0];
+      if (!enemyId) return { ok: false, message: 'Missing encounterId / enemyYokaiIds' };
+      startPlacedBossBattle(enemyId, b.recommendedLevel);
       message = 'boss battle';
       break;
     }
     case 'activityTrigger': {
-      if (!t.activityId) return { ok: false, message: 'Missing activityId' };
-      useActivityStore.getState().startActivity(t.activityId);
+      const a = activityConfig(t);
+      if (!a.activityId) return { ok: false, message: 'Missing activityId (activityType-only triggers need a matching activity)' };
+      useActivityStore.getState().startActivity(a.activityId);
       message = 'activity';
       break;
     }
     case 'randomEventTrigger': {
-      (t.eventPoolIds ?? []).forEach((ruleId) =>
+      const re = randomEventConfig(t);
+      (re.eventPoolIds ?? []).forEach((ruleId) =>
         useRandomEventStore.getState().tryTrigger('triggerVolume', { zoneId: t.zoneId, ruleId }));
       message = 'event rolled';
       break;

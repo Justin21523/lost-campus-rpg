@@ -3,7 +3,7 @@ import { Text } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { EditorTrigger, EditorTriggerDisplayMode } from '../../types/editorTrigger';
-import { CONTACT_TRIGGER_TYPES, TRIGGER_COLOR } from '../../types/editorTrigger';
+import { CONTACT_TRIGGER_TYPES, TRIGGER_COLOR, gateConfig } from '../../types/editorTrigger';
 import { useUiStore } from '../../stores/uiStore';
 import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
 import { useInteractionStore } from '../../stores/interactionStore';
@@ -20,6 +20,9 @@ const TriggerMarker = ({ trigger, selected, displayMode, onSelect }: {
   const color = trigger.color ?? TRIGGER_COLOR[trigger.triggerType];
   const [sx, sy, sz] = trigger.size;
   const ev = displayMode === 'debug' ? evaluateTrigger(trigger) : null;
+  const isGate = trigger.triggerType === 'travelGate' || trigger.triggerType === 'zoneGate';
+  const gateTarget = isGate ? gateConfig(trigger).targetAreaId : undefined;
+  const label = trigger.displayName || trigger.triggerType;
   const handle = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onSelect(trigger.id); };
   return (
     <group position={trigger.position} onClick={handle}>
@@ -34,7 +37,7 @@ const TriggerMarker = ({ trigger, selected, displayMode, onSelect }: {
         <meshBasicMaterial color={color} transparent opacity={selected ? 0.95 : 0.6} side={DoubleSide} />
       </mesh>
       <Text position={[0, sy + 0.35, 0]} fontSize={0.24} color="#e2e8f0" anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000000">
-        {`${trigger.triggerType}`}
+        {gateTarget ? `${label} → ${gateTarget}` : `${label} · ${trigger.triggerType}`}
       </Text>
       {displayMode === 'debug' && ev && (
         <Text position={[0, sy + 0.68, 0]} fontSize={0.18} color={ev.active ? '#86efac' : '#fca5a5'} anchorX="center" anchorY="middle" outlineWidth={0.018} outlineColor="#000000">
@@ -75,9 +78,13 @@ export const EditableTriggerRenderer = ({ areaId }: { areaId: string }) => {
   const areaTriggers = triggers.filter((t) => t.zoneId === areaId);
 
   if (editMode) {
+    // Edit mode shows every trigger (incl. disabled / play-hidden) so you can author them.
     return <>{areaTriggers.map((t) => (
       <TriggerMarker key={t.id} trigger={t} selected={selectedTriggerId === t.id} displayMode={displayMode} onSelect={selectTrigger} />
     ))}</>;
   }
-  return <>{areaTriggers.map((t) => <TriggerSensor key={t.id} trigger={t} />)}</>;
+  // Play mode: only enabled + play-visible triggers get a live sensor.
+  return <>{areaTriggers
+    .filter((t) => t.isEnabled !== false && t.isVisibleInPlayMode !== false)
+    .map((t) => <TriggerSensor key={t.id} trigger={t} />)}</>;
 };

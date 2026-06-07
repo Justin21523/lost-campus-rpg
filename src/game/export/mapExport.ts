@@ -18,6 +18,7 @@ import { useEditorEncounterStore } from '../../stores/editorEncounterStore';
 import { useEditorActivityStore } from '../../stores/editorActivityStore';
 import type { Area } from '../../types/area';
 import type { EditorTrigger, EditorTriggerType } from '../../types/editorTrigger';
+import { gateConfig, battleConfig, activityConfig } from '../../types/editorTrigger';
 import type { EditorEncounter } from '../../types/editorEncounter';
 import type { ActivityType } from '../../types/activity';
 import type { YokaiSpawnBehaviorType } from '../../types/worldContent';
@@ -105,7 +106,7 @@ function buildLegend(): Record<string, unknown> {
       trigger: { description: 'Editor-authored world trigger (gate / event / activity / battle…).', category: 'logic', importable: true, fields: ['triggerType', 'interactionLabel', 'targetAreaId', 'encounterId', 'activityId', 'yokaiId', 'level'] },
       questBoard: { description: 'Physical quest board — opens the Quest Board panel.', category: 'interactive', importable: false, fields: ['label'] },
     },
-    triggerTypes: ['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard'],
+    triggerTypes: ['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard', 'restPoint', 'itemPickup', 'dialogueTrigger'],
     behaviorTypes: ['friendly', 'neutral', 'hostile', 'boss', 'companion', 'questGiver'],
     models: {
       characters,
@@ -149,7 +150,20 @@ function editorObjects(areaId: string): MapObject[] {
   useEditorYokaiStore.getState().rules.filter((r) => r.zoneId === areaId).forEach((r) =>
     out.push({ code: code('yokai'), type: 'yokai', sourceId: r.id, position: v3(r.position), model: yokaiModel(r.yokaiId), params: { yokaiId: r.yokaiId, name: r.name, behaviorType: r.behaviorType, level: r.level, animation: r.animation, spawnType: r.spawnType, color: r.color, editor: true } }));
   useEditorTriggerStore.getState().triggers.filter((t) => t.zoneId === areaId).forEach((t) =>
-    out.push({ code: code('trig'), type: 'trigger', sourceId: t.id, position: v3(t.position), model: null, params: { triggerType: t.triggerType, interactionLabel: t.interactionLabel, targetAreaId: t.targetAreaId, encounterId: t.encounterId, activityId: t.activityId, yokaiId: t.yokaiId, level: t.level, editor: true } }));
+    out.push({ code: t.code ?? code('trig'), type: 'trigger', sourceId: t.id, position: v3(t.position), model: null, params: {
+      triggerType: t.triggerType, displayName: t.displayName, description: t.description,
+      interactionLabel: t.interactionLabel, isEnabled: t.isEnabled, isVisibleInPlayMode: t.isVisibleInPlayMode,
+      // flattened key fields (game-readable per spec)
+      targetAreaId: gateConfig(t).targetAreaId, encounterId: battleConfig(t).encounterId,
+      activityId: activityConfig(t).activityId, yokaiId: t.yokaiId, level: t.level,
+      requiredQuestId: t.requiredQuestId, requiredQuestStatus: t.requiredQuestStatus,
+      requiredItemId: t.requiredItemId, requiredWorldFlag: t.requiredWorldFlag, requiredPlayerLevel: t.requiredPlayerLevel,
+      onceOnly: t.onceOnly, cooldownSeconds: t.cooldownSeconds, size: t.size, rotation: t.rotation, scale: t.scale, color: t.color,
+      // full nested config for a lossless round-trip
+      travelGate: t.travelGate, exploration: t.exploration, randomEvent: t.randomEvent, battle: t.battle,
+      activity: t.activity, itemPickup: t.itemPickup, dialogue: t.dialogue, restPoint: t.restPoint,
+      editor: true,
+    } }));
   useEditorEncounterStore.getState().encounters.filter((e) => e.zoneId === areaId).forEach((e) =>
     out.push({ code: code('enc'), type: 'editorEncounter', sourceId: e.id, position: null, model: null, params: { displayName: e.displayName, encounterType: e.encounterType, recommendedLevel: e.recommendedLevel, enemyTeam: e.enemyTeam, winCondition: e.winCondition, triggerId: e.triggerId, editor: true } }));
   useEditorActivityStore.getState().activities.filter((a) => a.def.zoneId === areaId).forEach((a) =>
@@ -207,7 +221,7 @@ export interface MapImportResult {
   skipped: { area: string; type: string; reason: string }[];
 }
 
-const TRIGGER_TYPES: ReadonlySet<string> = new Set(['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard']);
+const TRIGGER_TYPES: ReadonlySet<string> = new Set(['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard', 'restPoint', 'itemPickup', 'dialogueTrigger']);
 const BEHAVIORS: ReadonlySet<string> = new Set(['friendly', 'neutral', 'hostile', 'boss', 'companion', 'questGiver']);
 const asVec3 = (p: unknown): Vec3 | null =>
   Array.isArray(p) && p.length === 3 && p.every((n) => typeof n === 'number') ? [p[0], p[1], p[2]] : null;
@@ -349,12 +363,32 @@ export function applyMapImport(raw: unknown): MapImportResult {
           const tt = str(params.triggerType);
           if (!tt || !TRIGGER_TYPES.has(tt)) { result.skipped.push({ area: areaId, type: 'trigger', reason: `unknown triggerType "${tt}"` }); ok = false; break; }
           mkTrigger(areaId, o, tt as EditorTriggerType, {
+            code: str(o.code) ?? str(params.code),
+            displayName: str(params.displayName),
+            description: str(params.description),
             interactionLabel: str(params.interactionLabel),
+            isEnabled: typeof params.isEnabled === 'boolean' ? params.isEnabled : undefined,
+            isVisibleInPlayMode: typeof params.isVisibleInPlayMode === 'boolean' ? params.isVisibleInPlayMode : undefined,
             targetAreaId: str(params.targetAreaId),
             encounterId: str(params.encounterId),
             activityId: str(params.activityId),
             yokaiId: str(params.yokaiId),
             level: num(params.level),
+            requiredQuestId: str(params.requiredQuestId),
+            requiredItemId: str(params.requiredItemId),
+            requiredWorldFlag: str(params.requiredWorldFlag),
+            requiredPlayerLevel: num(params.requiredPlayerLevel),
+            onceOnly: typeof params.onceOnly === 'boolean' ? params.onceOnly : undefined,
+            cooldownSeconds: num(params.cooldownSeconds),
+            // nested config (round-trip) — accepted as-is when present
+            ...(params.travelGate && typeof params.travelGate === 'object' ? { travelGate: params.travelGate as EditorTrigger['travelGate'] } : {}),
+            ...(params.exploration && typeof params.exploration === 'object' ? { exploration: params.exploration as EditorTrigger['exploration'] } : {}),
+            ...(params.randomEvent && typeof params.randomEvent === 'object' ? { randomEvent: params.randomEvent as EditorTrigger['randomEvent'] } : {}),
+            ...(params.battle && typeof params.battle === 'object' ? { battle: params.battle as EditorTrigger['battle'] } : {}),
+            ...(params.activity && typeof params.activity === 'object' ? { activity: params.activity as EditorTrigger['activity'] } : {}),
+            ...(params.itemPickup && typeof params.itemPickup === 'object' ? { itemPickup: params.itemPickup as EditorTrigger['itemPickup'] } : {}),
+            ...(params.dialogue && typeof params.dialogue === 'object' ? { dialogue: params.dialogue as EditorTrigger['dialogue'] } : {}),
+            ...(params.restPoint && typeof params.restPoint === 'object' ? { restPoint: params.restPoint as EditorTrigger['restPoint'] } : {}),
           }, 'trigger');
           break;
         }
@@ -441,7 +475,7 @@ export function buildModelCatalog(): Record<string, unknown> {
 
     enums: {
       behaviorTypes: ['friendly', 'neutral', 'hostile', 'boss', 'companion', 'questGiver'],
-      triggerTypes: ['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard'],
+      triggerTypes: ['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard', 'restPoint', 'itemPickup', 'dialogueTrigger'],
       biomes: [...new Set(allAreaMeta().map((a) => a.ambientTheme).filter(Boolean))],
     },
     areas: allAreaMeta().map((a) => ({ id: a.id, name: a.name, biome: a.ambientTheme, connectedAreas: a.connectedAreas, recommendedLevel: a.recommendedLevel })),
