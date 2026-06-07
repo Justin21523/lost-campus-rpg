@@ -118,7 +118,7 @@ export const StudioViewport = ({ assetId, draft, mode, space, showGrid, clipInde
   const cellSize = niceStep(displaySize / 10);
   const fadeDistance = clamp(cellSize * 600, 80, 1_000_000);
   return (
-    <Canvas shadows camera={{ position: [4, 3, 5], fov: 45 }}>
+    <Canvas shadows dpr={[1, 1.5]} gl={{ powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }} camera={{ position: [4, 3, 5], fov: 45 }}>
       <color attach="background" args={['#0b1120']} />
       <ambientLight intensity={0.85} />
       <directionalLight position={[6, 10, 5]} intensity={1.5} castShadow />

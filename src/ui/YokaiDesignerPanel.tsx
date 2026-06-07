@@ -129,7 +129,7 @@ export const YokaiDesignerPanel = ({ isOpen, onClose }: Props) => {
         {/* Center: 3D preview */}
         <div className="relative min-h-0 bg-gradient-to-b from-slate-900 to-slate-950">
           {design ? (
-            <Canvas shadows camera={{ position: [0, 1.4, 4], fov: 45 }}>
+            <Canvas shadows dpr={[1, 1.5]} gl={{ powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }} camera={{ position: [0, 1.4, 4], fov: 45 }}>
               <ambientLight intensity={0.8} />
               <directionalLight position={[5, 8, 5]} intensity={1.3} castShadow />
               <gridHelper args={[10, 10, '#475569', '#1e293b']} />
