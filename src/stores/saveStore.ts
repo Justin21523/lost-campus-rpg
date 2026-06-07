@@ -17,6 +17,7 @@ import { useYokaiLevelUpStore } from './yokaiLevelUpStore';
 import { useDispatchStore } from './dispatchStore';
 import { useBossStrategyStore } from './bossStrategyStore';
 import { useGeneratedContentStore } from './generatedContentStore';
+import { useActivityStore } from './activityStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
@@ -53,6 +54,8 @@ export const useSaveStore = create<SaveState>((set) => ({
           Object.fromEntries(q.objectives.map((obj) => [obj.id, obj.isCompleted])),
         ])
       ),
+      // Phase 95: persist full bodies of generated quests so they survive reload.
+      runtimeQuests: Object.values(useQuestStore.getState().quests).filter((q) => q.source === 'generated'),
       codexProgress: useCodexStore.getState().unlockedYokaiIds,
       unlockedDoorIds: useDoorStore.getState().unlockedDoorIds,
       discoveredAreaIds: useWorldStore.getState().discoveredAreaIds,
@@ -73,6 +76,7 @@ export const useSaveStore = create<SaveState>((set) => ({
       dispatch: useDispatchStore.getState().getSaveData(),
       bossStrategy: useBossStrategyStore.getState().getSaveData(),
       ...useGeneratedContentStore.getState().getSaveData(),
+      ...useActivityStore.getState().getSaveData(),
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -108,6 +112,12 @@ export const useSaveStore = create<SaveState>((set) => ({
         .getState()
         .setPickedUpItems(data.pickedUpItemIds ?? Object.keys(data.inventory));
 
+      // Phase 95: re-register full runtime-generated quest bodies BEFORE applying
+      // statuses/objectives (seed quests are rebuilt from data; generated ones aren't).
+      useQuestStore.getState().clearRuntimeQuests();
+      if (Array.isArray(data.runtimeQuests)) {
+        for (const q of data.runtimeQuests) useQuestStore.getState().registerRuntimeQuest(q);
+      }
       useQuestStore.getState().setQuestStatuses(data.questProgress);
       if (
         data.questObjectiveProgress &&
@@ -165,6 +175,11 @@ export const useSaveStore = create<SaveState>((set) => ({
         appliedGeneratedWorldPackIds: data.appliedGeneratedWorldPackIds,
         generatedContentVersion: data.generatedContentVersion,
       });
+      // Phase 77: restore completed-activity history (active activity not persisted).
+      useActivityStore.getState().loadSaveData({
+        completedActivityIds: data.completedActivityIds,
+        activityHistory: data.activityHistory,
+      });
       // Phase 39: re-derive yokai quest objectives from the restored state.
       notifyYokaiQuestProgress();
 
@@ -199,6 +214,7 @@ export const useSaveStore = create<SaveState>((set) => ({
     useDispatchStore.getState().reset();
     useBossStrategyStore.getState().reset();
     useGeneratedContentStore.getState().reset();
+    useActivityStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },

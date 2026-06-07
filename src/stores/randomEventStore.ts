@@ -9,7 +9,7 @@ import type { LLMContentMetadata } from '../types/llm';
 import { useInventoryStore } from './inventoryStore';
 import { useCodexStore } from './codexStore';
 import { useQuestStore } from './questStore';
-import { useEncounterStore } from './encounterStore';
+import { startEncounterBattle } from '../game/battle/startEncounterBattle';
 import { useFlagStore } from './flagStore';
 import { useDailyQuestStore } from './dailyQuestStore';
 import { useWorldClockStore } from './worldClockStore';
@@ -112,7 +112,7 @@ export const useRandomEventStore = create<RandomEventState>((set, get) => ({
     }
     rule.resultingWorldFlags?.forEach((flag) => useFlagStore.getState().setFlag(flag));
     if (r?.spawnEnemyId) {
-      useEncounterStore.getState().startEncounter(r.spawnEnemyId);
+      startEncounterBattle(r.spawnEnemyId);
     }
 
     const entry: RandomEventLogEntry = {

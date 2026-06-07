@@ -8,29 +8,26 @@ import {
   BossPhase,
   LastDamageResult,
 } from '../types/encounter';
+import {
+  SP_REGEN_PER_TURN,
+  resolveSkill,
+  tickMemberStatuses,
+  tickEnemyStatuses,
+  effectiveAttack,
+  effectiveDefense,
+  enemyEffectiveDefense,
+  shieldAbsorb,
+  consumeShield,
+} from '../game/yokai/battleSkills';
 import { getEnemyStats } from '../game/yokai/enemyStats';
-import { getYokaiFriendshipProfile } from '../data/yokaiFriendshipProfiles';
+import { applyVictoryOutcome } from '../game/battle/battleOutcome';
 import { SEED_BOSS_ENCOUNTERS } from '../data/encounters';
-import { SEED_DAILY_QUESTS } from '../data/dailyQuests';
-import { useCodexStore } from './codexStore';
 import { useInventoryStore } from './inventoryStore';
-import { useProgressionStore } from './progressionStore';
-import { useFriendshipStore } from './friendshipStore';
-import { FRIENDSHIP_GAINS } from '../types/yokaiSocial';
-import { useQuestStore } from './questStore';
-import { useWorldStore } from './worldStore';
-import { useDailyQuestStore } from './dailyQuestStore';
 import { autoSave } from '../game/save/autoSave';
-import { grantExpToActiveParty } from '../game/yokai/grantPartyExp';
 import { useBossStrategyStore } from './bossStrategyStore';
 import { getBossProfileByEnemyId } from '../data/bossProfiles';
 import type { BossBattleModifiers } from '../types/boss';
-import { useYokaiTeamStore } from './yokaiTeamStore';
-import { useYokaiRosterStore } from './yokaiRosterStore';
-import { useFlagStore } from './flagStore';
-import { getYokaiDefinition } from '../data/yokaiDefinitions';
 import { getYokaiSkill } from '../data/yokaiSkills';
-import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { buildBattleMembers } from '../game/yokai/battleParty';
 import { BATTLE_FRONT_LINE } from '../types/yokaiTeam';
 import { getTribeMultiplier } from '../data/tribeAffinity';
@@ -51,12 +48,6 @@ const BATTLE_ITEM_HEAL: Record<string, number> = {
   item_rice_cracker_pack: 20,
 };
 
-const ENEMY_OBJECTIVE_REWARDS: Record<string, { questId: string; objectiveId: string }> = {
-  yokai_receipt_sprite_placeholder: {
-    questId: 'quest_shopping_snack_run',
-    objectiveId: 'obj_defeat_receipt_sprite',
-  },
-};
 
 function calcDamage(attack: number, defense: number): number {
   const variance = Math.floor(Math.random() * 5) - 2; // -2 to +2
@@ -129,6 +120,7 @@ const EMPTY_BATTLE: BattleState = {
   rewardSummary: null,
   members: [],
   enemyName: '',
+  enemyStatuses: [],
   lastDamageResult: null,
 };
 
@@ -141,6 +133,7 @@ interface EncounterState extends BattleState {
   endEncounter: () => void;
   attackEnemy: () => void;
   castSoultimate: (instanceId: string) => void;
+  castSkill: (instanceId: string, skillId: string) => void;
   guard: () => void;
   consumeBattleItem: (itemId: string) => void;
   rotateWheel: () => void;
@@ -198,6 +191,7 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       enemyHp: effectiveMaxHp,
       enemyMaxHp: effectiveMaxHp,
       enemyName: stats.displayName,
+      enemyStatuses: [],
       members,
       ...mirror(members),
       bossPhase: boss ? 1 : null,
@@ -228,11 +222,14 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     if (front.length === 0) return;
 
     const members = st.members.map((m) => ({ ...m }));
-    const targetDef = mods ? enemyStats.defense * (1 - mods.defenseReductionPct) : enemyStats.defense;
+    // Enemy defense after its defenseDown debuffs, then boss-prep reduction.
+    const baseDef = enemyEffectiveDefense(enemyStats.defense, st.enemyStatuses);
+    const targetDef = mods ? baseDef * (1 - mods.defenseReductionPct) : baseDef;
     // Active member (front[0]) deals full damage; supporting members add 15% each.
     const active = front[0];
-    const activeRaw = (mods ? active.attack * (1 + mods.playerDamageBonusPct) : active.attack)
-      + Math.floor((front.length - 1) * active.attack * 0.15);
+    const activeAtk = effectiveAttack(active); // includes attackUp buffs
+    const activeRaw = (mods ? activeAtk * (1 + mods.playerDamageBonusPct) : activeAtk)
+      + Math.floor((front.length - 1) * activeAtk * 0.15);
     const { multiplier: tribeMult, label: tribeLabel } = getTribeMultiplier(active.tribe, enemyStats.tribe);
     const total = Math.max(1, Math.round(calcDamage(activeRaw, targetDef) * tribeMult));
     // All front members gain soul regardless of who attacks.
@@ -302,8 +299,10 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
     } else {
       const mods = bossModifiersFor(st.currentEnemyId);
       const power = skill?.power ?? 60;
-      const raw = (m.spirit * 1.5 + power) * (mods ? 1 + mods.playerDamageBonusPct : 1);
-      const def = mods ? enemyStats.defense * (1 - mods.defenseReductionPct) : enemyStats.defense;
+      const atkMult = 1 + (m.statuses.reduce((acc, s) => (s.kind === 'attackUp' ? acc + s.magnitude : acc), 0));
+      const raw = (m.spirit * 1.5 + power) * atkMult * (mods ? 1 + mods.playerDamageBonusPct : 1);
+      const baseDef = enemyEffectiveDefense(enemyStats.defense, st.enemyStatuses);
+      const def = mods ? baseDef * (1 - mods.defenseReductionPct) : baseDef;
       const { multiplier: tribeMult, label: tribeLabel } = getTribeMultiplier(m.tribe, enemyStats.tribe);
       const dmg = Math.max(1, Math.round(calcDamage(raw, def) * tribeMult));
       newEnemyHp = Math.max(0, st.enemyHp - dmg);
@@ -312,6 +311,67 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
 
     const nextBossPhase = getBossPhase(st.currentEnemyId, newEnemyHp, st.enemyMaxHp);
     const log = appendLog(st.battleLog, line);
+
+    if (newEnemyHp <= 0) {
+      runVictory(st.currentEnemyId, members, log, 'PlayerSoultimate');
+      return;
+    }
+
+    set({
+      ...nextVisualEvent(st.visualEventId, 'PlayerSoultimate'),
+      members,
+      ...mirror(members),
+      enemyHp: newEnemyHp,
+      bossPhase: nextBossPhase,
+      battleLog: log,
+      battlePhase: 'Resolving',
+      lastDamageResult: { playerDealt: isSupport ? 0 : (st.enemyHp - newEnemyHp), enemyDealt: 0 },
+    });
+    scheduleEnemyTurnStart();
+  },
+
+  // Phase 62 — cast a learned skill (SP + cooldown gated). Damage/heal/buff/debuff/
+  // status all resolve in the pure battleSkills engine; the store applies the patch.
+  castSkill: (instanceId, skillId) => {
+    const st = get();
+    if (st.battlePhase !== 'PlayerTurn' || !st.currentEnemyId) return;
+    const front = frontLiving(st.members);
+    const caster = front.find((x) => x.instanceId === instanceId);
+    if (!caster || !caster.learnedSkillIds.includes(skillId)) return;
+    const skill = getYokaiSkill(skillId);
+    if (!skill || caster.sp < skill.cost || (caster.cooldowns[skillId] ?? 0) > 0) return;
+    const enemyStats = getEnemyStats(st.currentEnemyId);
+    if (!enemyStats) return;
+    const mods = bossModifiersFor(st.currentEnemyId);
+
+    const result = resolveSkill({
+      skill,
+      casterId: instanceId,
+      members: st.members,
+      frontIds: new Set(front.map((f) => f.instanceId)),
+      enemyDefense: enemyStats.defense,
+      enemyTribe: enemyStats.tribe,
+      enemyStatuses: st.enemyStatuses,
+      damageBonusPct: mods?.playerDamageBonusPct ?? 0,
+      defenseReductionPct: mods?.defenseReductionPct ?? 0,
+    });
+
+    // Spend SP + set the skill's cooldown on the caster.
+    const members = result.members.map((mm) =>
+      mm.instanceId === instanceId
+        ? { ...mm, sp: Math.max(0, mm.sp - skill.cost), cooldowns: { ...mm.cooldowns, [skillId]: skill.cooldown } }
+        : mm,
+    );
+
+    const newEnemyHp = Math.max(0, st.enemyHp + result.enemyHpDelta);
+    const enemyStatuses = [...st.enemyStatuses, ...result.enemyStatusesToAdd];
+    const nextBossPhase = getBossPhase(st.currentEnemyId, newEnemyHp, st.enemyMaxHp);
+    const phaseChanged = nextBossPhase !== null && nextBossPhase !== st.bossPhase;
+    const log = appendLog(
+      st.battleLog,
+      result.logLine,
+      ...(phaseChanged ? [`${st.enemyName} shifts to ${getBossPhaseLabel(nextBossPhase)}.`] : []),
+    );
 
     if (newEnemyHp <= 0) {
       runVictory(st.currentEnemyId, members, log, 'PlayerSkill');
@@ -323,10 +383,11 @@ export const useEncounterStore = create<EncounterState>((set, get) => ({
       members,
       ...mirror(members),
       enemyHp: newEnemyHp,
+      enemyStatuses,
       bossPhase: nextBossPhase,
       battleLog: log,
       battlePhase: 'Resolving',
-      lastDamageResult: { playerDealt: isSupport ? 0 : (st.enemyHp - newEnemyHp), enemyDealt: 0 },
+      lastDamageResult: { playerDealt: result.damageDealt, enemyDealt: 0 },
     });
     scheduleEnemyTurnStart();
   },
@@ -420,72 +481,11 @@ function runVictory(
   baseLog: string[],
   visual: BattleVisualEventType,
 ): void {
-  const enemyStats = getEnemyStats(enemyId);
-  if (!enemyStats) return;
-  const codexDiscovered = !useCodexStore.getState().isUnlocked(enemyId);
-  if (codexDiscovered) useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
-  useCodexStore.getState().unlockYokai(enemyId);
-
-  const loot = enemyStats.lootItemId ?? null;
-  if (loot) useInventoryStore.getState().addItem(loot, 1);
-
-  useProgressionStore.getState().addExp(enemyStats.expReward);
-  useProgressionStore.getState().addFriendshipExp(enemyId, 15);
-  grantExpToActiveParty('battle');
-  useFriendshipStore.getState().markDiscovered(enemyId);
-  useFriendshipStore.getState().addFriendship(
-    enemyId,
-    FRIENDSHIP_GAINS.battleWinMin + Math.floor(Math.random() * (FRIENDSHIP_GAINS.battleWinMax - FRIENDSHIP_GAINS.battleWinMin + 1)),
-  );
-  useDailyQuestStore.getState().recordTaskProgress('winBattle');
-
-  // Capture which active-party roles were fielded (defeatBossWithYokaiRole quests).
-  const partyRoles = new Set<string>();
-  useYokaiTeamStore.getState().team.activeParty.forEach((id) => {
-    if (!id) return;
-    const inst = useYokaiRosterStore.getState().getInstance(id);
-    getYokaiDefinition(inst?.yokaiId ?? '')?.roles.forEach((r) => partyRoles.add(r));
-  });
-  partyRoles.forEach((role) => useFlagStore.getState().setFlag(`boss_${enemyId}_defeated_with_${role}`));
-
-  const dailyWinQuest = SEED_DAILY_QUESTS.find((quest) => quest.taskType === 'winBattle');
-  const dailyWinProgress = dailyWinQuest ? useDailyQuestStore.getState().progressByQuestId[dailyWinQuest.id] : null;
-
-  const boss = getBossEncounter(enemyId);
-  if (boss) {
-    useQuestStore.getState().updateObjective(boss.completionQuestId, boss.completionObjectiveId, true);
-    useQuestStore.getState().completeQuest(boss.completionQuestId);
-    useWorldStore.getState().discoverArea(boss.unlockAreaId);
-  } else {
-    const objectiveReward = ENEMY_OBJECTIVE_REWARDS[enemyId];
-    if (objectiveReward) {
-      useQuestStore.getState().updateObjective(objectiveReward.questId, objectiveReward.objectiveId, true);
-    }
-  }
-
-  // Phase 43: a wild (non-boss) yokai may befriend you after the fight.
-  let befriendedName: string | undefined;
-  const def = getYokaiDefinition(enemyId);
-  const roster = useYokaiRosterStore.getState();
-  if (!boss && def && !roster.hasYokai(enemyId)) {
-    const fp = getYokaiFriendshipProfile(def.friendshipProfileId);
-    const base = fp?.baseRecruitChance ?? 0.15;
-    const friendLevel = useFriendshipStore.getState().getLevel(enemyId);
-    const chance = Math.min(0.95, Math.max(0.05, base + friendLevel * 0.005));
-    if (Math.random() < chance) {
-      roster.recruitFromDefinition(enemyId, 'battle');
-      useFriendshipStore.getState().markRecruited(enemyId);
-      befriendedName = def.commonEnglishName || def.romajiName || enemyId;
-    }
-  }
-  notifyYokaiQuestProgress();
-
-  const victoryLog = appendLog(
-    baseLog,
-    `${enemyStats.displayName} was defeated! +${enemyStats.expReward} EXP`,
-    ...(befriendedName ? [`${befriendedName} wants to be your friend — added to your collection!`] : []),
-    ...(boss ? [`${boss.displayName} no longer blocks ${boss.unlockAreaId}.`] : []),
-  );
+  // Phase 67: the reward pipeline now lives in a shared module so the new battle
+  // core and this legacy battle grant identical consequences.
+  const outcome = applyVictoryOutcome(enemyId);
+  if (!outcome) return;
+  const { summary, logLines } = outcome;
 
   useEncounterStore.setState((state) => ({
     ...nextVisualEvent(state.visualEventId, visual),
@@ -493,29 +493,31 @@ function runVictory(
     ...mirror(members),
     enemyHp: 0,
     battlePhase: 'Victory',
-    rewardItemId: loot,
-    rewardSummary: {
-      enemyName: enemyStats.displayName,
-      expGained: enemyStats.expReward,
-      friendshipGained: 15,
-      codexDiscovered,
-      itemRewardId: loot,
-      dailyWinProgress: dailyWinQuest && dailyWinProgress
-        ? {
-            currentCount: dailyWinProgress.currentCount,
-            targetCount: dailyWinQuest.targetCount,
-            completed: dailyWinProgress.currentCount >= dailyWinQuest.targetCount,
-          }
-        : null,
-      befriended: !!befriendedName,
-      befriendedName,
-    },
-    battleLog: victoryLog,
+    rewardItemId: summary.itemRewardId,
+    rewardSummary: summary,
+    battleLog: appendLog(baseLog, ...logLines),
     defeatedEnemyIds: state.defeatedEnemyIds.includes(enemyId)
       ? state.defeatedEnemyIds
       : [...state.defeatedEnemyIds, enemyId],
   }));
   autoSave();
+}
+
+// Phase 62 — start-of-player-turn upkeep: regen heals, buff/shield turns decay,
+// SP regenerates and skill cooldowns count down.
+function applyPlayerUpkeep(members: BattleMember[]): { members: BattleMember[]; logLines: string[] } {
+  const logLines: string[] = [];
+  const out = members.map((m) => {
+    if (m.fainted) return m;
+    const { member, healed } = tickMemberStatuses(m);
+    const cooldowns: Record<string, number> = {};
+    for (const [k, v] of Object.entries(member.cooldowns)) {
+      if (v - 1 > 0) cooldowns[k] = v - 1;
+    }
+    if (healed > 0) logLines.push(`${member.name} regenerates ${healed} HP.`);
+    return { ...member, cooldowns, sp: Math.min(member.maxSp, member.sp + SP_REGEN_PER_TURN) };
+  });
+  return { members: out, logLines };
 }
 
 // ── Enemy turn scheduling ─────────────────────────────────────────────────────
@@ -535,24 +537,59 @@ function scheduleEnemyTurnResolution(): void {
     if (!enemyStats) return;
     const mods = bossModifiersFor(st.currentEnemyId);
 
-    const front = frontLiving(st.members);
-    if (front.length === 0) {
-      useEncounterStore.setState({ battlePhase: 'Defeat', battleLog: appendLog(st.battleLog, 'Your whole team has fainted...') });
+    // 1) Enemy status tick: burn/poison damage + stun detection, turns decay.
+    const enemyTick = tickEnemyStatuses(st.enemyStatuses);
+    let enemyHp = st.enemyHp;
+    let preLog = st.battleLog;
+    if (enemyTick.dotDamage > 0) {
+      enemyHp = Math.max(0, enemyHp - enemyTick.dotDamage);
+      preLog = appendLog(preLog, `${st.enemyName} takes ${enemyTick.dotDamage} status damage.`);
+    }
+    // A damage-over-time effect finished the enemy off.
+    if (enemyHp <= 0) {
+      runVictory(st.currentEnemyId, st.members, preLog, 'PlayerAttack');
       return;
     }
 
+    const front = frontLiving(st.members);
+    if (front.length === 0) {
+      useEncounterStore.setState({ battlePhase: 'Defeat', enemyHp, enemyStatuses: enemyTick.statuses, battleLog: appendLog(preLog, 'Your whole team has fainted...') });
+      return;
+    }
+
+    // 2) A stunned enemy skips its attack; the player's upkeep still runs.
+    if (enemyTick.stunned) {
+      const upkeep = applyPlayerUpkeep(st.members);
+      useEncounterStore.setState({
+        ...nextVisualEvent(st.visualEventId, 'EnemyAttack'),
+        members: upkeep.members,
+        ...mirror(upkeep.members),
+        enemyHp,
+        enemyStatuses: enemyTick.statuses,
+        battlePhase: 'PlayerTurn',
+        battleLog: appendLog(preLog, `${st.enemyName} is stunned and cannot act!`, ...upkeep.logLines),
+        lastDamageResult: { playerDealt: 0, enemyDealt: 0 },
+      });
+      return;
+    }
+
+    // 3) Enemy attacks a random front member — after effective defense + shield.
     const target = front[Math.floor(Math.random() * front.length)];
     const bossMult = mods?.specialBlocked ? 1 : getBossAttackMultiplier(st.bossPhase);
     const enemyAtk = mods ? enemyStats.attack * (1 - mods.attackReductionPct) : enemyStats.attack;
-    const def = target.guarding ? target.defense * 2 : target.defense;
+    const def = effectiveDefense(target) * (target.guarding ? 2 : 1);
     let dmg = calcDamage(enemyAtk * bossMult, def);
     if (mods) dmg = Math.max(1, Math.round(dmg * (1 - mods.partySurvivalPct)));
+    const absorb = shieldAbsorb(target);
+    const shielded = absorb > 0;
+    if (shielded) dmg = Math.max(0, dmg - absorb);
 
     // Apply damage; clear guard (only lasts one enemy turn) and grant a little soul.
     const members = st.members.map((m) => ({ ...m, guarding: false }));
     const mm = members.find((x) => x.instanceId === target.instanceId);
     let faintedName: string | null = null;
     if (mm) {
+      if (shielded) mm.statuses = consumeShield(mm).statuses;
       mm.hp = Math.max(0, mm.hp - dmg);
       mm.soul = Math.min(SOUL_MAX, mm.soul + SOUL_ON_HIT);
       if (mm.hp === 0 && !mm.fainted) { mm.fainted = true; faintedName = mm.name; }
@@ -560,8 +597,8 @@ function scheduleEnemyTurnResolution(): void {
 
     const allFainted = members.every((m) => m.fainted);
     const log = appendLog(
-      st.battleLog,
-      `${st.enemyName} attacks ${target.name} for ${dmg} damage${target.guarding ? ' (guarded!)' : ''}.`,
+      preLog,
+      `${st.enemyName} attacks ${target.name} for ${dmg} damage${target.guarding ? ' (guarded!)' : ''}${shielded ? ' (shielded!)' : ''}.`,
       ...(faintedName ? [`${faintedName} fainted!`] : []),
     );
 
@@ -571,17 +608,23 @@ function scheduleEnemyTurnResolution(): void {
         ...nextVisualEvent(st.visualEventId, 'EnemyAttack'),
         members,
         ...mirror(members),
+        enemyHp,
+        enemyStatuses: enemyTick.statuses,
         battlePhase: 'Defeat',
         battleLog: appendLog(log, 'Your whole team has fainted...'),
         lastDamageResult: damageResult,
       });
     } else {
+      // The player's turn begins — run member upkeep (regen / SP / cooldowns).
+      const upkeep = applyPlayerUpkeep(members);
       useEncounterStore.setState({
         ...nextVisualEvent(st.visualEventId, 'EnemyAttack'),
-        members,
-        ...mirror(members),
+        members: upkeep.members,
+        ...mirror(upkeep.members),
+        enemyHp,
+        enemyStatuses: enemyTick.statuses,
         battlePhase: 'PlayerTurn',
-        battleLog: log,
+        battleLog: appendLog(log, ...upkeep.logLines),
         lastDamageResult: damageResult,
       });
     }

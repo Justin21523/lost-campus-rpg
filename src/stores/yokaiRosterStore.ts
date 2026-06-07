@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import type { YokaiAssignmentStatus, YokaiInstance } from '../types/yokai';
 import type { YokaiExpSource, YokaiLevelUpResult } from '../types/yokaiProgression';
-import { applyExpToInstance, computeStatsAtLevel, createYokaiInstance } from '../game/yokai/yokaiInstanceFactory';
+import { applyExpToInstance, computeStatsAtLevel, createYokaiInstance, skillsForInstanceAtLevel } from '../game/yokai/yokaiInstanceFactory';
 import { getYokaiDefinition } from '../data/yokaiDefinitions';
 import { useYokaiLevelUpStore } from './yokaiLevelUpStore';
 import { useDailyQuestStore } from './dailyQuestStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
+import { checkAndEvolve } from '../game/yokai/evolution';
 
 export const PARTY_SIZE = 4;
 export const DISPATCH_SIZE = 3;
@@ -28,6 +29,7 @@ interface RosterState {
   setLevel: (instanceId: string, level: number) => void;
   addExp: (instanceId: string, amount: number) => void;
   grantExp: (instanceId: string, amount: number, source?: YokaiExpSource) => YokaiLevelUpResult | null;
+  evolveInstance: (instanceId: string, newYokaiId: string) => void;
   setFriendshipLevel: (instanceId: string, level: number) => void;
   setAssignmentStatus: (instanceId: string, status: YokaiAssignmentStatus) => void;
   assignToParty: (instanceId: string, slotIndex: number) => void;
@@ -110,10 +112,27 @@ export const useYokaiRosterStore = create<RosterState>((set, get) => ({
     if (outcome.result.leveledUp) {
       useYokaiLevelUpStore.getState().push(outcome.result);
       notifyYokaiQuestProgress(); // levelUpYokai objectives
+      checkAndEvolve(instanceId); // Phase 98 — auto-evolve if conditions now met
     }
     void source; // source is informational for now; reserved for future analytics
     return outcome.result;
   },
+
+  // Phase 98/99 — evolve in place: swap the instance's yokaiId, keep level/exp/nickname,
+  // re-derive skills/passives for the new form (Phase 99 fix — previously kept the old
+  // form's skills) and full-heal to the new form's max HP.
+  evolveInstance: (instanceId, newYokaiId) =>
+    set((s) => ({
+      instances: s.instances.map((i) => {
+        if (i.instanceId !== instanceId) return i;
+        const def = getYokaiDefinition(newYokaiId);
+        if (!def) return { ...i, yokaiId: newYokaiId };
+        const maxHp = computeStatsAtLevel(def, i.level).hp;
+        const learnedSkillIds = Array.from(new Set([...i.learnedSkillIds, ...skillsForInstanceAtLevel(def, i.level)]));
+        const unlockedPassiveIds = Array.from(new Set([...i.unlockedPassiveIds, ...def.passiveAbilityIds]));
+        return { ...i, yokaiId: newYokaiId, currentHp: maxHp, learnedSkillIds, unlockedPassiveIds };
+      }),
+    })),
 
   setFriendshipLevel: (instanceId, level) =>
     set((s) => ({

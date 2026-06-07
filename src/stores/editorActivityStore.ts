@@ -1,0 +1,148 @@
+import { create } from 'zustand';
+import type { Vec3 } from '../types/activity';
+import type { ArenaPointField, EditorActivity, SelectedArenaPoint } from '../types/editorActivity';
+import { createDefaultActivity } from '../types/editorActivity';
+import type { ActivityType } from '../types/activity';
+import { editorSpawn } from './sceneEditStore';
+
+// Phase 93 — Editor activities (mini-games). Persists to its own localStorage key; read
+// live by the merge accessors so a created activity is immediately runnable + applies via a
+// Phase 91 activityTrigger. Mirrors editorTriggerStore.
+
+const STORAGE_KEY = 'lost-yokai-editor-activity-v1';
+
+interface PersistShape { activities: EditorActivity[]; }
+
+function loadState(): PersistShape {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<PersistShape>;
+      return { activities: Array.isArray(p.activities) ? p.activities : [] };
+    }
+  } catch { /* ignore */ }
+  return { activities: [] };
+}
+
+const focus = (): Vec3 => ({ x: editorSpawn.x, y: editorSpawn.y, z: editorSpawn.z });
+
+// Apply a point op ('set'|'add'|'remove') to the right arena/config field of one activity.
+function withPoint(ea: EditorActivity, field: ArenaPointField, index: number, pos: Vec3 | null, op: 'set' | 'add' | 'remove'): EditorActivity {
+  const a = structuredClone(ea);
+  const arr = (list: Vec3[]): Vec3[] => {
+    if (op === 'add') list.push(pos ?? focus());
+    else if (op === 'remove') list.splice(index, 1);
+    else if (pos && list[index]) list[index] = pos;
+    return list;
+  };
+  switch (field) {
+    case 'start': a.arena.startPositions = arr([...a.arena.startPositions]); break;
+    case 'checkpoint': a.arena.checkpointPositions = arr([...a.arena.checkpointPositions]); break;
+    case 'itemSpawn': a.arena.itemSpawnPoints = arr([...a.arena.itemSpawnPoints]); break;
+    case 'enemySpawn': a.arena.enemySpawnPoints = arr([...a.arena.enemySpawnPoints]); break;
+    case 'finish': a.arena.finishLinePosition = op === 'remove' ? undefined : (pos ?? a.arena.finishLinePosition ?? focus()); break;
+    case 'boundsCenter': if (pos) a.arena.bounds.center = pos; break;
+    case 'raceItemBox': if (a.raceConfig) a.raceConfig.itemBoxPositions = arr([...a.raceConfig.itemBoxPositions]); break;
+    case 'rushSpawn': if (a.rushConfig) a.rushConfig.enemySpawnPoints = arr([...a.rushConfig.enemySpawnPoints]); break;
+    case 'defenseSpawn': if (a.defenseConfig) a.defenseConfig.spawnPoints = arr([...a.defenseConfig.spawnPoints]); break;
+    case 'defenseCore': if (a.defenseConfig && pos) a.defenseConfig.corePosition = pos; break;
+    case 'collectionCenter': if (a.collectionConfig && pos) a.collectionConfig.spawnArea.center = pos; break;
+    case 'hideTarget':
+      if (a.hideSeekConfig) {
+        if (op === 'add') a.hideSeekConfig.targets.push({ id: `t_${Date.now().toString(36)}`, name: `Target ${a.hideSeekConfig.targets.length + 1}`, position: pos ?? focus() });
+        else if (op === 'remove') a.hideSeekConfig.targets.splice(index, 1);
+        else if (pos && a.hideSeekConfig.targets[index]) a.hideSeekConfig.targets[index].position = pos;
+      }
+      break;
+  }
+  return a;
+}
+
+interface EditorActivityState extends PersistShape {
+  selectedActivityId: string | null;
+  selectedPoint: SelectedArenaPoint | null;
+  addActivity: (zoneId: string, type: ActivityType) => string;
+  updateActivity: (defId: string, patch: Partial<EditorActivity>) => void;
+  removeActivity: (defId: string) => void;
+  selectActivity: (id: string | null) => void;
+  selectPoint: (p: SelectedArenaPoint | null) => void;
+  addArenaPoint: (field: ArenaPointField) => void;
+  removeArenaPoint: (field: ArenaPointField, index: number) => void;
+  updateArenaPoint: (field: ArenaPointField, index: number, pos: Vec3) => void;
+  importState: (data: unknown) => void;
+  reset: () => void;
+}
+
+export const useEditorActivityStore = create<EditorActivityState>((set, get) => ({
+  ...loadState(),
+  selectedActivityId: null,
+  selectedPoint: null,
+
+  addActivity: (zoneId, type) => {
+    const ea = createDefaultActivity(zoneId, type);
+    set((s) => ({ activities: [...s.activities, ea], selectedActivityId: ea.def.id, selectedPoint: null }));
+    return ea.def.id;
+  },
+  updateActivity: (defId, patch) =>
+    set((s) => ({ activities: s.activities.map((a) => (a.def.id === defId ? { ...a, ...patch } : a)) })),
+  removeActivity: (defId) =>
+    set((s) => ({ activities: s.activities.filter((a) => a.def.id !== defId), selectedActivityId: s.selectedActivityId === defId ? null : s.selectedActivityId })),
+  selectActivity: (id) => set({ selectedActivityId: id, selectedPoint: null }),
+  selectPoint: (p) => set({ selectedPoint: p }),
+
+  addArenaPoint: (field) => {
+    const id = get().selectedActivityId;
+    if (!id) return;
+    set((s) => ({ activities: s.activities.map((a) => (a.def.id === id ? withPoint(a, field, 0, null, 'add') : a)) }));
+  },
+  removeArenaPoint: (field, index) => {
+    const id = get().selectedActivityId;
+    if (!id) return;
+    set((s) => ({
+      activities: s.activities.map((a) => (a.def.id === id ? withPoint(a, field, index, null, 'remove') : a)),
+      selectedPoint: null,
+    }));
+  },
+  updateArenaPoint: (field, index, pos) => {
+    const id = get().selectedActivityId;
+    if (!id) return;
+    set((s) => ({ activities: s.activities.map((a) => (a.def.id === id ? withPoint(a, field, index, pos, 'set') : a)) }));
+  },
+
+  importState: (data) => {
+    if (!data || typeof data !== 'object') return;
+    const p = data as Partial<PersistShape>;
+    set({ activities: Array.isArray(p.activities) ? p.activities : [] });
+  },
+  reset: () => set({ activities: [], selectedActivityId: null, selectedPoint: null }),
+}));
+
+let lastSerialized = JSON.stringify(loadState());
+useEditorActivityStore.subscribe((s) => {
+  const serialized = JSON.stringify({ activities: s.activities });
+  if (serialized === lastSerialized) return;
+  lastSerialized = serialized;
+  try { localStorage.setItem(STORAGE_KEY, serialized); } catch { /* ignore */ }
+});
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) {
+      lastSerialized = e.newValue ?? '';
+      useEditorActivityStore.setState({ activities: loadState().activities });
+    }
+  });
+}
+
+// ── Plain merge accessors for the data getters (no data imports → no cycle) ──
+const acts = () => useEditorActivityStore.getState().activities;
+export const getEditorActivityDef = (id: string) => acts().find((a) => a.def.id === id)?.def;
+export const getEditorArena = (id: string) => acts().find((a) => a.arena.id === id)?.arena;
+export const getEditorRaceConfig = (id: string) => acts().find((a) => a.raceConfig?.id === id)?.raceConfig;
+export const getEditorRushConfig = (id: string) => acts().find((a) => a.rushConfig?.id === id)?.rushConfig;
+export const getEditorDefenseConfig = (id: string) => acts().find((a) => a.defenseConfig?.id === id)?.defenseConfig;
+export const getEditorCollectionConfig = (id: string) => acts().find((a) => a.collectionConfig?.id === id)?.collectionConfig;
+export const getEditorHideSeekConfig = (id: string) => acts().find((a) => a.hideSeekConfig?.id === id)?.hideSeekConfig;
+export const getEditorObjective = (id: string) => acts().flatMap((a) => a.objectives).find((o) => o.id === id);
+export const getEditorReward = (id: string) => acts().flatMap((a) => a.rewards).find((r) => r.id === id);
+export const getEditorTriggerRule = (id: string) => acts().find((a) => a.triggerRule?.id === id)?.triggerRule;

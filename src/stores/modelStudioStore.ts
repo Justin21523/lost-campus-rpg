@@ -37,6 +37,7 @@ interface ModelStudioState {
   setClip: (assetId: string, name: string, index: number) => void;
   removeClip: (assetId: string, name: string) => void;
   resetOverride: (assetId: string) => void;
+  resetAll: () => void;
 }
 
 export const useModelStudioStore = create<ModelStudioState>((set) => ({
@@ -68,6 +69,10 @@ export const useModelStudioStore = create<ModelStudioState>((set) => ({
       delete next[assetId];
       return { overrides: next };
     }),
+
+  // Wipe ALL saved tuning so every model falls back to its registry base
+  // (e.g. the global 0.2× scale on static scene assets).
+  resetAll: () => set({ overrides: {} }),
 }));
 
 useModelStudioStore.subscribe((state) => {
@@ -77,6 +82,16 @@ useModelStudioStore.subscribe((state) => {
     // ignore unavailable storage
   }
 });
+
+// Phase 87 — cross-window live sync: when the Model Studio window saves an override,
+// the running game window reloads it (storage events only fire for OTHER windows).
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) {
+      useModelStudioStore.setState({ overrides: loadOverrides() });
+    }
+  });
+}
 
 // Base asset merged with any saved studio override (clips shallow-merged).
 export function resolveModelAsset(assetId: string | undefined): ModelAsset | undefined {

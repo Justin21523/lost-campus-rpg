@@ -18,6 +18,17 @@ interface QuestState {
   getQuestById: (questId: string) => Quest | undefined;
   registerRuntimeQuest: (quest: Quest) => void;
   clearRuntimeQuests: () => void;
+  // Phase 95 — Quest Board / auto director.
+  getAvailableGeneratedQuests: () => Quest[];
+  getActiveGeneratedCount: () => number;
+  acceptQuest: (questId: string) => void;
+  declineQuest: (questId: string) => void;
+  pruneCompletedGenerated: (keep?: number) => void;
+  // Phase 96 — givers + chains.
+  arePrereqsMet: (quest: Quest) => boolean;
+  getOfferedQuestForNpc: (npcId: string) => Quest | undefined;
+  // Phase 98 — expire stale offered generated quests.
+  pruneExpiredGenerated: () => void;
 }
 
 const createInitialQuests = () =>
@@ -64,6 +75,10 @@ export const useQuestStore = create<QuestState>((set, get) => ({
       });
     }
     useProgressionStore.getState().addQuestExp(questId);
+    // Phase 95: generated quests carry their own exp (not in the seed QUEST_EXP table).
+    if (quest.expReward && quest.expReward > 0) {
+      useProgressionStore.getState().addExp(quest.expReward);
+    }
     // Phase 36: the active party shares quest exp.
     grantExpToActiveParty('quest');
     // Phase 39: apply yokai-flavoured rewards (exp/friendship/codex/area/weakness/flags).
@@ -124,4 +139,66 @@ export const useQuestStore = create<QuestState>((set, get) => ({
       ),
     }));
   },
+
+  // Phase 96 — all prerequisite quests Completed (no prereqs → met).
+  arePrereqsMet: (quest) => {
+    const ids = quest.prerequisiteQuestIds;
+    if (!ids || ids.length === 0) return true;
+    const quests = get().quests;
+    return ids.every((id) => quests[id]?.status === 'Completed');
+  },
+
+  // Phase 95/96/98 — generated quests offered on the Quest Board: NotStarted + prereqs met + not expired.
+  getAvailableGeneratedQuests: () => {
+    const now = Date.now();
+    return Object.values(get().quests).filter(
+      (q) => q.source === 'generated' && q.status === 'NotStarted' && get().arePrereqsMet(q) && !(q.expiresAt && q.expiresAt < now),
+    );
+  },
+
+  getActiveGeneratedCount: () =>
+    Object.values(get().quests).filter((q) => q.source === 'generated' && q.status === 'InProgress').length,
+
+  // Phase 96 — the quest a given NPC is currently offering (generated, NotStarted, prereqs met).
+  getOfferedQuestForNpc: (npcId) =>
+    Object.values(get().quests).find(
+      (q) => q.source === 'generated' && q.giverNpcId === npcId && q.status === 'NotStarted' && get().arePrereqsMet(q),
+    ),
+
+  // Accept a board quest: NotStarted → InProgress (yokaiCondition tracking then takes over).
+  acceptQuest: (questId) => get().startQuest(questId),
+
+  // Decline a board quest: drop the offered (generated, NotStarted) quest, plus any
+  // generated quests that depended on it (avoid orphaned chain steps).
+  declineQuest: (questId) => set((s) => {
+    const q = s.quests[questId];
+    if (!q || q.source !== 'generated' || q.status !== 'NotStarted') return s;
+    const drop = new Set<string>([questId]);
+    for (const other of Object.values(s.quests)) {
+      if (other.source === 'generated' && other.prerequisiteQuestIds?.includes(questId)) drop.add(other.id);
+    }
+    return { quests: Object.fromEntries(Object.entries(s.quests).filter(([id]) => !drop.has(id))) };
+  }),
+
+  // Phase 98 — drop offered generated quests whose TTL elapsed (+ their chain dependents).
+  pruneExpiredGenerated: () => set((s) => {
+    const now = Date.now();
+    const expired = Object.values(s.quests).filter(
+      (q) => q.source === 'generated' && q.status === 'NotStarted' && q.expiresAt && q.expiresAt < now,
+    );
+    if (expired.length === 0) return s;
+    const drop = new Set(expired.map((q) => q.id));
+    for (const other of Object.values(s.quests)) {
+      if (other.source === 'generated' && other.status === 'NotStarted' && other.prerequisiteQuestIds?.some((id) => drop.has(id))) drop.add(other.id);
+    }
+    return { quests: Object.fromEntries(Object.entries(s.quests).filter(([id]) => !drop.has(id))) };
+  }),
+
+  // Keep only the most recent N completed generated quests (avoid unbounded growth).
+  pruneCompletedGenerated: (keep = 20) => set((s) => {
+    const completed = Object.values(s.quests).filter((q) => q.source === 'generated' && q.status === 'Completed');
+    if (completed.length <= keep) return s;
+    const drop = new Set(completed.slice(0, completed.length - keep).map((q) => q.id));
+    return { quests: Object.fromEntries(Object.entries(s.quests).filter(([id]) => !drop.has(id))) };
+  }),
 }));

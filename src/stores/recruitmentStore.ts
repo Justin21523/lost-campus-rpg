@@ -18,6 +18,7 @@ interface RecruitmentState {
   openInteraction: (yokaiId: string) => void;
   closeInteraction: () => void;
   attemptRecruit: (yokaiId: string) => RecruitmentOutcome;
+  setLastResult: (outcome: RecruitmentOutcome) => void;
   dismissResult: () => void;
 }
 
@@ -29,6 +30,7 @@ export const useRecruitmentStore = create<RecruitmentState>((set) => ({
 
   openInteraction: (yokaiId) => set({ interactingYokaiId: yokaiId }),
   closeInteraction: () => set({ interactingYokaiId: null }),
+  setLastResult: (outcome) => set({ lastResult: outcome }), // Phase 99 — in-battle befriend toast
 
   attemptRecruit: (yokaiId) => {
     const roster = useYokaiRosterStore.getState();

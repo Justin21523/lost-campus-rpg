@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 
+export type InteractionTargetType = 'npc' | 'door' | 'item' | 'encounter' | 'yokai' | 'gate' | 'explorationPoint' | 'restPoint' | 'editorTrigger' | 'questBoard';
+
 interface InteractionState {
   currentTargetId: string | null;
-  targetType: 'npc' | 'door' | 'item' | 'encounter' | 'yokai' | 'gate' | 'explorationPoint' | 'restPoint' | null;
+  targetType: InteractionTargetType | null;
   actionLabel: string;
-  setTarget: (id: string, type: 'npc' | 'door' | 'item' | 'encounter' | 'yokai' | 'gate' | 'explorationPoint' | 'restPoint', label: string) => void;
+  setTarget: (id: string, type: InteractionTargetType, label: string) => void;
   clearTarget: (id: string) => void;
 }
 

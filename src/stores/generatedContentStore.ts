@@ -20,6 +20,24 @@ export interface GeneratedContentSaveData {
 // Ids of quests injected from applied packs — flagged needsReview for the UI.
 export const generatedQuestIds = new Set<string>();
 
+// Phase 57: dedicated persistence so applied generated areas survive page reloads
+// and keep showing on the map — independent of the full game save.
+const STORAGE_KEY = 'lost-yokai-generated-content-v1';
+
+function loadPersisted(): { approvedDrafts: AnyGeneratedDraft[]; appliedPackIds: string[] } {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { approvedDrafts: [], appliedPackIds: [] };
+    const p = JSON.parse(raw) as Partial<{ approvedDrafts: AnyGeneratedDraft[]; appliedPackIds: string[] }>;
+    return {
+      approvedDrafts: Array.isArray(p.approvedDrafts) ? p.approvedDrafts : [],
+      appliedPackIds: Array.isArray(p.appliedPackIds) ? p.appliedPackIds : [],
+    };
+  } catch {
+    return { approvedDrafts: [], appliedPackIds: [] };
+  }
+}
+
 interface GeneratedContentState {
   drafts: AnyGeneratedDraft[];
   selectedDraftId: string | null;
@@ -58,11 +76,13 @@ function reapplyRuntimeQuests(
   }
 }
 
+const persisted = loadPersisted();
+
 export const useGeneratedContentStore = create<GeneratedContentState>((set, get) => ({
   drafts: [],
   selectedDraftId: null,
-  approvedDrafts: [],
-  appliedPackIds: [],
+  approvedDrafts: persisted.approvedDrafts,
+  appliedPackIds: persisted.appliedPackIds,
 
   addDraft: (draft) =>
     set((s) => ({
@@ -178,3 +198,21 @@ export const useGeneratedContentStore = create<GeneratedContentState>((set, get)
     set({ drafts: [], selectedDraftId: null, approvedDrafts: [], appliedPackIds: [] });
   },
 }));
+
+// Re-register runtime quests for any packs restored from persistence on startup.
+if (persisted.appliedPackIds.length > 0) {
+  reapplyRuntimeQuests(persisted.approvedDrafts, persisted.appliedPackIds);
+}
+
+// Persist approved + applied packs on every change (dedicated key — keeps generated
+// areas on the map across reloads without needing a full game load).
+useGeneratedContentStore.subscribe((s) => {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ approvedDrafts: s.approvedDrafts, appliedPackIds: s.appliedPackIds }),
+    );
+  } catch {
+    // ignore unavailable storage (e.g. SSR / node)
+  }
+});

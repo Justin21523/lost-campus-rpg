@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { DialogueTree } from '../types/dialogue';
-import { SEED_DIALOGUES } from '../data/dialogues';
+import { getDialogueTree } from '../game/dialogue/dialogueRegistry';
 import { executeEffect } from '../game/executeEffect';
 
 interface DialogueState {
@@ -23,8 +23,7 @@ export const useDialogueStore = create<DialogueState>((set, get) => ({
   tempTrees: [],
 
   startDialogue: (treeId, startNodeId) => {
-    const allTrees = [...get().tempTrees, ...SEED_DIALOGUES];
-    const tree = allTrees.find((t) => t.id === treeId);
+    const tree = get().tempTrees.find((t) => t.id === treeId) ?? getDialogueTree(treeId);
     if (tree) {
       const nodeId = startNodeId ?? tree.rootNodeId;
       set({ isActive: true, currentTreeId: treeId, currentNodeId: nodeId });
@@ -35,8 +34,7 @@ export const useDialogueStore = create<DialogueState>((set, get) => ({
     const { currentTreeId, currentNodeId } = get();
     if (!currentTreeId || !currentNodeId) return;
 
-    const allTrees = [...get().tempTrees, ...SEED_DIALOGUES];
-    const tree = allTrees.find((t) => t.id === currentTreeId);
+    const tree = get().tempTrees.find((t) => t.id === currentTreeId) ?? getDialogueTree(currentTreeId);
     const currentNode = tree?.nodes[currentNodeId];
     const selected = currentNode?.choices?.find((c) => c.id === choiceId);
     if (!selected) return;
@@ -55,8 +53,7 @@ export const useDialogueStore = create<DialogueState>((set, get) => ({
   advanceDialogue: () => {
     const { currentTreeId, currentNodeId } = get();
     if (!currentTreeId || !currentNodeId) return;
-    const allTrees = [...get().tempTrees, ...SEED_DIALOGUES];
-    const tree = allTrees.find((t) => t.id === currentTreeId);
+    const tree = get().tempTrees.find((t) => t.id === currentTreeId) ?? getDialogueTree(currentTreeId);
     const node = tree?.nodes[currentNodeId];
     if (node?.nextNodeId) {
       set({ currentNodeId: node.nextNodeId });
