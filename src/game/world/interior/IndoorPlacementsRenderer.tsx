@@ -5,24 +5,27 @@ import type {
   IndoorYokaiPlacement,
 } from '../../../types/interior';
 import { YokaiRenderer } from '../../yokai/YokaiRenderer';
+import { EditableScenery } from '../../edit/EditableScenery';
+import { objKey } from '../../edit/sceneEditMerge';
 
 interface IndoorPlacementsRendererProps {
+  areaId: string;
   npcs: IndoorNPCPlacement[];
   yokai: IndoorYokaiPlacement[];
   questMarkers: IndoorQuestMarker[];
 }
 
-// Lightweight visual placeholders for indoor NPCs, yokai and quest markers.
-// They are intentionally non-interactive (no dialogue coupling) so the indoor
-// content can grow without touching the NPC/dialogue data.
+// Fixed-position indoor NPCs, yokai and quest markers. Each is editable (movable) and
+// identical in edit + play via EditableScenery.
 export const IndoorPlacementsRenderer = ({
+  areaId,
   npcs,
   yokai,
   questMarkers,
 }: IndoorPlacementsRendererProps) => (
   <>
     {npcs.map((npc) => (
-      <group key={npc.id} position={npc.position}>
+      <EditableScenery key={npc.id} objKey={objKey(areaId, 'npc', `inpc_${npc.id}`)} base={{ position: npc.position, rotation: [0, 0, 0], scale: 1 }}>
         <mesh castShadow position={[0, 1, 0]}>
           <capsuleGeometry args={[0.45, 1, 4, 8]} />
           <meshStandardMaterial color={npc.color} />
@@ -35,17 +38,17 @@ export const IndoorPlacementsRenderer = ({
             {npc.hint}
           </Text>
         )}
-      </group>
+      </EditableScenery>
     ))}
 
     {yokai.map((y) => (
-      <group key={y.id} position={[y.position[0], y.position[1] + 0.8, y.position[2]]}>
+      <EditableScenery key={y.id} objKey={objKey(areaId, 'npc', `iyokai_${y.id}`)} base={{ position: [y.position[0], y.position[1] + 0.8, y.position[2]], rotation: [0, 0, 0], scale: 1 }}>
         <YokaiRenderer yokaiId={y.yokaiId} purpose="field" colorOverride={y.color} labelOverride={y.name} />
-      </group>
+      </EditableScenery>
     ))}
 
     {questMarkers.map((q) => (
-      <group key={q.id} position={q.position}>
+      <EditableScenery key={q.id} objKey={objKey(areaId, 'trigger', `iquest_${q.id}`)} base={{ position: q.position, rotation: [0, 0, 0], scale: 1 }}>
         <mesh position={[0, 2, 0]} rotation={[0, Math.PI / 4, Math.PI / 4]}>
           <boxGeometry args={[0.4, 0.4, 0.4]} />
           <meshStandardMaterial
@@ -57,7 +60,7 @@ export const IndoorPlacementsRenderer = ({
         <Text position={[0, 2.7, 0]} fontSize={0.24} color="#fef08a" outlineWidth={0.02} outlineColor="#000" anchorX="center" anchorY="middle" maxWidth={5}>
           {q.title}
         </Text>
-      </group>
+      </EditableScenery>
     ))}
   </>
 );

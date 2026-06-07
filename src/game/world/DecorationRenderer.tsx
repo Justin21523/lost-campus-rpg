@@ -1,18 +1,26 @@
-import { Euler } from 'three';
 import { Text } from '@react-three/drei';
 import { DecorationDef, DecorationType } from '../../types/worldContent';
+import { SceneGlbModel } from './SceneGlbModel';
+import { DECOR_MODELS } from '../../data/sceneModelRegistry';
+import { useUiStore } from '../../stores/uiStore';
+import { useMergedTransform, useSceneEditStore, isKeyDeleted, useCollision, useCollisionShape, useIsHiddenByClear } from '../../stores/sceneEditStore';
+import { objKey, type BaseTransform } from '../edit/sceneEditMerge';
+import { EditableObject } from '../edit/EditableObject';
+import { CollidableGroup } from '../edit/CollidableGlb';
 
-const DecorationMesh = ({
-  type,
-  color,
-  scale = 1,
-  label,
-}: {
+interface DecorationMeshProps {
   type: DecorationType;
   color: string;
   scale?: number;
   label?: string;
-}) => {
+}
+
+const DecorationPrimitive = ({
+  type,
+  color,
+  scale = 1,
+  label,
+}: DecorationMeshProps) => {
   switch (type) {
     case 'bench':
       return (
@@ -613,25 +621,46 @@ const DecorationMesh = ({
   }
 };
 
+// Phase 85 — prefer a real GLB model when one is mapped; otherwise the primitive.
+const DecorationMesh = (props: DecorationMeshProps) => {
+  const assetId = DECOR_MODELS[props.type];
+  const primitive = <DecorationPrimitive {...props} />;
+  return assetId ? <SceneGlbModel assetId={assetId} fallback={primitive} /> : primitive;
+};
+
 interface DecorationRendererProps {
+  areaId: string;
   decorations: DecorationDef[];
 }
 
-export const DecorationRenderer = ({ decorations }: DecorationRendererProps) => (
+// Phase 89 — one editable decoration. base.scale stays 1 (a group multiplier on top
+// of the mesh's authored `scale`) so the no-override render is identical to before.
+const Decoration = ({ areaId, d }: { areaId: string; d: DecorationDef }) => {
+  const editMode = useUiStore((s) => s.editMode);
+  const liveDeleted = useSceneEditStore((s) => s.deleted);
+  const key = objKey(areaId, 'decoration', d.id);
+  const base: BaseTransform = { position: d.position, rotation: d.rotation ?? [0, 0, 0], scale: 1 };
+  const m = useMergedTransform(key, base);
+  const collision = useCollision(key);
+  const shapePref = useCollisionShape(key);
+  const hidden = useIsHiddenByClear(key);
+  const visual = <DecorationMesh type={d.type} color={d.color ?? '#6b7280'} scale={d.scale} label={d.label} />;
+
+  if (isKeyDeleted(key, liveDeleted) || hidden) return null;
+  if (editMode) {
+    return <EditableObject objKey={key} base={base}>{visual}</EditableObject>;
+  }
+  return (
+    <CollidableGroup shape={collision ? shapePref : 'none'} position={m.position} rotation={m.rotation} scale={m.scale}>
+      {visual}
+    </CollidableGroup>
+  );
+};
+
+export const DecorationRenderer = ({ areaId, decorations }: DecorationRendererProps) => (
   <>
     {decorations.map((d) => (
-      <group
-        key={d.id}
-        position={d.position}
-        rotation={d.rotation ? new Euler(d.rotation[0], d.rotation[1], d.rotation[2]) : undefined}
-      >
-        <DecorationMesh
-          type={d.type}
-          color={d.color ?? '#6b7280'}
-          scale={d.scale}
-          label={d.label}
-        />
-      </group>
+      <Decoration key={d.id} areaId={areaId} d={d} />
     ))}
   </>
 );

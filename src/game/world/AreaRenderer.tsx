@@ -23,11 +23,28 @@ import { OutdoorZoneRenderer } from './outdoor/OutdoorZoneRenderer';
 import { InteriorPropLayer } from '../environment/InteriorPropLayer';
 import { GATE_RADIUS, edgeGate, isDoorTarget } from './gateLayout';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
+import { EditableNPCRenderer } from '../editor/EditableNPCRenderer';
+import { EditableYokaiSpawnRenderer } from '../editor/EditableYokaiSpawnRenderer';
+import { EditableTriggerRenderer } from '../editor/EditableTriggerRenderer';
+import { BattleEncounterMarkerRenderer } from '../editor/BattleEncounterMarkerRenderer';
+import { ActivityArenaEditRenderer } from '../editor/ActivityArenaEditRenderer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
 import { RoadRenderer } from './RoadRenderer';
 import { DecorationRenderer } from './DecorationRenderer';
+import { SceneSetPieceLayer } from './SceneSetPieceLayer';
+import { TiledGroundLayer } from './TiledGroundLayer';
+import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
+import { objKey } from '../edit/sceneEditMerge';
+import { useSceneEditStore, useIsAreaClearActive } from '../../stores/sceneEditStore';
+import { SceneGlbModel } from './SceneGlbModel';
+import { YokaiRenderer } from '../yokai/YokaiRenderer';
+import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
+import { BUILDING_MODELS, MARKER_MODELS } from '../../data/sceneModelRegistry';
+import { SEED_NPCS } from '../../data/npcs';
+import { getQuestBoardsForArea } from '../../data/questBoards';
+import { QuestBoardInteractable } from './QuestBoardInteractable';
 import { RoomRenderer } from './RoomRenderer';
 import { ExplorationPointTrigger } from './ExplorationPointTrigger';
 import { RandomEventTriggerRenderer } from './RandomEventTriggerRenderer';
@@ -55,6 +72,8 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
   const debug = useWorldDebug();
   const interior = getInteriorScene(def.areaId);
   const outdoor = getOutdoorZone(def.areaId);
+  const hideBackdrop = useSceneEditStore((s) => s.hideBackdrop);
+  const cleared = useIsAreaClearActive();
 
   function isGateLocked(targetAreaId: string): boolean {
     if (DEBUG_EXPLORATION_ENABLED) return false;
@@ -84,10 +103,14 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       {/* ── Phase 28: data-driven detail props ── */}
       <InteriorPropLayer areaId={def.areaId} />
 
+      {/* ── Phase 86: GLB scene set-pieces + tiled ground (uses every model) ── */}
+      <SceneSetPieceLayer areaId={def.areaId} />
+      {!interior && <TiledGroundLayer areaId={def.areaId} />}
+
       {isNaturalOutdoor && !outdoor && (
         <>
-          <TerrainReliefLayer areaId={def.areaId} kind={outdoorKind} />
-          <OutdoorBackdrop kind={outdoorKind} />
+          {!hideBackdrop && !cleared && <TerrainReliefLayer areaId={def.areaId} kind={outdoorKind} />}
+          {!hideBackdrop && !cleared && <OutdoorBackdrop kind={outdoorKind} />}
           <RegionalSetPieceLayer areaId={def.areaId} kind={outdoorKind} />
           <ProceduralOutdoorLayer areaId={def.areaId} kind={outdoorKind} />
         </>
@@ -95,58 +118,131 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       {debug.showZoneLabels && <ZoneLabel name={areaName} />}
 
       {!isNaturalOutdoor && !interior && def.buildings?.map((b, i) => (
-        <ThemedBuilding
+        <EditablePlacement
           key={i}
-          position={b.position}
-          theme={theme}
-          footprint={b.footprint}
-          height={b.height}
-          label={debug.showZoneLabels ? b.label : undefined}
-          showBounds={debug.showBuildingBounds}
+          objKey={objKey(def.areaId, 'building', i)}
+          basePosition={b.position}
+          proxy={<ProxyBox size={[b.footprint?.[0] ?? 4, b.height ?? 4, b.footprint?.[1] ?? 4]} color="#f59e0b" />}
+          editVisual={BUILDING_MODELS[theme.biomeType] ? <SceneGlbModel assetId={BUILDING_MODELS[theme.biomeType]} /> : undefined}
+          render={(m) => (
+            <ThemedBuilding
+              position={m.position}
+              theme={theme}
+              footprint={b.footprint}
+              height={b.height}
+              label={debug.showZoneLabels ? b.label : undefined}
+              showBounds={debug.showBuildingBounds}
+            />
+          )}
         />
       ))}
 
       {def.npcs?.map((p) => (
-        <NpcPlaceholder key={p.npcId} npcId={p.npcId} position={p.position} color={p.color} questId={p.questId} />
+        <EditablePlacement
+          key={p.npcId}
+          objKey={objKey(def.areaId, 'npc', p.npcId)}
+          basePosition={p.position}
+          proxy={<ProxyBox size={[1, 2, 1]} color="#fbbf24" />}
+          editVisual={(() => {
+            const npc = SEED_NPCS.find((n) => n.id === p.npcId);
+            return npc?.modelAssetId ? <YokaiGlbModel assetId={npc.modelAssetId} motion="idle" /> : undefined;
+          })()}
+          render={(m) => (
+            <NpcPlaceholder npcId={p.npcId} position={m.position} color={p.color} questId={p.questId} />
+          )}
+        />
       ))}
 
-      {def.passersby && <PasserbyRenderer passersby={def.passersby} />}
+      {def.passersby && <PasserbyRenderer areaId={def.areaId} passersby={def.passersby} />}
 
       {def.restPoints?.map((rp) => (
-        <RestPointInteractable key={rp.id} def={rp} />
+        <EditablePlacement
+          key={rp.id}
+          objKey={objKey(def.areaId, 'trigger', `rest_${rp.id}`)}
+          basePosition={rp.position}
+          proxy={<ProxyBox size={[1.2, 0.6, 1.2]} color="#34d399" />}
+          editVisual={<mesh position={[0, 0.3, 0]}><boxGeometry args={[1.4, 0.5, 0.6]} /><meshStandardMaterial color="#92400e" /></mesh>}
+          render={(m) => <RestPointInteractable def={{ ...rp, position: m.position }} />}
+        />
       ))}
 
       {def.items?.map((p) => (
-        <ItemPickup key={p.itemId} itemId={p.itemId} position={p.position} color={p.color} />
+        <EditablePlacement
+          key={p.itemId}
+          objKey={objKey(def.areaId, 'item', p.itemId)}
+          basePosition={p.position}
+          proxy={<ProxyBox size={[0.7, 0.7, 0.7]} color="#34d399" />}
+          editVisual={<mesh position={[0, 0.5, 0]}><sphereGeometry args={[0.35, 16, 16]} /><meshStandardMaterial color={p.color ?? '#34d399'} emissive={p.color ?? '#34d399'} emissiveIntensity={0.4} /></mesh>}
+          render={(m) => <ItemPickup itemId={p.itemId} position={m.position} color={p.color} />}
+        />
       ))}
 
       {/* Conditional yokai — skipped if condition evaluates false */}
       {def.yokai
         ?.filter((p) => !p.condition || evaluateCondition(p.condition))
         .map((p) => (
-          <YokaiPlaceholder
+          <EditablePlacement
             key={p.yokaiId}
-            yokaiId={p.yokaiId}
-            name={p.name}
-            position={p.position}
-            color={p.color}
+            objKey={objKey(def.areaId, 'npc', `yokai_${p.yokaiId}`)}
+            basePosition={p.position}
+            proxy={<ProxyBox size={[1, 1.6, 1]} color="#e879f9" />}
+            editVisual={<YokaiRenderer yokaiId={p.yokaiId} purpose="field" colorOverride={p.color} labelOverride={p.name} />}
+            render={(m) => (
+              <YokaiPlaceholder yokaiId={p.yokaiId} name={p.name} position={m.position} color={p.color} />
+            )}
           />
         ))}
 
       <YokaiSpawnSystem areaId={def.areaId} />
 
-      {def.doors?.map((p) => (
+      {/* Phase 89: Editor yokai spawn rules (replaces the Phase C placed-yokai block). */}
+      <EditableYokaiSpawnRenderer areaId={def.areaId} />
+
+      {/* Phase 88: NPCs created in Editor Mode (placed/configured + dialogue). */}
+      <EditableNPCRenderer areaId={def.areaId} />
+
+      {/* Phase 91: Editor triggers (gates / exploration / events / activities / battles…). */}
+      <EditableTriggerRenderer areaId={def.areaId} />
+
+      {/* Phase 92: edit-mode markers for battle triggers that have a linked encounter. */}
+      <BattleEncounterMarkerRenderer areaId={def.areaId} />
+
+      {/* Phase 93: edit-mode arena point editing for the selected editor activity. */}
+      <ActivityArenaEditRenderer areaId={def.areaId} />
+
+      {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
+      {getQuestBoardsForArea(def.areaId).map((b) => (
+        <QuestBoardInteractable key={b.id} board={b} />
+      ))}
+
+      {!cleared && def.doors?.map((p) => (
         <LockedDoor key={p.doorId} doorId={p.doorId} />
       ))}
 
       {def.encounters?.map((p, i) => (
-        <EncounterTrigger key={`enc-${i}`} enemyId={p.enemyId} position={p.position} label={p.label} />
+        <EditablePlacement
+          key={`enc-${i}`}
+          objKey={objKey(def.areaId, 'trigger', `enc_${i}`)}
+          basePosition={p.position}
+          proxy={<ProxyBox size={[1.4, 1.4, 1.4]} color="#ef4444" />}
+          editVisual={<SceneGlbModel assetId={MARKER_MODELS.encounter} />}
+          render={(m) => <EncounterTrigger enemyId={p.enemyId} position={m.position} label={p.label} />}
+        />
       ))}
 
       {def.bossEncounters?.map((p) => {
         const boss = SEED_BOSS_ENCOUNTERS.find((b) => b.id === p.bossEncounterId);
         if (!boss) return null;
-        return <BossEncounterTrigger key={p.bossEncounterId} boss={boss} position={p.position} />;
+        return (
+          <EditablePlacement
+            key={p.bossEncounterId}
+            objKey={objKey(def.areaId, 'trigger', `boss_${p.bossEncounterId}`)}
+            basePosition={p.position}
+            proxy={<ProxyBox size={[2, 2, 2]} color="#b91c1c" />}
+            editVisual={<SceneGlbModel assetId={MARKER_MODELS.boss} />}
+            render={(m) => <BossEncounterTrigger boss={boss} position={m.position} />}
+          />
+        );
       })}
 
       {def.gates?.map((p) => {
@@ -169,28 +265,43 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
                 <meshStandardMaterial color="#3f3f46" roughness={0.95} />
               </mesh>
             )}
-            <ZoneGate
-              targetAreaId={p.targetAreaId}
-              label={p.label}
-              position={pos}
-              isLocked={isGateLocked(p.targetAreaId)}
+            <EditablePlacement
+              objKey={objKey(def.areaId, 'trigger', `gate_${p.targetAreaId}`)}
+              basePosition={pos}
+              proxy={<ProxyBox size={[2, 3, 2]} color="#a78bfa" />}
+              editVisual={<SceneGlbModel assetId={MARKER_MODELS.gate} />}
+              render={(m) => (
+                <ZoneGate
+                  targetAreaId={p.targetAreaId}
+                  label={p.label}
+                  position={m.position}
+                  isLocked={isGateLocked(p.targetAreaId)}
+                />
+              )}
             />
           </group>
         );
       })}
 
       {/* ── Phase 15: new world content renderers ── */}
-      {def.roads && <RoadRenderer roads={def.roads} />}
+      {!cleared && def.roads && <RoadRenderer roads={def.roads} />}
 
-      {!interior && def.decorations && <DecorationRenderer decorations={def.decorations} />}
+      {!interior && def.decorations && <DecorationRenderer areaId={def.areaId} decorations={def.decorations} />}
 
-      {!interior && def.rooms && <RoomRenderer rooms={def.rooms} />}
+      {!cleared && !interior && def.rooms && <RoomRenderer rooms={def.rooms} />}
 
       {def.explorationPoints?.map((p) => (
-        <ExplorationPointTrigger key={p.id} point={p} />
+        <EditablePlacement
+          key={p.id}
+          objKey={objKey(def.areaId, 'trigger', `exp_${p.id}`)}
+          basePosition={p.position}
+          proxy={<ProxyBox size={[1.2, 1.6, 1.2]} color="#fcd34d" />}
+          editVisual={<SceneGlbModel assetId={MARKER_MODELS.exploration} />}
+          render={(m) => <ExplorationPointTrigger point={{ ...p, position: m.position }} />}
+        />
       ))}
 
-      {def.randomEvents && <RandomEventTriggerRenderer events={def.randomEvents} />}
+      {!cleared && def.randomEvents && <RandomEventTriggerRenderer events={def.randomEvents} />}
 
       {/* ── Phase 18: rule-based random event trigger volumes ── */}
       <RandomEventVolumeRenderer areaId={def.areaId} />

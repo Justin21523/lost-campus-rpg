@@ -1,5 +1,7 @@
 import type { PropType } from '../../types/interiorProp';
 import type { PropMaterial } from './PropMaterialResolver';
+import { SceneGlbModel } from '../world/SceneGlbModel';
+import { PROP_MODELS } from '../../data/sceneModelRegistry';
 
 const LEG = '#5b4636';
 const FRAME = '#3f3f46';
@@ -12,7 +14,7 @@ interface PropMeshProps {
 
 // PropFactory: maps a PropType to a simple primitive mesh assembly. The primary
 // surface uses the resolved material; small secondary parts use fixed colors.
-export const PropMesh = ({ propType, material, scale: s }: PropMeshProps) => {
+const PropPrimitive = ({ propType, material, scale: s }: PropMeshProps) => {
   const M = <meshStandardMaterial {...material} />;
   const legs = (positions: Array<[number, number, number]>, h: number) => (
     <>
@@ -213,4 +215,11 @@ export const PropMesh = ({ propType, material, scale: s }: PropMeshProps) => {
     default:
       return <mesh castShadow position={[0, 0.5 * s, 0]}><boxGeometry args={[0.8 * s, 1.0 * s, 0.8 * s]} />{M}</mesh>;
   }
+};
+
+// Phase 85 — prefer a real GLB model when one is mapped; otherwise the primitive.
+export const PropMesh = (props: PropMeshProps) => {
+  const assetId = PROP_MODELS[props.propType];
+  const primitive = <PropPrimitive {...props} />;
+  return assetId ? <SceneGlbModel assetId={assetId} fallback={primitive} /> : primitive;
 };

@@ -3,7 +3,7 @@ import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SEED_NPCS } from '../../data/npcs';
+import { getNpcProfile } from '../../data/npcs';
 import { SEED_ITEMS } from '../../data/items';
 import { SEED_DOORS } from '../../data/doors';
 import { Interactable } from '../interaction/Interactable';
@@ -161,14 +161,21 @@ export const NpcPlaceholder = ({
   position,
   color,
   questId,
+  label,
 }: {
   npcId: string;
   position: [number, number, number];
   color: string;
   questId?: string;
+  label?: string; // overrides the proximity prompt (editor interactionLabel)
 }) => {
-  const npc = SEED_NPCS.find((n) => n.id === npcId);
+  const npc = getNpcProfile(npcId);
   const questStatus = useQuestStore((s) => (questId ? s.quests[questId]?.status : undefined));
+  // Phase 96: also light up ❗ when this NPC has a generated quest to offer (board director).
+  const hasGiverOffer = useQuestStore((s) => {
+    void s.quests; // subscribe to quest changes
+    return !!s.getOfferedQuestForNpc(npcId);
+  });
   if (!npc) return null;
 
   const indicator =
@@ -178,7 +185,9 @@ export const NpcPlaceholder = ({
         : questStatus === 'InProgress'
           ? { text: '?', color: '#fb923c' }
           : null
-      : null;
+      : hasGiverOffer
+        ? { text: '!', color: '#fbbf24' }
+        : null;
 
   // Model-ready path — swap capsule stub for a real GLB when modelStatus === 'ready'.
   const body = npc.modelStatus === 'ready' && npc.modelAssetId
@@ -198,7 +207,7 @@ export const NpcPlaceholder = ({
     <Interactable
       id={npc.id}
       type="npc"
-      label={`Talk to ${npc.name}`}
+      label={label ?? `Talk to ${npc.name}`}
       position={position}
       isSolid
       colliderArgs={[0.5, 1, 0.5]}

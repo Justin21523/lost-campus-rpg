@@ -1,6 +1,8 @@
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import { useInteractionStore } from '../../stores/interactionStore';
+import { SceneGlbModel } from './SceneGlbModel';
+import { MARKER_MODELS } from '../../data/sceneModelRegistry';
 
 interface ZoneGateProps {
   targetAreaId: string;
@@ -25,16 +27,15 @@ export const ZoneGate = ({ targetAreaId, label, position, isLocked = false }: Zo
         onIntersectionEnter={() => setTarget(targetAreaId, 'gate', prompt)}
         onIntersectionExit={() => clearTarget(targetAreaId)}
       />
-      <mesh castShadow>
-        <boxGeometry args={[4, 4, 0.3]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={emissive}
-          emissiveIntensity={isLocked ? 0.1 : 0.3}
-          transparent
-          opacity={0.7}
-        />
-      </mesh>
+      <SceneGlbModel
+        assetId={MARKER_MODELS.gate}
+        fallback={
+          <mesh castShadow>
+            <boxGeometry args={[4, 4, 0.3]} />
+            <meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={isLocked ? 0.1 : 0.3} transparent opacity={0.7} />
+          </mesh>
+        }
+      />
       <Text
         position={[0, 2.5, 0]}
         fontSize={0.3}

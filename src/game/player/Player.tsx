@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { RigidBody, CapsuleCollider, RapierRigidBody } from '@react-three/rapier';
+import { RigidBody, CapsuleCollider, RapierRigidBody, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { PlayerModel } from './PlayerModel';
 import { useKeyboard } from '../../hooks/useKeyboard';
@@ -8,10 +8,16 @@ import { usePlayerStore } from '../../stores/playerStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
 import { useEncounterStore } from '../../stores/encounterStore';
 import { useWorldPreviewStore } from '../../stores/worldPreviewStore';
+import { useUiStore } from '../../stores/uiStore';
 import { getOutdoorKind, isNaturalOutdoorArea } from '../world/outdoorAreaInfo';
 import { getOutdoorTerrainHeight } from '../world/terrainModel';
 
 const SPEED = 5;
+const RUN_MULT = 1.8;       // Shift sprint multiplier
+const JUMP_SPEED = 6;       // upward velocity on jump
+const GROUND_RAY = 1.15;    // capsule bottom is ~1.0 below center; small margin
+const TURN_SPEED = 12;      // how fast the model turns to face its travel direction
+const MODEL_FACING_OFFSET = Math.PI; // this avatar's mesh faces -Z, so add 180° to face travel
 const TERRAIN_PLAYER_Y_OFFSET = 1.05;
 
 function getWalkablePlayerY(areaId: string, x: number, z: number): number | null {
@@ -22,6 +28,13 @@ function getWalkablePlayerY(areaId: string, x: number, z: number): number | null
 export const Player = () => {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
   const keys = useKeyboard();
+  const { rapier, world } = useRapier();
+  // Phase C — jump state: airborne suspends outdoor terrain-snap so the arc isn't
+  // pulled back to the ground; jumpHeld edge-triggers so holding Space doesn't repeat.
+  const airborneRef = useRef(false);
+  const jumpHeldRef = useRef(false);
+  // Smoothly turn the model to face its current travel direction.
+  const rotationRef = useRef(0);
   const setPlayerPosition = usePlayerStore((state) => state.setPosition);
   const currentAreaId = usePlayerStore((state) => state.currentAreaId);
   const spawnRequest = usePlayerStore((state) => state.spawnRequest);
@@ -31,12 +44,14 @@ export const Player = () => {
   // Phase 51: in sandbox preview we walk on a flat sandbox floor, so skip the
   // official-area terrain-height snapping entirely.
   const isPreviewActive = useWorldPreviewStore((state) => state.draft !== null);
+  // Phase 89 — freeze the player while editing the scene (no accidental WASD moves).
+  const editMode = useUiStore((state) => state.editMode);
   // Visual rotation state (separated from physics to prevent rolling)
   const [rotation, setRotation] = useState(0);
   // Whether the player is moving (drives idle vs walk animation)
   const [moving, setMoving] = useState(false);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (!rigidBodyRef.current) return;
 
     // Apply pending teleport (zone travel or save-load spawn)
@@ -56,8 +71,8 @@ export const Player = () => {
       return;
     }
 
-    // Pause movement during dialogue OR encounter
-    if (isDialogueActive || isInEncounter) {
+    // Pause movement during dialogue OR encounter OR scene edit mode
+    if (isDialogueActive || isInEncounter || editMode) {
       const currentVelocity = rigidBodyRef.current.linvel();
       rigidBodyRef.current.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
       return;
@@ -79,39 +94,80 @@ export const Player = () => {
     if (keys.current.left) moveDirection.sub(right);
     if (keys.current.right) moveDirection.add(right);
 
-    // 2. Apply Physics Velocity
-    const currentVelocity = rigidBodyRef.current.linvel();
-    
-    if (moveDirection.length() > 0) {
-      moveDirection.normalize();
-
-      rigidBodyRef.current.setLinvel(
-        { x: moveDirection.x * SPEED, y: currentVelocity.y, z: moveDirection.z * SPEED },
-        true
-      );
-
-      // Rotate visual mesh to face movement direction
-      const angle = Math.atan2(moveDirection.x, moveDirection.z);
-      setRotation(angle);
-      setMoving(true);
-    } else {
-      // Stop horizontal movement but preserve gravity (Y velocity)
-      rigidBodyRef.current.setLinvel({ x: 0, y: currentVelocity.y, z: 0 }, true);
-      setMoving(false);
-    }
-
-    // 3. Update Zustand Store for UI/Debug
+    // 2. Ground check (Phase C) — used by jump and to resume terrain snap.
     const pos = rigidBodyRef.current.translation();
     const walkableY = isPreviewActive
       ? null
       : getWalkablePlayerY(currentAreaId, pos.x, pos.z);
+
+    let grounded: boolean;
     if (walkableY !== null) {
-      const nextPosition = { x: pos.x, y: walkableY, z: pos.z };
-      rigidBodyRef.current.setTranslation(nextPosition, true);
-      rigidBodyRef.current.setLinvel({ x: rigidBodyRef.current.linvel().x, y: 0, z: rigidBodyRef.current.linvel().z }, true);
-      setPlayerPosition(nextPosition);
+      // Natural outdoor area: the player rests on the snapped terrain unless mid-jump.
+      grounded = !airborneRef.current;
     } else {
-      setPlayerPosition({ x: pos.x, y: pos.y, z: pos.z });
+      // Indoor / sandbox: cast a short ray down to detect real physics ground.
+      const ray = new rapier.Ray(pos, { x: 0, y: -1, z: 0 });
+      const hit = world.castRay(ray, GROUND_RAY, true, undefined, undefined, undefined, rigidBodyRef.current);
+      grounded = hit !== null;
+      if (grounded) airborneRef.current = false;
+    }
+
+    // 3. Jump (edge-triggered)
+    const currentVelocity = rigidBodyRef.current.linvel();
+    let vy = currentVelocity.y;
+    const wantJump = keys.current.jump;
+    if (wantJump && !jumpHeldRef.current && grounded) {
+      vy = JUMP_SPEED;
+      airborneRef.current = true;
+    }
+    jumpHeldRef.current = wantJump;
+
+    // 4. Apply horizontal velocity (preserve / set vertical for gravity + jump)
+    const speed = keys.current.run ? SPEED * RUN_MULT : SPEED;
+    if (moveDirection.length() > 0) {
+      moveDirection.normalize();
+      rigidBodyRef.current.setLinvel(
+        { x: moveDirection.x * speed, y: vy, z: moveDirection.z * speed },
+        true
+      );
+      // Rotate the visual mesh to face the movement direction (smooth, shortest path)
+      // so the character is always oriented toward where WASD is taking it.
+      const targetAngle = Math.atan2(moveDirection.x, moveDirection.z) + MODEL_FACING_OFFSET;
+      let diff = targetAngle - rotationRef.current;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // wrap to [-π, π]
+      rotationRef.current += diff * Math.min(1, delta * TURN_SPEED);
+      setRotation(rotationRef.current);
+      setMoving(true);
+    } else {
+      rigidBodyRef.current.setLinvel({ x: 0, y: vy, z: 0 }, true);
+      setMoving(false);
+    }
+
+    // 5. Terrain snap (outdoor) — only while grounded; suspended during the jump arc.
+    const pos2 = rigidBodyRef.current.translation();
+    const walkableY2 = isPreviewActive
+      ? null
+      : getWalkablePlayerY(currentAreaId, pos2.x, pos2.z);
+    if (walkableY2 !== null && !airborneRef.current) {
+      const nextPosition = { x: pos2.x, y: walkableY2, z: pos2.z };
+      rigidBodyRef.current.setTranslation(nextPosition, true);
+      const lv = rigidBodyRef.current.linvel();
+      rigidBodyRef.current.setLinvel({ x: lv.x, y: 0, z: lv.z }, true);
+      setPlayerPosition(nextPosition);
+    } else if (walkableY2 !== null) {
+      // Mid-jump over natural terrain: detect landing (falling and at/below ground).
+      if (rigidBodyRef.current.linvel().y <= 0 && pos2.y <= walkableY2) {
+        airborneRef.current = false;
+        const nextPosition = { x: pos2.x, y: walkableY2, z: pos2.z };
+        rigidBodyRef.current.setTranslation(nextPosition, true);
+        const lv = rigidBodyRef.current.linvel();
+        rigidBodyRef.current.setLinvel({ x: lv.x, y: 0, z: lv.z }, true);
+        setPlayerPosition(nextPosition);
+      } else {
+        setPlayerPosition({ x: pos2.x, y: pos2.y, z: pos2.z });
+      }
+    } else {
+      setPlayerPosition({ x: pos2.x, y: pos2.y, z: pos2.z });
     }
   });
 

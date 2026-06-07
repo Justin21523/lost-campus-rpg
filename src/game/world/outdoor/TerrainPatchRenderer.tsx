@@ -1,5 +1,7 @@
 import { useWorldDebug } from '../../debug/useWorldDebug';
 import type { BiomeRule, TerrainPatch, TerrainSurface } from '../../../types/outdoor';
+import { EditableScenery } from '../../edit/EditableScenery';
+import { objKey } from '../../edit/sceneEditMerge';
 
 const SURFACE_FALLBACK: Record<TerrainSurface, string> = {
   grass: '#4d7c3a',
@@ -11,13 +13,15 @@ const SURFACE_FALLBACK: Record<TerrainSurface, string> = {
 };
 
 interface TerrainPatchRendererProps {
+  areaId: string;
   patches: TerrainPatch[];
   biome: BiomeRule;
 }
 
-// Flat colored ground patches (grass / plaza / stone / sand…). Visual only —
-// the player walks on the infinite ZoneFloor beneath them.
-export const TerrainPatchRenderer = ({ patches, biome }: TerrainPatchRendererProps) => {
+// Flat colored ground patches (grass / plaza / stone / sand…). Editable (movable) and
+// identical in edit + play (EditableScenery shows the same mesh in both). Visual only —
+// the player walks on the infinite ZoneFloor beneath them (collision default off).
+export const TerrainPatchRenderer = ({ areaId, patches, biome }: TerrainPatchRendererProps) => {
   const { showTerrainBounds } = useWorldDebug();
   return (
     <>
@@ -26,7 +30,11 @@ export const TerrainPatchRenderer = ({ patches, biome }: TerrainPatchRendererPro
         const [cx, cy, cz] = p.center;
         const [w, d] = p.size;
         return (
-          <group key={p.id} position={[cx, cy + 0.03, cz]}>
+          <EditableScenery
+            key={p.id}
+            objKey={objKey(areaId, 'structure', `patch_${p.id}`)}
+            base={{ position: [cx, cy + 0.03, cz], rotation: [0, 0, 0], scale: 1 }}
+          >
             <mesh receiveShadow>
               <boxGeometry args={[w, 0.06, d]} />
               <meshStandardMaterial color={color} roughness={0.97} />
@@ -37,7 +45,7 @@ export const TerrainPatchRenderer = ({ patches, biome }: TerrainPatchRendererPro
                 <meshBasicMaterial color="#22d3ee" wireframe transparent opacity={0.4} />
               </mesh>
             )}
-          </group>
+          </EditableScenery>
         );
       })}
     </>

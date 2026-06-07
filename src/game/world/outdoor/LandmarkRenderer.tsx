@@ -1,8 +1,12 @@
 import { Text } from '@react-three/drei';
 import { useWorldDebug } from '../../debug/useWorldDebug';
 import type { Landmark } from '../../../types/outdoor';
+import { SceneGlbModel } from '../SceneGlbModel';
+import { LANDMARK_MODELS } from '../../../data/sceneModelRegistry';
+import { EditableScenery } from '../../edit/EditableScenery';
+import { objKey } from '../../edit/sceneEditMerge';
 
-const LandmarkMesh = ({ kind, color, scale }: { kind: Landmark['kind']; color: string; scale: number }) => {
+const LandmarkPrimitive = ({ kind, color, scale }: { kind: Landmark['kind']; color: string; scale: number }) => {
   switch (kind) {
     case 'torii':
       return (
@@ -89,16 +93,28 @@ const LandmarkMesh = ({ kind, color, scale }: { kind: Landmark['kind']; color: s
   }
 };
 
+// Phase 85 — prefer a real GLB model when one is mapped; otherwise the primitive.
+const LandmarkMesh = (props: { kind: Landmark['kind']; color: string; scale: number }) => {
+  const assetId = LANDMARK_MODELS[props.kind];
+  const primitive = <LandmarkPrimitive {...props} />;
+  return assetId ? <SceneGlbModel assetId={assetId} fallback={primitive} /> : primitive;
+};
+
 interface LandmarkRendererProps {
+  areaId: string;
   landmarks: Landmark[];
 }
 
-export const LandmarkRenderer = ({ landmarks }: LandmarkRendererProps) => {
+export const LandmarkRenderer = ({ areaId, landmarks }: LandmarkRendererProps) => {
   const { showLandmarks } = useWorldDebug();
   return (
     <>
       {landmarks.map((l) => (
-        <group key={l.id} position={l.position}>
+        <EditableScenery
+          key={l.id}
+          objKey={objKey(areaId, 'landmark', l.id)}
+          base={{ position: l.position, rotation: [0, 0, 0], scale: 1 }}
+        >
           <LandmarkMesh kind={l.kind} color={l.color ?? '#b45309'} scale={l.scale ?? 1} />
           {showLandmarks && l.label && (
             <Text
@@ -113,7 +129,7 @@ export const LandmarkRenderer = ({ landmarks }: LandmarkRendererProps) => {
               {l.label}
             </Text>
           )}
-        </group>
+        </EditableScenery>
       ))}
     </>
   );

@@ -32,10 +32,25 @@ const stubGeometry = (modelType: ResolvedModelType | undefined) => {
   }
 };
 
-const BattleCamera = () => {
+const CAMERA_HOME = new THREE.Vector3(0, 4.2, 8.5);
+const SHAKE_DURATION = 0.32;
+const shakeOffset = new THREE.Vector3();
+
+// Camera with an impact shake: each new damaging visual event restarts a short,
+// decaying positional jitter whose amplitude scales with the hit's weight.
+const BattleCamera = ({ shakeKey, shakeAmp }: { shakeKey: number; shakeAmp: number }) => {
   const { camera } = useThree();
-  useFrame(() => {
-    camera.position.lerp(new THREE.Vector3(0, 4.2, 8.5), 0.08);
+  const shake = useRef({ key: -1, t: SHAKE_DURATION });
+  useFrame((_, delta) => {
+    if (shake.current.key !== shakeKey) shake.current = { key: shakeKey, t: 0 };
+    camera.position.lerp(CAMERA_HOME, 0.08);
+    if (shake.current.t < SHAKE_DURATION && shakeAmp > 0) {
+      shake.current.t += delta;
+      const decay = 1 - shake.current.t / SHAKE_DURATION;
+      const amp = shakeAmp * decay * decay;
+      shakeOffset.set((Math.random() * 2 - 1) * amp, (Math.random() * 2 - 1) * amp * 0.7, 0);
+      camera.position.add(shakeOffset);
+    }
     camera.lookAt(0, 1.1, 0);
   });
   return null;
@@ -142,9 +157,16 @@ const BattleFighter = ({
   yokaiId, name, side, basePosition, isBoss, isActor, isTarget, active, isLead, visualEventId, visualEventType, phase, isHit,
 }: FighterProps) => {
   const groupRef = useRef<THREE.Group>(null);
+  const flashRef = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
   const lastEventIdRef = useRef(0);
   const eventStartRef = useRef(-10);
   const [motion, setMotion] = useState('idle');
+
+  // Impact tint: gold for a Soultimate landing, cyan for a normal player hit on an
+  // enemy, red when the player side is struck. Works for GLB and stub alike.
+  const isSkillEvent = visualEventType === 'PlayerSkill' || visualEventType === 'PlayerSoultimate';
+  const impactColor = side === 'player' ? '#f87171' : isSkillEvent ? '#fde047' : '#38bdf8';
 
   const visual = useMemo(
     () => (yokaiId ? resolveYokaiVisual({ yokaiId, purpose: side === 'enemy' ? (isBoss ? 'boss' : 'enemy') : 'field', tags: { isDiscovered: true } }) : null),
@@ -161,7 +183,7 @@ const BattleFighter = ({
   const [seenEventId, setSeenEventId] = useState(visualEventId);
   if (visualEventId !== seenEventId) {
     setSeenEventId(visualEventId);
-    const m = isActor ? (visualEventType === 'PlayerSkill' ? 'skill' : 'attack') : isTarget ? 'hurt' : 'idle';
+    const m = isActor ? (isSkillEvent ? 'skill' : 'attack') : isTarget ? 'hurt' : 'idle';
     setMotion(m);
   }
   useEffect(() => {
@@ -195,6 +217,25 @@ const BattleFighter = ({
     }
     const bob = Math.sin(clock.elapsedTime * 2) * 0.04;
     groupRef.current.position.set(basePosition[0] + xOffset, basePosition[1] + bob, basePosition[2] + zOffset);
+
+    // Impact VFX — only on the fighter being struck this event.
+    const struck = isTarget && eventAge >= 0 && eventAge < 0.5;
+    if (flashRef.current) {
+      const mat = flashRef.current.material as THREE.MeshBasicMaterial;
+      const k = struck ? Math.max(0, 1 - eventAge / 0.4) : 0;
+      flashRef.current.visible = k > 0.02;
+      mat.opacity = 0.6 * k;
+      flashRef.current.scale.setScalar(1 + (1 - k) * 0.35);
+    }
+    if (ringRef.current) {
+      const mat = ringRef.current.material as THREE.MeshBasicMaterial;
+      const k = struck ? eventAge / 0.5 : 1;
+      ringRef.current.visible = struck;
+      if (struck) {
+        ringRef.current.scale.setScalar(0.6 + k * 2.4);
+        mat.opacity = 0.75 * (1 - k);
+      }
+    }
   });
 
   return (
@@ -206,6 +247,17 @@ const BattleFighter = ({
       ) : (
         <StubFighterMesh side={side} visual={visual} isBoss={isBoss} active={active} isLead={isLead} isHit={isHit} />
       )}
+
+      {/* Impact flash (additive sphere over the model) + ground shockwave ring. */}
+      <mesh ref={flashRef} visible={false}>
+        <sphereGeometry args={[0.95, 16, 16]} />
+        <meshBasicMaterial color={impactColor} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+      <mesh ref={ringRef} visible={false} rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.0, 0]}>
+        <ringGeometry args={[0.5, 0.7, 40]} />
+        <meshBasicMaterial color={impactColor} transparent opacity={0} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+
       {/* Name faces the camera regardless of fighter facing. */}
       <Text
         position={[0, side === 'player' ? 1.7 : 1.9, 0]}
@@ -239,8 +291,15 @@ export const BattleScene = () => {
   if (!enemyStats || !currentEnemyId) return null;
 
   const front = members.filter((m) => !m.fainted).slice(0, PLAYER_SLOTS.length);
-  const playerActs = visualEventType === 'PlayerAttack' || visualEventType === 'PlayerSkill';
+  const playerActs = visualEventType === 'PlayerAttack' || visualEventType === 'PlayerSkill' || visualEventType === 'PlayerSoultimate';
   const enemyActs = visualEventType === 'EnemyAttack';
+
+  // Camera shake amplitude by hit weight: Soultimate hardest, then skills, then strikes.
+  const shakeAmp = visualEventType === 'PlayerSoultimate' ? 0.6
+    : visualEventType === 'PlayerSkill' ? 0.45
+      : visualEventType === 'EnemyAttack' ? 0.34
+        : visualEventType === 'PlayerAttack' ? 0.22
+          : 0;
 
   // Hit flash: active for the duration of the visual event window (≈ 550ms).
   const playerHit = enemyActs;
@@ -255,7 +314,7 @@ export const BattleScene = () => {
       <pointLight position={[-3, 2.8, 2.5]} intensity={2.5} color="#22d3ee" />
       <pointLight position={[3, 2.8, 2.5]} intensity={2.5} color={isBoss ? '#d946ef' : '#ef4444'} />
 
-      <BattleCamera />
+      <BattleCamera shakeKey={visualEventId} shakeAmp={shakeAmp} />
       <ArenaBackdrop isBoss={isBoss} />
       <ArenaRing />
       <CombatantPlatform side="player" />

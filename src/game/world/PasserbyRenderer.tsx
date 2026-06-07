@@ -3,6 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
 import type { PasserbyDef } from '../../types/areaDef';
+import { useUiStore } from '../../stores/uiStore';
+import { useSceneEditStore, isKeyDeleted } from '../../stores/sceneEditStore';
+import { objKey } from '../edit/sceneEditMerge';
+import { EditableScenery } from '../edit/EditableScenery';
 
 const StubPasserby = ({ color, shape }: { color: string; shape: NonNullable<PasserbyDef['stubShape']> }) => (
   <mesh castShadow>
@@ -17,7 +21,17 @@ const StubPasserby = ({ color, shape }: { color: string; shape: NonNullable<Pass
   </mesh>
 );
 
-const WanderingNpc = ({ def }: { def: PasserbyDef }) => {
+// Phase 85 — default character models for passersby that have no assigned model.
+const DEFAULT_NPC_MODELS = ['sunglasses_boy', 'martial_boy', 'soccer_boy', 'ninja', 'sakura_man', 'muscle_man'];
+function defaultNpcModel(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return DEFAULT_NPC_MODELS[h % DEFAULT_NPC_MODELS.length];
+}
+
+const WanderingNpc = ({ areaId, def }: { areaId: string; def: PasserbyDef }) => {
+  const editMode = useUiStore((s) => s.editMode);
+  const liveDeleted = useSceneEditStore((s) => s.deleted);
   const groupRef = useRef<THREE.Group>(null);
   const waypointIdxRef = useRef(0);
   const pauseElapsedRef = useRef(0);
@@ -30,6 +44,7 @@ const WanderingNpc = ({ def }: { def: PasserbyDef }) => {
   const shape = def.stubShape ?? 'capsule';
 
   useFrame(({ clock }, delta) => {
+    if (editMode) return; // frozen + selectable while editing
     if (!groupRef.current || def.waypoints.length < 2) return;
 
     const nextIdx = (waypointIdxRef.current + 1) % def.waypoints.length;
@@ -71,25 +86,36 @@ const WanderingNpc = ({ def }: { def: PasserbyDef }) => {
     pos.y = def.waypoints[0][1] + Math.sin(clock.elapsedTime * 2.2) * 0.025;
   });
 
-  const useModel = def.modelStatus === 'ready' && def.modelAssetId;
+  // Use the assigned model, else a default character model (Phase 85).
+  const assetId = def.modelStatus === 'ready' && def.modelAssetId ? def.modelAssetId : defaultNpcModel(def.id);
+  const model = (
+    <Suspense fallback={<StubPasserby color={def.color} shape={shape} />}>
+      <YokaiGlbModel assetId={assetId} motion={motion} />
+    </Suspense>
+  );
 
+  const key = objKey(areaId, 'npc', `pass_${def.id}`);
+  if (isKeyDeleted(key, liveDeleted)) return null;
+
+  // Edit mode: frozen at its start point, selectable/movable like any object.
+  if (editMode) {
+    return (
+      <EditableScenery objKey={key} base={{ position: def.waypoints[0], rotation: [0, 0, 0], scale: def.scale ?? 1 }}>
+        {model}
+      </EditableScenery>
+    );
+  }
   return (
     <group ref={groupRef} position={def.waypoints[0]} scale={def.scale ?? 1}>
-      {useModel ? (
-        <Suspense fallback={<StubPasserby color={def.color} shape={shape} />}>
-          <YokaiGlbModel assetId={def.modelAssetId!} motion={motion} />
-        </Suspense>
-      ) : (
-        <StubPasserby color={def.color} shape={shape} />
-      )}
+      {model}
     </group>
   );
 };
 
-export const PasserbyRenderer = ({ passersby }: { passersby: PasserbyDef[] }) => (
+export const PasserbyRenderer = ({ areaId, passersby }: { areaId: string; passersby: PasserbyDef[] }) => (
   <>
     {passersby.map((def) => (
-      <WanderingNpc key={def.id} def={def} />
+      <WanderingNpc key={def.id} areaId={areaId} def={def} />
     ))}
   </>
 );

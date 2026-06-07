@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
+import { EditableScenery } from '../edit/EditableScenery';
+import { objKey } from '../edit/sceneEditMerge';
 
 export type OutdoorKind = 'campus' | 'forest' | 'shrine' | 'water' | 'beach' | 'road' | 'urban' | 'mountain' | 'farm';
 type ProceduralObjectType = 'tree' | 'grass' | 'rock' | 'stump' | 'flower' | 'water' | 'sand' | 'field';
@@ -272,7 +274,13 @@ export const ProceduralOutdoorLayer = ({ areaId, kind }: ProceduralOutdoorLayerP
   return (
     <group>
       {objects.map((object) => (
-        <ProceduralObjectMesh key={object.id} object={object} />
+        <EditableScenery
+          key={object.id}
+          objKey={objKey(areaId, 'scatter', object.id)}
+          base={{ position: object.position, rotation: [0, 0, 0], scale: 1 }}
+        >
+          <ProceduralObjectMesh object={{ ...object, position: [0, 0, 0] as [number, number, number] }} />
+        </EditableScenery>
       ))}
     </group>
   );

@@ -149,6 +149,45 @@ function applyWeather(base: WorldAmbience, weather: WeatherCondition): WorldAmbi
   return base;
 }
 
+// Per-biome fog reach multiplier: enclosed biomes (forest, marsh) pull fog in for
+// intimacy; open biomes (mountain, sky, coast) push it out for grandeur.
+const BIOME_FOG_SCALE: Partial<Record<string, number>> = {
+  forest: 0.78,
+  shrine: 0.9,
+  mountain: 1.25,
+  coast: 1.15,
+  ocean: 1.2,
+  port: 1.1,
+  sky: 1.45,
+  yokaiRealm: 0.7,
+  city: 0.95,
+};
+
+// Phase 60 — give each OUTDOOR biome its own atmosphere by tinting the shared
+// time/weather ambience toward the biome's palette. Sky/fog tint is scaled by how
+// bright the moment is (dayFactor) so night never gets washed out, while the
+// hemisphere ground always leans to the biome ground for a grounded sense of place.
+export function applyBiomeTint(base: WorldAmbience, theme: EnvironmentTheme): WorldAmbience {
+  const dayFactor = Math.max(0, Math.min(1, base.directional.intensity / 1.2));
+  const skyTint = 0.38 * dayFactor;
+  const fogScale = BIOME_FOG_SCALE[theme.biomeType] ?? 1;
+  // Mild per-biome light bias around the campus baseline (ambient 0.4 / dir 1.1).
+  const lightScale = 0.8 + 0.2 * (theme.directionalLightIntensity / 1.1);
+  return {
+    ...base,
+    skyColor: lerpColor(base.skyColor, theme.fogColor, skyTint),
+    fogNear: base.fogNear * fogScale,
+    fogFar: base.fogFar * fogScale,
+    ambient: { ...base.ambient, intensity: base.ambient.intensity * lightScale },
+    directional: { ...base.directional, intensity: base.directional.intensity * lightScale },
+    hemisphere: {
+      sky: lerpColor(base.hemisphere.sky, theme.fogColor, skyTint),
+      ground: lerpColor(base.hemisphere.ground, theme.groundColor, 0.5),
+      intensity: base.hemisphere.intensity,
+    },
+  };
+}
+
 // Fixed interior ambience derived from a theme — no day/night cycle, so large
 // indoor scenes stay readable at any time. Ambient is floored so it never goes dark.
 export function getIndoorAmbience(theme: EnvironmentTheme): WorldAmbience {

@@ -3,8 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import type { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight } from 'three';
 import { useWorldClockStore } from '../../stores/worldClockStore';
 import { usePlayerStore } from '../../stores/playerStore';
-import { getEnvironmentTheme, isIndoorBiome } from '../environment/environmentTheme';
-import { getIndoorAmbience, getInterpolatedAmbience } from './worldAmbience';
+import { isIndoorBiome } from '../environment/environmentTheme';
+import { resolveAreaTheme } from '../environment/areaBiome';
+import { applyBiomeTint, getIndoorAmbience, getInterpolatedAmbience } from './worldAmbience';
 
 // Drives the real-time day/night cycle. Each frame it advances the world clock
 // and writes the interpolated ambience straight into the light/fog/background
@@ -19,10 +20,10 @@ export const DynamicAmbience = () => {
   useFrame((_, delta) => {
     useWorldClockStore.getState().tickTime(delta);
     const { timeMinutes, weather } = useWorldClockStore.getState();
-    const theme = getEnvironmentTheme(usePlayerStore.getState().currentAreaId);
+    const theme = resolveAreaTheme(usePlayerStore.getState().currentAreaId);
     const a = isIndoorBiome(theme.biomeType)
       ? getIndoorAmbience(theme)
-      : getInterpolatedAmbience(timeMinutes, weather);
+      : applyBiomeTint(getInterpolatedAmbience(timeMinutes, weather), theme);
 
     bgRef.current?.set(a.skyColor);
     if (fogRef.current) {
@@ -51,9 +52,12 @@ export const DynamicAmbience = () => {
     }
   });
 
-  // Seed initial values from the current clock so the first frame isn't default-coloured.
+  // Seed initial values from the current clock + biome so the first frame isn't default-coloured.
   const clock = useWorldClockStore.getState();
-  const init = getInterpolatedAmbience(clock.timeMinutes, clock.weather);
+  const initTheme = resolveAreaTheme(usePlayerStore.getState().currentAreaId);
+  const init = isIndoorBiome(initTheme.biomeType)
+    ? getIndoorAmbience(initTheme)
+    : applyBiomeTint(getInterpolatedAmbience(clock.timeMinutes, clock.weather), initTheme);
 
   return (
     <>

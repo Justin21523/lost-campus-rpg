@@ -5,6 +5,8 @@ import { useInteractionStore } from '../../stores/interactionStore';
 import { useFlagStore } from '../../stores/flagStore';
 import { useYokaiTeamStore } from '../../stores/yokaiTeamStore';
 import { evaluateCondition } from '../evaluateCondition';
+import { SceneGlbModel } from './SceneGlbModel';
+import { MARKER_MODELS } from '../../data/sceneModelRegistry';
 
 interface ExplorationPointTriggerProps {
   point: ExplorationPointDef;
@@ -48,17 +50,16 @@ export const ExplorationPointTrigger = ({ point }: ExplorationPointTriggerProps)
         />
       </mesh>
 
-      {/* Vertical marker */}
-      <mesh position={[0, 0.5, 0]}>
-        <boxGeometry args={[0.1, 1, 0.1]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={isExplored ? '#111827' : activeColor}
-          emissiveIntensity={isExplored ? 0 : 0.5}
-          transparent
-          opacity={isExplored ? 0.2 : 0.9}
-        />
-      </mesh>
+      {/* Vertical marker — GLB discovery totem with the box as fallback. */}
+      <SceneGlbModel
+        assetId={MARKER_MODELS.exploration}
+        fallback={
+          <mesh position={[0, 0.5, 0]}>
+            <boxGeometry args={[0.1, 1, 0.1]} />
+            <meshStandardMaterial color={color} emissive={isExplored ? '#111827' : activeColor} emissiveIntensity={isExplored ? 0 : 0.5} transparent opacity={isExplored ? 0.2 : 0.9} />
+          </mesh>
+        }
+      />
 
       {!isExplored && (
         <Text

@@ -1,28 +1,32 @@
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import type { Bridge } from '../../../types/outdoor';
+import { EditableScenery } from '../../edit/EditableScenery';
+import { objKey } from '../../edit/sceneEditMerge';
 
 interface BridgeRendererProps {
+  areaId: string;
   bridges: Bridge[];
 }
 
-// A walkable bridge deck (with collider) plus two side rails. size is
-// [width, thickness, length]; axis is the span direction.
-export const BridgeRenderer = ({ bridges }: BridgeRendererProps) => (
+// A walkable bridge deck plus two side rails. Editable (movable) and identical in
+// edit + play; collision (default ON via the 'platform' kind) is added in normal play
+// by EditableScenery's CollidableGroup so you can walk across it.
+export const BridgeRenderer = ({ areaId, bridges }: BridgeRendererProps) => (
   <>
     {bridges.map((b) => {
       const [w, h, l] = b.size;
       const axis = b.axis ?? 'z';
-      // deck dimensions in world space
       const deck: [number, number, number] = axis === 'z' ? [w, h, l] : [l, h, w];
       const color = b.color ?? '#8a6a45';
       return (
-        <RigidBody key={b.id} type="fixed" colliders={false} position={b.center}>
-          <CuboidCollider args={[deck[0] / 2, deck[1] / 2, deck[2] / 2]} />
+        <EditableScenery
+          key={b.id}
+          objKey={objKey(areaId, 'platform', `bridge_${b.id}`)}
+          base={{ position: b.center, rotation: [0, 0, 0], scale: 1 }}
+        >
           <mesh castShadow receiveShadow>
             <boxGeometry args={deck} />
             <meshStandardMaterial color={color} roughness={0.9} />
           </mesh>
-          {/* side rails */}
           {[-w / 2, w / 2].map((off, i) => (
             <mesh
               key={i}
@@ -33,7 +37,7 @@ export const BridgeRenderer = ({ bridges }: BridgeRendererProps) => (
               <meshStandardMaterial color="#6b4f33" roughness={0.95} />
             </mesh>
           ))}
-        </RigidBody>
+        </EditableScenery>
       );
     })}
   </>

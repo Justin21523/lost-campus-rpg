@@ -59,6 +59,10 @@ export function validateSaveData(raw: unknown): SaveData | null {
     questObjectiveProgress: isRecord(raw.questObjectiveProgress)
       ? (raw.questObjectiveProgress as Record<string, Record<string, boolean>>)
       : {},
+    // Phase 95: full bodies of runtime-generated quests (board / auto director).
+    runtimeQuests: Array.isArray(raw.runtimeQuests)
+      ? (raw.runtimeQuests as SaveData['runtimeQuests'])
+      : undefined,
     codexProgress: Array.isArray(raw.codexProgress) ? (raw.codexProgress as string[]) : [],
     unlockedDoorIds: Array.isArray(raw.unlockedDoorIds)
       ? (raw.unlockedDoorIds as string[])
@@ -83,6 +87,10 @@ export function validateSaveData(raw: unknown): SaveData | null {
                 { currentCount: number; claimed: boolean }
               >)
             : {},
+          // Phase 95: persist the chosen daily slate so it's stable across reloads.
+          activeDailyIds: Array.isArray(raw.dailyQuestState.activeDailyIds)
+            ? (raw.dailyQuestState.activeDailyIds as string[])
+            : undefined,
         }
       : undefined,
     lastDailyResetDate:
@@ -136,6 +144,13 @@ export function validateSaveData(raw: unknown): SaveData | null {
       : [],
     generatedContentVersion:
       typeof raw.generatedContentVersion === 'number' ? raw.generatedContentVersion : 1,
+    // Phase 77: random-activity history (lenient passthrough).
+    completedActivityIds: Array.isArray(raw.completedActivityIds)
+      ? (raw.completedActivityIds as string[])
+      : [],
+    activityHistory: Array.isArray(raw.activityHistory)
+      ? (raw.activityHistory as SaveData['activityHistory'])
+      : [],
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

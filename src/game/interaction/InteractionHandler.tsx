@@ -12,7 +12,7 @@ import { useWorldStore } from '../../stores/worldStore';
 import { useProgressionStore } from '../../stores/progressionStore';
 import { useDailyQuestStore } from '../../stores/dailyQuestStore';
 import { autoSave } from '../save/autoSave';
-import { SEED_NPCS } from '../../data/npcs';
+import { getNpcProfile } from '../../data/npcs';
 import { SEED_AREAS } from '../../data/areas';
 import { SEED_DOORS } from '../../data/doors';
 import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
@@ -30,6 +30,14 @@ import { useRecruitmentStore } from '../../stores/recruitmentStore';
 import { getYokaiDefinition } from '../../data/yokaiDefinitions';
 import { FRIENDSHIP_GAINS } from '../../types/yokaiSocial';
 import { getGeneratedAreas } from '../generation/runtime/generatedRuntime';
+import { startEncounterBattle } from '../battle/startEncounterBattle';
+import { fireEditorTrigger } from '../editor/fireEditorTrigger';
+import { getEditorTrigger } from '../../stores/editorTriggerStore';
+import { openQuestOffer } from '../quest/questOfferDialogue';
+import { useUiStore } from '../../stores/uiStore';
+import { isLlmActive } from '../../stores/llmSettingsStore';
+import { startLlmNpcDialogue } from '../llm/liveDialogue';
+import { notifyYokaiQuestProgress } from '../quest/yokaiQuestTracker';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
@@ -37,7 +45,6 @@ export const InteractionHandler = () => {
   const { addItem, hasItem, markPickedUp } = useInventoryStore();
   const { updateObjective } = useQuestStore();
   const { unlockYokai } = useCodexStore();
-  const { startEncounter } = useEncounterStore();
   const { unlockDoor } = useDoorStore();
   const { discoverArea } = useWorldStore();
   const currentAreaId = usePlayerStore((s) => s.currentAreaId);
@@ -48,7 +55,32 @@ export const InteractionHandler = () => {
         const areaDef = getAreaContentDef(currentAreaId);
 
         if (targetType === 'npc') {
-          const npc = SEED_NPCS.find((n) => n.id === currentTargetId);
+          const npc = getNpcProfile(currentTargetId);
+          // Phase 98: record talking to this NPC (drives talkToNpc quest objectives).
+          useFlagStore.getState().setFlag(`npc_talked_${currentTargetId}`, true);
+          notifyYokaiQuestProgress();
+          // Phase 96: if this NPC has a generated quest to offer, open the offer dialogue
+          // (accept via a startQuest choice) instead of their normal conversation.
+          const offered = useQuestStore.getState().getOfferedQuestForNpc(currentTargetId);
+          if (offered) {
+            openQuestOffer(offered, npc?.name ?? 'NPC');
+            useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
+            return;
+          }
+          // Phase 97: under LLM takeover, generate the conversation live (flavor only;
+          // mechanical dialogues are preserved inside startLlmNpcDialogue).
+          if (isLlmActive()) {
+            void startLlmNpcDialogue(currentTargetId, npc?.dialogueTreeId ?? null);
+            useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
+            if (npc?.associatedYokaiId) {
+              if (!useCodexStore.getState().isUnlocked(npc.associatedYokaiId)) {
+                useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
+              }
+              unlockYokai(npc.associatedYokaiId);
+              autoSave();
+            }
+            return;
+          }
           if (npc && npc.dialogueTreeId) {
             const placement = areaDef?.npcs?.find((p) => p.npcId === currentTargetId);
             const matchedRule = placement?.entryNodeRules?.find(
@@ -65,6 +97,9 @@ export const InteractionHandler = () => {
               autoSave();
             }
           }
+        } else if (targetType === 'questBoard') {
+          // Phase 96: open the Quest Board (Quests panel — board tab is default).
+          useUiStore.getState().openPanel('quests');
         } else if (targetType === 'yokai') {
           if (!useCodexStore.getState().isUnlocked(currentTargetId)) {
             useDailyQuestStore.getState().recordTaskProgress('discoverYokai');
@@ -124,7 +159,7 @@ export const InteractionHandler = () => {
           }
         } else if (targetType === 'encounter') {
           useTransitionStore.getState().trigger();
-          startEncounter(currentTargetId);
+          startEncounterBattle(currentTargetId);
           clearTarget(currentTargetId);
         } else if (targetType === 'explorationPoint') {
           const explorationDef =
@@ -180,6 +215,11 @@ export const InteractionHandler = () => {
               autoSave();
             }
           }
+        } else if (targetType === 'editorTrigger') {
+          // Phase 91: Editor-authored trigger — dispatch via the shared fireEditorTrigger.
+          const result = fireEditorTrigger(getEditorTrigger(currentTargetId));
+          clearTarget(currentTargetId);
+          if (result.ok) autoSave();
         }
       }
     };
@@ -197,7 +237,6 @@ export const InteractionHandler = () => {
     clearTarget,
     updateObjective,
     unlockYokai,
-    startEncounter,
     unlockDoor,
     discoverArea,
   ]);

@@ -1,14 +1,17 @@
 import { useWorldDebug } from '../../debug/useWorldDebug';
 import type { RoadNetwork } from '../../../types/outdoor';
+import { EditableScenery } from '../../edit/EditableScenery';
+import { objKey } from '../../edit/sceneEditMerge';
 
 interface RoadNetworkRendererProps {
+  areaId: string;
   roads: RoadNetwork;
   color: string;
 }
 
-// Draws each road segment as a dark flat box between two path nodes. Supports
-// diagonal segments via rotation; width >= 5.
-export const RoadNetworkRenderer = ({ roads, color }: RoadNetworkRendererProps) => {
+// Draws each road segment as a dark flat box between two path nodes. Each segment is
+// editable (movable) and identical in edit + play. Supports diagonal segments.
+export const RoadNetworkRenderer = ({ areaId, roads, color }: RoadNetworkRendererProps) => {
   const { showRoads } = useWorldDebug();
   const nodeMap = new Map(roads.nodes.map((n) => [n.id, n.position] as const));
 
@@ -29,10 +32,16 @@ export const RoadNetworkRenderer = ({ roads, color }: RoadNetworkRendererProps) 
           (a[2] + b[2]) / 2,
         ];
         return (
-          <mesh key={s.id} position={mid} rotation={[0, -angle, 0]} receiveShadow>
-            <boxGeometry args={[len, 0.08, width]} />
-            <meshStandardMaterial color={s.color ?? color} roughness={0.95} />
-          </mesh>
+          <EditableScenery
+            key={s.id}
+            objKey={objKey(areaId, 'structure', `road_${s.id}`)}
+            base={{ position: mid, rotation: [0, -angle, 0], scale: 1 }}
+          >
+            <mesh receiveShadow>
+              <boxGeometry args={[len, 0.08, width]} />
+              <meshStandardMaterial color={s.color ?? color} roughness={0.95} />
+            </mesh>
+          </EditableScenery>
         );
       })}
       {showRoads &&

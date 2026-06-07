@@ -1,5 +1,8 @@
+import { type ReactNode } from 'react';
 import { Text } from '@react-three/drei';
 import type { OutdoorKind } from './ProceduralOutdoorLayer';
+import { EditableScenery } from '../edit/EditableScenery';
+import { objKey } from '../edit/sceneEditMerge';
 
 interface RegionalSetPieceLayerProps {
   areaId: string;
@@ -206,11 +209,12 @@ const UrbanSet = ({ residential }: { residential: boolean }) => (
 );
 
 export const RegionalSetPieceLayer = ({ areaId, kind }: RegionalSetPieceLayerProps) => {
-  if (kind === 'farm') return <CropGrid />;
-  if (kind === 'mountain') return <MountainSet high={areaId.includes('high_mountain')} />;
-  if (kind === 'beach') return areaId.includes('harbor') ? <HarborSet /> : <CoastalSet />;
-  if (kind === 'water') {
-    return (
+  let content: ReactNode = null;
+  if (kind === 'farm') content = <CropGrid />;
+  else if (kind === 'mountain') content = <MountainSet high={areaId.includes('high_mountain')} />;
+  else if (kind === 'beach') content = areaId.includes('harbor') ? <HarborSet /> : <CoastalSet />;
+  else if (kind === 'water') {
+    content = (
       <group>
         <Buoy position={[-9, 0, -8]} color="#ef4444" />
         <Buoy position={[11, 0, 9]} color="#f97316" />
@@ -220,11 +224,10 @@ export const RegionalSetPieceLayer = ({ areaId, kind }: RegionalSetPieceLayerPro
         </mesh>
       </group>
     );
-  }
-  if (kind === 'road') return <RoadSet highway={areaId.includes('highway')} />;
-  if (kind === 'urban') return <UrbanSet residential={areaId.includes('residential')} />;
-  if (kind === 'forest' || kind === 'shrine') {
-    return (
+  } else if (kind === 'road') content = <RoadSet highway={areaId.includes('highway')} />;
+  else if (kind === 'urban') content = <UrbanSet residential={areaId.includes('residential')} />;
+  else if (kind === 'forest' || kind === 'shrine') {
+    content = (
       <group>
         {[-18, -12, 14, 20].map((x, index) => (
           <Pine key={x} position={[x, 0, index % 2 === 0 ? -16 : 16]} scale={1.05} />
@@ -232,5 +235,12 @@ export const RegionalSetPieceLayer = ({ areaId, kind }: RegionalSetPieceLayerPro
       </group>
     );
   }
-  return null;
+
+  if (!content) return null;
+  // Editable as one unit: select/move/scale/delete the whole regional set.
+  return (
+    <EditableScenery objKey={objKey(areaId, 'regional', 0)} base={{ position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 }}>
+      {content}
+    </EditableScenery>
+  );
 };

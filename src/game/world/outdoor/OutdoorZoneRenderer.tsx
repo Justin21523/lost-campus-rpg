@@ -14,6 +14,9 @@ import { LandmarkRenderer } from './LandmarkRenderer';
 import { OutdoorDecorationRenderer } from './OutdoorDecorationRenderer';
 import { OutdoorExplorationPointRenderer } from './OutdoorExplorationPointRenderer';
 import { OutdoorSpawnRenderer } from './OutdoorSpawnRenderer';
+import { EditablePlacement, ProxyBox } from '../../edit/EditablePlacement';
+import { objKey } from '../../edit/sceneEditMerge';
+import { useIsAreaClearActive } from '../../../stores/sceneEditStore';
 
 const ElevationPlatform = ({ area }: { area: ElevationArea }) => {
   const [cx, cy, cz] = area.center;
@@ -82,25 +85,38 @@ interface OutdoorZoneRendererProps {
 export const OutdoorZoneRenderer = ({ zone }: OutdoorZoneRendererProps) => {
   const { showBiomeLabels } = useWorldDebug();
   const biome = BIOME_RULES[zone.biomeType];
+  const cleared = useIsAreaClearActive();
 
   return (
     <>
-      <TerrainPatchRenderer patches={zone.terrainPatches} biome={biome} />
+      <TerrainPatchRenderer areaId={zone.id} patches={zone.terrainPatches} biome={biome} />
       {zone.elevationAreas.map((a) => (
-        <ElevationPlatform key={a.id} area={a} />
+        <EditablePlacement
+          key={a.id}
+          objKey={objKey(zone.id, 'platform', `elev_${a.id}`)}
+          basePosition={a.center}
+          proxy={<ProxyBox size={[a.size[0], a.height, a.size[1]]} color="#a8a29e" />}
+          editVisual={(
+            <mesh position={[0, a.height / 2, 0]}>
+              <boxGeometry args={[a.size[0], a.height, a.size[1]]} />
+              <meshStandardMaterial color={a.color ?? '#6b6357'} roughness={0.96} />
+            </mesh>
+          )}
+          render={(m) => <ElevationPlatform area={{ ...a, center: m.position }} />}
+        />
       ))}
-      <WaterAreaRenderer water={zone.water} color={biome.waterColor} />
-      <BridgeRenderer bridges={zone.bridges} />
-      <RoadNetworkRenderer roads={zone.roads} color={biome.roadColor} />
-      <LandmarkRenderer landmarks={zone.landmarks} />
-      <OutdoorDecorationRenderer decorations={zone.decorations} />
-      <OutdoorExplorationPointRenderer points={zone.explorationPoints} />
-      <OutdoorSpawnRenderer spawns={zone.spawnPoints} />
+      <WaterAreaRenderer areaId={zone.id} water={zone.water} color={biome.waterColor} />
+      <BridgeRenderer areaId={zone.id} bridges={zone.bridges} />
+      <RoadNetworkRenderer areaId={zone.id} roads={zone.roads} color={biome.roadColor} />
+      <LandmarkRenderer areaId={zone.id} landmarks={zone.landmarks} />
+      <OutdoorDecorationRenderer areaId={zone.id} decorations={zone.decorations} />
+      {!cleared && <OutdoorExplorationPointRenderer points={zone.explorationPoints} />}
+      {!cleared && <OutdoorSpawnRenderer spawns={zone.spawnPoints} />}
 
       {zone.hostileEncounters.map((enc, i) => (
         <EncounterTrigger key={`oze-${i}`} enemyId={enc.enemyId} position={enc.position} label={enc.label} />
       ))}
-      {zone.randomEvents.length > 0 && <RandomEventTriggerRenderer events={zone.randomEvents} />}
+      {!cleared && zone.randomEvents.length > 0 && <RandomEventTriggerRenderer events={zone.randomEvents} />}
 
       {showBiomeLabels && (
         <Text position={[0, 12, 0]} fontSize={1} color="#fde047" outlineWidth={0.04} outlineColor="#000" anchorX="center" anchorY="middle">

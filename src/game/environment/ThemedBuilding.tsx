@@ -3,6 +3,8 @@ import { Color } from 'three';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { Text } from '@react-three/drei';
 import type { EnvironmentTheme } from '../../types/environment';
+import { SceneGlbModel } from '../world/SceneGlbModel';
+import { BUILDING_MODELS } from '../../data/sceneModelRegistry';
 
 interface ThemedBuildingProps {
   position: [number, number, number]; // ground position; building rises from y=0
@@ -48,10 +50,9 @@ export const ThemedBuilding = ({
   const entranceW = Math.min(2.4, w * 0.4);
   const entranceH = Math.min(height * 0.55, height - 0.5);
 
-  return (
-    <RigidBody type="fixed" position={[position[0], 0, position[2]]} colliders={false}>
-      <CuboidCollider args={[w / 2, height / 2, d / 2]} position={[0, height / 2, 0]} />
-
+  // Phase 85 — greybox primitive (also the fallback if the GLB fails to load).
+  const greybox = (
+    <>
       {/* base plinth */}
       <mesh position={[0, 0.2, 0]} receiveShadow castShadow>
         <boxGeometry args={[w + 0.6, 0.4, d + 0.6]} />
@@ -102,6 +103,16 @@ export const ThemedBuilding = ({
           />
         </mesh>
       ))}
+    </>
+  );
+
+  const assetId = BUILDING_MODELS[theme.biomeType];
+
+  return (
+    <RigidBody type="fixed" position={[position[0], 0, position[2]]} colliders={false}>
+      <CuboidCollider args={[w / 2, height / 2, d / 2]} position={[0, height / 2, 0]} />
+
+      {assetId ? <SceneGlbModel assetId={assetId} fallback={greybox} /> : greybox}
 
       {showBounds && (
         <mesh position={[0, height / 2, 0]}>
