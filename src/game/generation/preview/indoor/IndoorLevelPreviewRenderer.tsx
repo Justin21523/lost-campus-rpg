@@ -7,6 +7,11 @@ import { GeneratedDecorationPreviewRenderer } from '../GeneratedDecorationPrevie
 import { GeneratedNPCPreviewRenderer } from '../GeneratedNPCPreviewRenderer';
 import { IndoorFloorPreviewRenderer } from './IndoorFloorPreviewRenderer';
 import { IndoorStairwellPreviewRenderer } from './IndoorStairwellPreviewRenderer';
+import { EditableScenery } from '../../../edit/EditableScenery';
+import { objKey } from '../../../edit/sceneEditMerge';
+import { usePlayerStore } from '../../../../stores/playerStore';
+
+const ORIGIN: [number, number, number] = [0, 0, 0];
 
 // Phase 53 — orchestrates a full indoor level. Floors + stairwells provide the
 // physical walkable geometry; shared per-entity renderers are reused, offset to
@@ -29,6 +34,7 @@ const IndoorBody = ({ level }: { level: IndoorLevelDraft }) => {
   const { runtime } = useGeneratedRenderMode();
   const overlays = useWorldPreviewStore((s) => s.overlays);
   const showOpenings = runtime ? false : overlays.openings;
+  const areaId = usePlayerStore((s) => s.currentAreaId);
 
   return (
     <group>
@@ -56,12 +62,16 @@ const IndoorBody = ({ level }: { level: IndoorLevelDraft }) => {
       {/* Shared per-entity renderers, offset to their floor's elevation */}
       {level.decorations.map((d) => (
         <FloorGroup key={d.id} level={level} floorId={d.zoneId}>
-          <GeneratedDecorationPreviewRenderer decoration={d} />
+          <EditableScenery objKey={objKey(areaId, 'decoration', `gen_${d.id}`)} base={{ position: d.position, rotation: ORIGIN, scale: 1 }}>
+            <GeneratedDecorationPreviewRenderer decoration={{ ...d, position: ORIGIN }} />
+          </EditableScenery>
         </FloorGroup>
       ))}
       {level.npcs.map((n) => (
         <FloorGroup key={n.id} level={level} floorId={n.zoneId}>
-          <GeneratedNPCPreviewRenderer npc={n} />
+          <EditableScenery objKey={objKey(areaId, 'npc', `gen_${n.id}`)} base={{ position: n.position, rotation: ORIGIN, scale: 1 }}>
+            <GeneratedNPCPreviewRenderer npc={{ ...n, position: ORIGIN }} />
+          </EditableScenery>
         </FloorGroup>
       ))}
 
@@ -71,7 +81,7 @@ const IndoorBody = ({ level }: { level: IndoorLevelDraft }) => {
         const [x, , z] = door.position;
         const y = (floor?.elevation ?? 0) + (door.position[1] || 0);
         return (
-          <group key={door.id} position={[x, y, z]}>
+          <EditableScenery key={door.id} objKey={objKey(areaId, 'trigger', `gen_door_${door.id}`)} base={{ position: [x, y, z], rotation: ORIGIN, scale: 1 }}>
             <mesh position={[0, 1, 0]} castShadow>
               <boxGeometry args={[1.2, 2, 0.3]} />
               <meshStandardMaterial color="#92400e" />
@@ -79,7 +89,7 @@ const IndoorBody = ({ level }: { level: IndoorLevelDraft }) => {
             <Text position={[0, 2.4, 0]} fontSize={0.3} color="#fdba74" anchorX="center" anchorY="middle" outlineWidth={0.015} outlineColor="#000">
               {`🔒 ${door.label}`}
             </Text>
-          </group>
+          </EditableScenery>
         );
       })}
 
@@ -89,7 +99,7 @@ const IndoorBody = ({ level }: { level: IndoorLevelDraft }) => {
         const [x, , z] = e.position;
         const y = (floor?.elevation ?? 0) + (e.position[1] || 0);
         return (
-          <group key={e.id} position={[x, y, z]}>
+          <EditableScenery key={e.id} objKey={objKey(areaId, 'trigger', `gen_exp_${e.id}`)} base={{ position: [x, y, z], rotation: ORIGIN, scale: 1 }}>
             <mesh position={[0, 0.6, 0]} rotation={[0, Math.PI / 4, 0]}>
               <octahedronGeometry args={[0.4, 0]} />
               <meshStandardMaterial color="#facc15" emissive="#ca8a04" emissiveIntensity={0.5} />
@@ -97,7 +107,7 @@ const IndoorBody = ({ level }: { level: IndoorLevelDraft }) => {
             <Text position={[0, 1.4, 0]} fontSize={0.28} color="#fef08a" anchorX="center" anchorY="middle" outlineWidth={0.015} outlineColor="#000">
               {`◇ ${e.label}`}
             </Text>
-          </group>
+          </EditableScenery>
         );
       })}
 

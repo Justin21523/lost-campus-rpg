@@ -3,6 +3,7 @@ import type { Area } from '../../../types/area';
 import type { Quest } from '../../../types/quest';
 import type { YokaiSpawnRuleDef } from '../../../types/worldContent';
 import { generatedQuestToQuest } from './generatedConverters';
+import { useGeneratedYokaiStore } from '../../../stores/generatedYokaiStore';
 
 // Phase 53 — convert an IndoorLevelDraft into runtime shapes. A whole multi-floor
 // level is ONE runtime Area; floors are rendered together and traversed by ramps.
@@ -55,16 +56,19 @@ export function indoorLevelToArea(level: IndoorLevelDraft): Area {
   };
 }
 
-/** Per-floor yokai spawns flattened to runtime spawn-rule defs (neutral). */
+/** Per-floor yokai spawns flattened to runtime spawn-rule defs.
+ *  Phase 57: populated spawns point at the registered playable yokai + use its behavior. */
 export function indoorSpawnRules(level: IndoorLevelDraft): YokaiSpawnRuleDef[] {
+  const gy = useGeneratedYokaiStore.getState();
   return level.yokaiSpawns.map((s, i) => {
     const floor = level.floors.find((f) => f.id === s.zoneId);
     const c = floor ? floorCenter(level, floor) : { x: 0, z: 0 };
     const y = floor ? floor.elevation + 1 : 1;
     const position = s.position ?? [c.x, y, c.z];
+    const mappedId = gy.spawnYokaiMap[s.id];
     return {
       id: s.id,
-      yokaiId: s.yokaiId ?? `gen_${s.id}`,
+      yokaiId: mappedId ?? s.yokaiId ?? `gen_${s.id}`,
       zoneId: level.id,
       spawnType: 'visible' as const,
       name: s.yokaiNameHint,
@@ -74,7 +78,9 @@ export function indoorSpawnRules(level: IndoorLevelDraft): YokaiSpawnRuleDef[] {
       weatherCondition: 'any' as const,
       spawnChance: Math.max(0, Math.min(1, s.spawnWeight)),
       maxActiveCount: 1,
-      behaviorType: 'neutral' as const,
+      behaviorType: (mappedId && gy.behaviors[mappedId] === 'hostile' ? 'hostile' : 'neutral') as
+        | 'hostile'
+        | 'neutral',
     };
   });
 }

@@ -16,6 +16,11 @@ import { GeneratedNPCPreviewRenderer } from '../GeneratedNPCPreviewRenderer';
 import { GeneratedYokaiSpawnPreviewRenderer } from '../GeneratedYokaiSpawnPreviewRenderer';
 import { GeneratedEventTriggerPreviewRenderer } from '../GeneratedEventTriggerPreviewRenderer';
 import { GeneratedTravelGatePreviewRenderer } from '../GeneratedTravelGatePreviewRenderer';
+import { EditableScenery } from '../../../edit/EditableScenery';
+import { objKey } from '../../../edit/sceneEditMerge';
+import { usePlayerStore } from '../../../../stores/playerStore';
+
+const ORIGIN: [number, number, number] = [0, 0, 0];
 
 // Phase 54 — orchestrates an outdoor region. Reuses the shared zone/decoration/
 // NPC/yokai/event/gate renderers and adds outdoor geometry (terrain, elevation,
@@ -117,6 +122,10 @@ const OutdoorBody = ({ region }: { region: OutdoorRegionDraft }) => {
   const showTerrain = runtime ? true : overlays.terrain;
   const showWater = runtime ? true : overlays.water;
   const showLandmarks = runtime ? true : overlays.landmarks;
+  const areaId = usePlayerStore((s) => s.currentAreaId);
+  const wrap = (kind: 'structure' | 'platform' | 'landmark' | 'decoration' | 'npc' | 'trigger', id: string, pos: [number, number, number], node: React.ReactNode) => (
+    <EditableScenery key={id} objKey={objKey(areaId, kind, `gen_${id}`)} base={{ position: pos, rotation: ORIGIN, scale: 1 }}>{node}</EditableScenery>
+  );
 
   return (
     <group>
@@ -124,20 +133,16 @@ const OutdoorBody = ({ region }: { region: OutdoorRegionDraft }) => {
         <GeneratedZonePreviewRenderer key={z.id} zone={z} draft={region} />
       ))}
 
-      {showTerrain && region.terrainPatches.map((t) => <TerrainPatchRenderer key={t.id} patch={t} />)}
-      {region.elevationAreas.map((e) => <ElevationRenderer key={e.id} area={e} />)}
-      {region.roads.map((r) => <RoadPathRenderer key={r.id} road={r} color="#3f3f46" />)}
-      {region.paths.map((p) => <RoadPathRenderer key={p.id} road={p} color="#a8a29e" />)}
-      {showWater && region.waterAreas.map((w) => <WaterRenderer key={w.id} area={w} />)}
-      {region.bridges.map((b) => <BridgeRenderer key={b.id} bridge={b} />)}
-      {showLandmarks && region.landmarks.map((lm) => <LandmarkRenderer key={lm.id} landmark={lm} />)}
+      {showTerrain && region.terrainPatches.map((t) => wrap('structure', t.id, t.position, <TerrainPatchRenderer patch={{ ...t, position: ORIGIN }} />))}
+      {region.elevationAreas.map((e) => wrap('platform', e.id, e.position, <ElevationRenderer area={{ ...e, position: ORIGIN }} />))}
+      {region.roads.map((r) => wrap('structure', r.id, ORIGIN, <RoadPathRenderer road={r} color="#3f3f46" />))}
+      {region.paths.map((p) => wrap('structure', p.id, ORIGIN, <RoadPathRenderer road={p} color="#a8a29e" />))}
+      {showWater && region.waterAreas.map((w) => wrap('structure', w.id, w.position, <WaterRenderer area={{ ...w, position: ORIGIN }} />))}
+      {region.bridges.map((b) => wrap('platform', b.id, b.position, <BridgeRenderer bridge={{ ...b, position: ORIGIN }} />))}
+      {showLandmarks && region.landmarks.map((lm) => wrap('landmark', lm.id, lm.position, <LandmarkRenderer landmark={{ ...lm, position: ORIGIN }} />))}
 
-      {region.decorations.map((d) => (
-        <GeneratedDecorationPreviewRenderer key={d.id} decoration={d} />
-      ))}
-      {region.npcs.map((n) => (
-        <GeneratedNPCPreviewRenderer key={n.id} npc={n} />
-      ))}
+      {region.decorations.map((d) => wrap('decoration', d.id, d.position, <GeneratedDecorationPreviewRenderer decoration={{ ...d, position: ORIGIN }} />))}
+      {region.npcs.map((n) => wrap('npc', n.id, n.position, <GeneratedNPCPreviewRenderer npc={{ ...n, position: ORIGIN }} />))}
       {!runtime &&
         region.yokaiSpawns.map((s) => (
           <GeneratedYokaiSpawnPreviewRenderer key={s.id} spawn={s} draft={region} />
@@ -147,20 +152,17 @@ const OutdoorBody = ({ region }: { region: OutdoorRegionDraft }) => {
       ))}
 
       {/* Exploration points */}
-      {region.explorationPoints.map((e) => {
-        const [x, y, z] = e.position;
-        return (
-          <group key={e.id} position={[x, y, z]}>
-            <mesh position={[0, 0.6, 0]} rotation={[0, Math.PI / 4, 0]}>
-              <octahedronGeometry args={[0.4, 0]} />
-              <meshStandardMaterial color="#facc15" emissive="#ca8a04" emissiveIntensity={0.5} />
-            </mesh>
-            <Text position={[0, 1.4, 0]} fontSize={0.3} color="#fef08a" anchorX="center" anchorY="middle" outlineWidth={0.015} outlineColor="#000">
-              {`◇ ${e.label}`}
-            </Text>
-          </group>
-        );
-      })}
+      {region.explorationPoints.map((e) => wrap('trigger', e.id, e.position, (
+        <>
+          <mesh position={[0, 0.6, 0]} rotation={[0, Math.PI / 4, 0]}>
+            <octahedronGeometry args={[0.4, 0]} />
+            <meshStandardMaterial color="#facc15" emissive="#ca8a04" emissiveIntensity={0.5} />
+          </mesh>
+          <Text position={[0, 1.4, 0]} fontSize={0.3} color="#fef08a" anchorX="center" anchorY="middle" outlineWidth={0.015} outlineColor="#000">
+            {`◇ ${e.label}`}
+          </Text>
+        </>
+      )))}
 
       {/* Preview gates (runtime renders functional ZoneGates instead) */}
       {!runtime && region.travelGates.map((g) => (

@@ -9,6 +9,11 @@ import { GeneratedYokaiSpawnPreviewRenderer } from './GeneratedYokaiSpawnPreview
 import { GeneratedQuestMarkerPreviewRenderer } from './GeneratedQuestMarkerPreviewRenderer';
 import { GeneratedTravelGatePreviewRenderer } from './GeneratedTravelGatePreviewRenderer';
 import { GeneratedEventTriggerPreviewRenderer } from './GeneratedEventTriggerPreviewRenderer';
+import { EditableScenery } from '../../edit/EditableScenery';
+import { objKey } from '../../edit/sceneEditMerge';
+import { usePlayerStore } from '../../../stores/playerStore';
+
+const ORIGIN: [number, number, number] = [0, 0, 0];
 
 // Phase 51 — top-level orchestrator: maps every array on the draft to its
 // dedicated preview renderer. Pure placeholders; never touches official data.
@@ -22,6 +27,7 @@ export const GeneratedWorldPackPreviewRenderer = ({
   draft: GeneratedWorldPackDraft;
   runtime?: boolean;
 }) => {
+  const areaId = usePlayerStore((s) => s.currentAreaId);
   return (
     <GeneratedRenderContext.Provider value={{ runtime }}>
       <group>
@@ -30,7 +36,9 @@ export const GeneratedWorldPackPreviewRenderer = ({
         ))}
 
         {draft.buildings.map((building) => (
-          <GeneratedBuildingPreviewRenderer key={building.id} building={building} />
+          <EditableScenery key={building.id} objKey={objKey(areaId, 'building', `gen_${building.id}`)} base={{ position: building.position, rotation: ORIGIN, scale: 1 }}>
+            <GeneratedBuildingPreviewRenderer building={{ ...building, position: ORIGIN }} />
+          </EditableScenery>
         ))}
 
         {!runtime &&
@@ -43,11 +51,15 @@ export const GeneratedWorldPackPreviewRenderer = ({
           ))}
 
         {draft.decorations.map((decoration) => (
-          <GeneratedDecorationPreviewRenderer key={decoration.id} decoration={decoration} />
+          <EditableScenery key={decoration.id} objKey={objKey(areaId, 'decoration', `gen_${decoration.id}`)} base={{ position: decoration.position, rotation: ORIGIN, scale: 1 }}>
+            <GeneratedDecorationPreviewRenderer decoration={{ ...decoration, position: ORIGIN }} />
+          </EditableScenery>
         ))}
 
         {draft.npcs.map((npc) => (
-          <GeneratedNPCPreviewRenderer key={npc.id} npc={npc} />
+          <EditableScenery key={npc.id} objKey={objKey(areaId, 'npc', `gen_${npc.id}`)} base={{ position: npc.position, rotation: ORIGIN, scale: 1 }}>
+            <GeneratedNPCPreviewRenderer npc={{ ...npc, position: ORIGIN }} />
+          </EditableScenery>
         ))}
 
         {!runtime &&

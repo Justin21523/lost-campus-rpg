@@ -30,6 +30,29 @@ export function getGeneratedAreas(): Area[] {
   return getAppliedPacks().flatMap((d) => draftToAreas(d));
 }
 
+/** Make area connections symmetric: if A lists B as connected, B also lists A.
+ *  Generated regions link back to seed areas via travel gates, but seed data is
+ *  static and can't list the new region — so we add the reverse link at read time
+ *  (cloning only the areas that gain a link; SEED_AREAS objects are never mutated). */
+export function withReverseLinks(areas: Area[]): Area[] {
+  const reverse = new Map<string, Set<string>>();
+  for (const a of areas) {
+    for (const target of a.connectedAreas ?? []) {
+      if (target === a.id) continue;
+      if (!reverse.has(target)) reverse.set(target, new Set());
+      reverse.get(target)!.add(a.id);
+    }
+  }
+  return areas.map((a) => {
+    const add = reverse.get(a.id);
+    if (!add) return a;
+    const merged = new Set(a.connectedAreas ?? []);
+    add.forEach((id) => merged.add(id));
+    merged.delete(a.id);
+    return merged.size === (a.connectedAreas?.length ?? 0) ? a : { ...a, connectedAreas: [...merged] };
+  });
+}
+
 /** Generated yokai spawn rules for an area (merged into YokaiSpawnSystem). */
 export function getGeneratedSpawnRulesForArea(areaId: string): YokaiSpawnRuleDef[] {
   const applied = findAppliedArea(areaId);
@@ -48,10 +71,14 @@ function useAppliedDrafts(): AnyGeneratedDraft[] {
   );
 }
 
-/** SEED_AREAS plus all applied generated areas. */
+/** SEED_AREAS plus all applied generated areas, with symmetric connections so the
+ *  map/minimap show generated regions linked both ways into the existing world. */
 export function useMergedAreas(): Area[] {
   const applied = useAppliedDrafts();
-  return useMemo(() => [...SEED_AREAS, ...applied.flatMap((d) => draftToAreas(d))], [applied]);
+  return useMemo(
+    () => withReverseLinks([...SEED_AREAS, ...applied.flatMap((d) => draftToAreas(d))]),
+    [applied],
+  );
 }
 
 /** Set of areaIds that come from applied generated content. */

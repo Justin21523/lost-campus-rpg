@@ -16,12 +16,20 @@ import type {
   IndoorLevelGenerationResult,
   OutdoorRegionGenerationRequest,
   OutdoorRegionGenerationResult,
+  CampaignPlanGenerationRequest,
+  CampaignPlanGenerationResult,
+  YokaiDesignRequest,
+  YokaiDesignResult,
 } from '../types/llm';
+import type { BattleDirectorRequest, BattleDirectorResult } from '../types/battleDirector';
+import type { ActivityDirectorRequest, ActivityDirectorResult } from '../types/activityDirector';
 
-const BASE = '/api/llm';
+import { getLLMBaseUrl } from '../stores/llmSettingsStore';
 
+// Base adapter URL is configurable at runtime via Director → Generation settings
+// (defaults to the '/api/llm' dev proxy). Read per-request so changes take effect live.
 async function post<TReq, TRes>(endpoint: string, body: TReq): Promise<TRes> {
-  const res = await fetch(`${BASE}${endpoint}`, {
+  const res = await fetch(`${getLLMBaseUrl()}${endpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -49,6 +57,14 @@ export async function generateEventNarration(req: EventNarrationRequest): Promis
   return post<EventNarrationRequest, EventNarrationResult>('/generate-event-narration', req);
 }
 
+export async function generateBattleDirectorSuggestion(req: BattleDirectorRequest): Promise<BattleDirectorResult> {
+  return post<BattleDirectorRequest, BattleDirectorResult>('/generate-battle-director-suggestion', req);
+}
+
+export async function generateActivityDirectorSuggestion(req: ActivityDirectorRequest): Promise<ActivityDirectorResult> {
+  return post<ActivityDirectorRequest, ActivityDirectorResult>('/generate-activity-director-suggestion', req);
+}
+
 export async function generateYokaiCodex(req: YokaiCodexGenerationRequest): Promise<YokaiCodexGenerationResult> {
   return post<YokaiCodexGenerationRequest, YokaiCodexGenerationResult>('/generate-yokai-codex', req);
 }
@@ -67,4 +83,12 @@ export async function generateIndoorLevel(req: IndoorLevelGenerationRequest): Pr
 
 export async function generateOutdoorRegion(req: OutdoorRegionGenerationRequest): Promise<OutdoorRegionGenerationResult> {
   return post<OutdoorRegionGenerationRequest, OutdoorRegionGenerationResult>('/generate-outdoor-region', req);
+}
+
+export async function suggestCampaignPlan(req: CampaignPlanGenerationRequest): Promise<CampaignPlanGenerationResult> {
+  return post<CampaignPlanGenerationRequest, CampaignPlanGenerationResult>('/suggest-campaign-plan', req);
+}
+
+export async function designYokai(req: YokaiDesignRequest): Promise<YokaiDesignResult> {
+  return post<YokaiDesignRequest, YokaiDesignResult>('/design-yokai', req);
 }

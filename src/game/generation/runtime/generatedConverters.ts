@@ -7,6 +7,7 @@ import type { Area } from '../../../types/area';
 import type { Quest } from '../../../types/quest';
 import type { YokaiSpawnRuleDef } from '../../../types/worldContent';
 import { effectiveZoneCenter, resolveZoneSpawn } from './zoneGeometry';
+import { useGeneratedYokaiStore } from '../../../stores/generatedYokaiStore';
 
 // Phase 52 — pure converters from generated draft shapes to runtime world shapes.
 // NO store imports here (keeps the module free of circular dependencies).
@@ -44,30 +45,37 @@ export function packZoneToArea(pack: ZoneBasedDraft, zone: GeneratedZoneDraft): 
 
 const GENERATED_SPAWN_PALETTE = ['#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#22d3ee'];
 
-/** Convert a pack's yokai spawn rules for one zone into runtime spawn-rule defs. */
+/** Convert a pack's yokai spawn rules for one zone into runtime spawn-rule defs.
+ *  Phase 57: if a spawn has been populated by the Yokai Designer, it points at the
+ *  registered playable definition and uses its behavior (hostile → battle). */
 export function packToSpawnRules(
   pack: ZoneBasedDraft,
   zoneId: string,
 ): YokaiSpawnRuleDef[] {
   const zone = pack.zones.find((z) => z.id === zoneId);
-  // Content-aware fallback so position-less spawns land among the zone's content.
   const fallback = zone ? resolveZoneSpawn(pack, zone) : { x: 0, y: 0, z: 0 };
+  const gy = useGeneratedYokaiStore.getState();
   return pack.yokaiSpawns
     .filter((s) => s.zoneId === zoneId)
-    .map((s, i) => ({
-      id: s.id,
-      yokaiId: s.yokaiId ?? `gen_${s.id}`,
-      zoneId,
-      spawnType: 'visible' as const,
-      name: s.yokaiNameHint,
-      position: s.position ?? [fallback.x, fallback.y, fallback.z],
-      color: GENERATED_SPAWN_PALETTE[i % GENERATED_SPAWN_PALETTE.length],
-      timeCondition: 'any' as const,
-      weatherCondition: 'any' as const,
-      spawnChance: Math.max(0, Math.min(1, s.spawnWeight)),
-      maxActiveCount: 1,
-      behaviorType: 'neutral' as const,
-    }));
+    .map((s, i) => {
+      const mappedId = gy.spawnYokaiMap[s.id];
+      return {
+        id: s.id,
+        yokaiId: mappedId ?? s.yokaiId ?? `gen_${s.id}`,
+        zoneId,
+        spawnType: 'visible' as const,
+        name: s.yokaiNameHint,
+        position: s.position ?? [fallback.x, fallback.y, fallback.z],
+        color: GENERATED_SPAWN_PALETTE[i % GENERATED_SPAWN_PALETTE.length],
+        timeCondition: 'any' as const,
+        weatherCondition: 'any' as const,
+        spawnChance: Math.max(0, Math.min(1, s.spawnWeight)),
+        maxActiveCount: 1,
+        behaviorType: (mappedId && gy.behaviors[mappedId] === 'hostile' ? 'hostile' : 'neutral') as
+          | 'hostile'
+          | 'neutral',
+      };
+    });
 }
 
 /** Convert a generated quest draft into a runtime Quest (still needsReview — tracked elsewhere). */
