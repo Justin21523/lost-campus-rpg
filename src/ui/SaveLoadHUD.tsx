@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSaveStore } from '../stores/saveStore';
 import { SEED_AREAS } from '../data/areas';
+import { supportsDataFolder, writeFileToFolder, readFileFromFolder } from '../game/editor/dataFolder';
 
 // Phase 102 — multi-slot save / load panel. Lists every saved slot in a dropdown; the
 // player can overwrite the chosen slot, save into a brand-new slot, load any slot, or
@@ -46,6 +47,24 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     a.click();
     URL.revokeObjectURL(url);
     flash('Save file exported.');
+  };
+
+  // Save/load the selected slot into the shared data folder (File System Access).
+  const saveToFolder = async () => {
+    if (!selectedId) return;
+    const json = exportSlotJson(selectedId);
+    if (!json) { flash('This slot is empty.'); return; }
+    try { await writeFileToFolder('lost-yokai-save.json', json); flash('💾 Save written to the data folder (lost-yokai-save.json).'); }
+    catch (e) { flash(`❌ ${e instanceof Error ? e.message : String(e)}`); }
+  };
+  const loadFromFolder = async () => {
+    try {
+      const text = await readFileFromFolder('lost-yokai-save.json');
+      if (!text) { flash('No lost-yokai-save.json in the data folder.'); return; }
+      const id = importSaveJson(text, 'folder-save');
+      if (id) { setSelectedId(id); flash('📥 Loaded save from the data folder (new slot).'); }
+      else flash('Import failed: invalid or incompatible save.');
+    } catch (e) { flash(`❌ ${e instanceof Error ? e.message : String(e)}`); }
   };
 
   // Import a save JSON file → a new slot.
@@ -125,6 +144,13 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
             onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }}
           />
         </div>
+
+        {supportsDataFolder() && (
+          <div className="mt-2 flex gap-2">
+            <button onClick={saveToFolder} disabled={!selectedId} className="flex-1 rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/30 disabled:opacity-40">💾 Save to data folder</button>
+            <button onClick={loadFromFolder} className="flex-1 rounded-md border border-cyan-700/50 bg-cyan-700/20 px-3 py-2 text-sm font-semibold text-cyan-100 hover:bg-cyan-700/30">📥 Load from data folder</button>
+          </div>
+        )}
 
         {msg && <p className="mt-3 rounded bg-slate-900/70 px-2 py-1 text-center text-[12px] text-emerald-200">{msg}</p>}
         <p className="mt-3 text-[10px] leading-relaxed text-slate-600">"Save to new slot" creates a fresh record each time; after loading a slot, autosave updates that slot. "Export" downloads a rich, self-describing JSON (legend + summary + full save data) you can hand to ChatGPT / a local LLM to read, edit, add to, or overwrite. "Import" reads that file (or a bare save) into a new slot — auto-validated + version-migrated.</p>

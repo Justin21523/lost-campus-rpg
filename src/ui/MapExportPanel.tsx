@@ -4,6 +4,7 @@ import { usePlayerStore } from '../stores/playerStore';
 import { useSceneEditStore } from '../stores/sceneEditStore';
 import { useEditorYokaiStore } from '../stores/editorYokaiStore';
 import { SEED_AREAS } from '../data/areas';
+import { supportsDataFolder, writeFileToFolder, readFileFromFolder } from '../game/editor/dataFolder';
 
 // Phase 104/105 — right-side panel: pick areas, then export a self-describing map JSON (legend +
 // model catalog + per-area object placements) for feeding to an AI to design levels; and import
@@ -47,6 +48,16 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     const json = doExport(); if (!json) return;
     try { await navigator.clipboard.writeText(json); flash('Copied JSON to clipboard.'); }
     catch { flash('Clipboard blocked — use Download instead.'); }
+  };
+  // Save/load the map JSON into the shared data folder (File System Access).
+  const saveToFolder = async () => {
+    const json = doExport(); if (!json) return;
+    try { await writeFileToFolder('lost-yokai-map.json', json); flash('💾 Map saved to the data folder (lost-yokai-map.json).'); }
+    catch (e) { flash(`❌ ${e instanceof Error ? e.message : String(e)}`); }
+  };
+  const loadFromFolder = async () => {
+    try { const text = await readFileFromFolder('lost-yokai-map.json'); if (!text) { setImportMsg('No lost-yokai-map.json in the data folder.'); return; } stageFile(text); }
+    catch (e) { setImportMsg(`❌ ${e instanceof Error ? e.message : String(e)}`); }
   };
   const downloadCatalog = () => {
     const json = JSON.stringify(buildModelCatalog(), null, 2);
@@ -146,6 +157,9 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
           <button onClick={download} className="flex-1 rounded-md border border-cyan-700/50 bg-cyan-700/25 px-3 py-1.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-700/35">⬇ Export JSON</button>
           <button onClick={copy} className="rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-700">📋 Copy</button>
         </div>
+        {supportsDataFolder() && (
+          <button onClick={saveToFolder} className="mt-2 w-full rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/30">💾 Save map to data folder</button>
+        )}
         <button onClick={downloadCatalog} className="mt-2 w-full rounded-md border border-amber-600/50 bg-amber-600/20 px-3 py-1.5 text-sm font-semibold text-amber-100 hover:bg-amber-600/30">📋 Export model catalog (for ChatGPT)</button>
         {msg && <p className="mt-2 rounded bg-slate-900/70 px-2 py-1 text-center text-[11px] text-emerald-200">{msg}</p>}
         <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Catalog = every usable model id (characters + scenery), placeable yokai, areas, object types, and the exact output schema. Give it to ChatGPT and ask it to design a map; import the JSON it returns above.</p>
@@ -160,6 +174,7 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
         <div className="flex gap-2">
           <button onClick={() => fileRef.current?.click()} className="flex-1 rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-700">📂 1. Load file</button>
+          {supportsDataFolder() && <button onClick={loadFromFolder} className="rounded-md border border-cyan-700/50 bg-cyan-700/20 px-3 py-1.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-700/30" title="Load lost-yokai-map.json from the data folder">📁 Folder</button>}
           <button
             onClick={applyStaged}
             disabled={!staged}

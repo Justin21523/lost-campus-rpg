@@ -50,6 +50,25 @@ async function idbGet(): Promise<DirHandle | null> {
 
 let dirHandle: DirHandle | null = null;
 export function currentFolderName(): string | null { return dirHandle?.name ?? null; }
+export function hasDataFolder(): boolean { return !!dirHandle; }
+
+// Generic single-file write/read in the chosen folder (used by map export + saves). If no folder
+// is chosen yet, prompts to pick one (a user gesture is required to call these).
+export async function writeFileToFolder(name: string, text: string): Promise<void> {
+  if (!dirHandle) await pickDataFolder();
+  if (!dirHandle) throw new Error('No data folder chosen.');
+  if (!(await ensurePermission(true))) throw new Error('Write permission denied.');
+  const fh = await dirHandle.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(text);
+  await w.close();
+}
+export async function readFileFromFolder(name: string): Promise<string | null> {
+  if (!dirHandle) await pickDataFolder();
+  if (!dirHandle) throw new Error('No data folder chosen.');
+  if (!(await ensurePermission(false))) throw new Error('Read permission denied.');
+  try { const fh = await dirHandle.getFileHandle(name); const f = await fh.getFile(); return await f.text(); } catch { return null; }
+}
 
 // Restore a previously-chosen folder handle (call on startup).
 export async function loadStoredFolder(): Promise<string | null> {
