@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { EditorActivity, EditorActivityParticipantRule, ActivityParticipantSlot, ActivitySlotRole } from '../../types/editorActivity';
-import { ACTIVITY_SLOT_ROLES, ACTIVITY_SLOT_COLOR, ACTIVITY_ANIMATIONS } from '../../types/editorActivity';
+import { ACTIVITY_SLOT_ROLES, ACTIVITY_SLOT_COLOR } from '../../types/editorActivity';
 import type { YokaiRole } from '../../types/yokai';
 import { YOKAI_DEFINITIONS, getYokaiDefinition } from '../../data/yokaiDefinitions';
-import { MODEL_ASSETS, MODEL_CATEGORY_ORDER } from '../../data/yokaiModelAssets';
+import { MODEL_ASSETS, MODEL_CATEGORY_ORDER, modelAnimationNames } from '../../data/yokaiModelAssets';
 import { AI_PROFILES } from '../../data/battleAI';
 import { useEditorActivityStore } from '../../stores/editorActivityStore';
 
@@ -40,6 +40,7 @@ const SlotRow = ({ slot, index, modelGroups }: { slot: ActivityParticipantSlot; 
   const set = (p: Partial<ActivityParticipantSlot>) => update(index, p);
   const isPlaced = selectedPoint?.field === 'participant' && selectedPoint.index === index;
   const skillPool = slot.yokaiId ? (getYokaiDefinition(slot.yokaiId)?.skillIds ?? []) : [];
+  const animOptions = modelAnimationNames(slot.modelAssetId);
 
   return (
     <div className="space-y-1 rounded border border-slate-700/60 bg-slate-900/50 p-2">
@@ -62,7 +63,7 @@ const SlotRow = ({ slot, index, modelGroups }: { slot: ActivityParticipantSlot; 
           {modelGroups.map((g) => <optgroup key={g.cat} label={CAT_LABEL[g.cat] ?? g.cat}>{g.ids.map((id) => <option key={id} value={id}>{id}</option>)}</optgroup>)}
         </select>
         <select value={slot.animation ?? 'idle'} onChange={(e) => set({ animation: e.target.value })} className={inp}>
-          {ACTIVITY_ANIMATIONS.map((an) => <option key={an} value={an}>{an}</option>)}
+          {animOptions.map((an) => <option key={an} value={an}>{an}</option>)}
         </select>
         <select value={slot.aiProfileId ?? ''} onChange={(e) => set({ aiProfileId: e.target.value || undefined })} className={inp}>
           <option value="">(AI: default)</option>

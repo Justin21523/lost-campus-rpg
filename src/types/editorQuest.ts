@@ -39,6 +39,10 @@ export interface EditorObjective {
   requiredCount?: number;       // for count-based objectives (collect/defeat/discover…)
   isOptional?: boolean;
   markerPosition?: [number, number, number]; // world quest marker
+  // Phase 102 — the marker can be a real 3D model (like an NPC) with colour + animation.
+  markerModelAssetId?: string;
+  markerColor?: string;
+  markerAnimation?: string;
   relatedTriggerId?: string;    // links to an editor trigger (inspect / gate / event)
   relatedAreaId?: string;       // links to an area (reachLocation / visit)
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { EditorNpc, NpcType } from '../../types/editorNPC';
 import { NPC_TYPES, NPC_TYPE_LABEL, NPC_TYPE_COLOR } from '../../types/editorNPC';
-import { MODEL_ASSETS, MODEL_CATEGORY_ORDER } from '../../data/yokaiModelAssets';
+import { MODEL_ASSETS, MODEL_CATEGORY_ORDER, modelAnimationNames } from '../../data/yokaiModelAssets';
 import { useEditorNpcStore } from '../../stores/editorNpcStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
@@ -13,7 +13,6 @@ import { openQuestOffer } from '../../game/quest/questOfferDialogue';
 import { Field, inp, lbl, csv, parseCsv, useQuestIds } from './triggerEditorShared';
 import { IdMultiPicker } from './idPickers';
 import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
-import { ACTIVITY_ANIMATIONS } from '../../types/editorActivity';
 import { DialogueTreeEditor } from './DialogueTreeEditor';
 import { DialoguePreviewPanel } from './DialoguePreviewPanel';
 
@@ -111,7 +110,7 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
                 ))}
               </select>
             </Field>
-            <Field label="animation"><select value={npc.animation ?? 'idle'} onChange={(e) => set({ animation: e.target.value })} className={inp}>{ACTIVITY_ANIMATIONS.map((an) => <option key={an} value={an}>{an}</option>)}</select></Field>
+            <Field label="animation"><select value={npc.animation ?? 'idle'} onChange={(e) => set({ animation: e.target.value })} disabled={!npc.modelAssetId} className={inp}>{modelAnimationNames(npc.modelAssetId ?? undefined).map((an) => <option key={an} value={an}>{an}</option>)}</select></Field>
             <Field label="description"><input value={npc.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={`col-span-2 ${inp}`} /></Field>
           </div>
 

@@ -8,8 +8,16 @@ import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
 import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
 import { SEED_DOORS } from '../../data/doors';
 import { SEED_AREAS } from '../../data/areas';
+import { MODEL_ASSETS, MODEL_CATEGORY_ORDER, modelAnimationNames } from '../../data/yokaiModelAssets';
 import { editorSpawn } from '../../stores/sceneEditStore';
 import { Field, inp, lbl } from './triggerEditorShared';
+
+const CAT_LABEL: Record<string, string> = { yokai: 'Characters', decor: 'Decor', props: 'Props', buildings: 'Buildings', ground: 'Ground', kit: 'Kit', scenes: 'Scenes', markers: 'Markers' };
+const MODEL_GROUPS = (() => {
+  const byCat: Record<string, string[]> = {};
+  for (const [id, a] of Object.entries(MODEL_ASSETS)) (byCat[a.category] ??= []).push(id);
+  return MODEL_CATEGORY_ORDER.filter((c) => byCat[c]?.length).map((c) => ({ cat: c, ids: byCat[c].sort() }));
+})();
 
 // Which id list seeds the target datalist for each objective type.
 const TARGET_KIND: Record<EditorObjectiveType, 'npc' | 'item' | 'area' | 'trigger' | 'yokai' | 'door' | 'none'> = {
@@ -90,6 +98,21 @@ export const QuestObjectiveEditor = ({ questId, obj, index, count }: { questId: 
             {SEED_AREAS.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}
           </select>
         </Field>
+      </div>
+      {/* Marker appearance — a real 3D model (like an NPC) with colour + animation. */}
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="marker model">
+          <select value={obj.markerModelAssetId ?? ''} onChange={(e) => set({ markerModelAssetId: e.target.value || undefined })} className={inp}>
+            <option value="">(diamond marker)</option>
+            {MODEL_GROUPS.map((g) => <optgroup key={g.cat} label={CAT_LABEL[g.cat] ?? g.cat}>{g.ids.map((id) => <option key={id} value={id}>{id}</option>)}</optgroup>)}
+          </select>
+        </Field>
+        <Field label="marker animation">
+          <select value={obj.markerAnimation ?? 'idle'} onChange={(e) => set({ markerAnimation: e.target.value })} disabled={!obj.markerModelAssetId} className={inp}>
+            {modelAnimationNames(obj.markerModelAssetId).map((an) => <option key={an} value={an}>{an}</option>)}
+          </select>
+        </Field>
+        <Field label="marker color"><input type="color" value={obj.markerColor ?? '#fbbf24'} onChange={(e) => set({ markerColor: e.target.value })} className="h-7 w-full rounded bg-slate-800" /></Field>
       </div>
     </div>
   );

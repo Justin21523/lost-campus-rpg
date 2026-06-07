@@ -223,3 +223,12 @@ export const PLAYER_MODEL_ASSET_ID = 'cat_warrior_purple';
 export function getModelAsset(id: string | undefined): ModelAsset | undefined {
   return id ? MODEL_ASSETS[id] : undefined;
 }
+
+// Phase 102 — the animation clip/track names a model actually exposes (so the editor can offer
+// each model's own actions). Falls back to a generic set for static/clip-less models.
+const DEFAULT_ANIMATIONS = ['idle', 'walk', 'run', 'attack', 'cheer'];
+export function modelAnimationNames(assetId: string | undefined): string[] {
+  const a = getModelAsset(assetId);
+  const names = a ? Object.keys(a.clips) : [];
+  return names.length > 0 ? names : DEFAULT_ANIMATIONS;
+}

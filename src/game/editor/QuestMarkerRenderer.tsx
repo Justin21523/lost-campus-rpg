@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Text } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { useUiStore } from '../../stores/uiStore';
@@ -6,17 +7,23 @@ import { useQuestStore } from '../../stores/questStore';
 import { useFlagStore } from '../../stores/flagStore';
 import { listEditorQuestMarkers, type EditorQuestMarker } from '../quest/editorQuestToQuest';
 import { notifyYokaiQuestProgress } from '../quest/yokaiQuestTracker';
+import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
 
-// Phase 101 — renders quest markers for active editor quests in this area (a floating diamond +
-// label), and a proximity sensor for reachLocation objectives that marks them reached. In edit
-// mode it also shows markers for the currently selected quest so you can see where you placed them.
+// Phase 101 / Phase 102 — renders quest markers for active editor quests. A marker is either a
+// real 3D model (like an NPC, with colour + animation) or a floating diamond, plus a label and a
+// proximity sensor for reachLocation objectives. In edit mode it also shows the selected quest's
+// markers so you can see/place them.
 
 const Marker = ({ m, dim }: { m: EditorQuestMarker; dim?: boolean }) => (
   <group position={m.position}>
-    <mesh position={[0, 1.2, 0]} rotation={[0, Math.PI / 4, 0]}>
-      <octahedronGeometry args={[0.3]} />
-      <meshBasicMaterial color={m.done ? '#4ade80' : '#fbbf24'} transparent opacity={dim ? 0.5 : 0.95} />
-    </mesh>
+    {m.modelAssetId
+      ? <Suspense fallback={null}><YokaiGlbModel assetId={m.modelAssetId} motion={m.animation ?? 'idle'} /></Suspense>
+      : (
+        <mesh position={[0, 1.2, 0]} rotation={[0, Math.PI / 4, 0]}>
+          <octahedronGeometry args={[0.3]} />
+          <meshBasicMaterial color={m.color ?? (m.done ? '#4ade80' : '#fbbf24')} transparent opacity={dim ? 0.5 : 0.95} />
+        </mesh>
+      )}
     <Text position={[0, 1.8, 0]} fontSize={0.22} color={m.done ? '#bbf7d0' : '#fde68a'} anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000000">
       {m.done ? `✓ ${m.label}` : m.label}
     </Text>
@@ -58,7 +65,7 @@ export const QuestMarkerRenderer = ({ areaId }: { areaId: string }) => {
     for (const o of eq?.objectives ?? []) {
       if (!o.markerPosition || activeIds.has(o.id)) continue;
       const inArea = o.relatedAreaId ? o.relatedAreaId === areaId : eq!.relatedAreaIds.includes(areaId) || eq!.relatedAreaIds.length === 0;
-      if (inArea) authoring.push({ questId: eq!.id, objectiveId: o.id, position: o.markerPosition, label: o.description?.trim() || o.type, done: false });
+      if (inArea) authoring.push({ questId: eq!.id, objectiveId: o.id, position: o.markerPosition, label: o.description?.trim() || o.type, done: false, modelAssetId: o.markerModelAssetId, color: o.markerColor, animation: o.markerAnimation });
     }
   }
 

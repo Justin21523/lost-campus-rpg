@@ -124,6 +124,10 @@ export interface EditorQuestMarker {
   reachId?: string; // for reachLocation objectives — the sensor sets reached_<reachId>
   label: string;
   done: boolean;
+  // Phase 102 — optional 3D-model marker (like an NPC) + colour + animation.
+  modelAssetId?: string;
+  color?: string;
+  animation?: string;
 }
 
 // Markers to render in `areaId`: active editor-quest objectives that carry a markerPosition and
@@ -147,6 +151,9 @@ export function listEditorQuestMarkers(areaId: string): EditorQuestMarker[] {
         reachId: o.type === 'reachLocation' ? (o.targetId ?? o.relatedAreaId) : undefined,
         label: o.description?.trim() || o.type,
         done,
+        modelAssetId: o.markerModelAssetId,
+        color: o.markerColor,
+        animation: o.markerAnimation,
       });
     }
   }
