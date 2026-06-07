@@ -26,9 +26,10 @@ const SetPiece = ({ objKey: key, assetId, base }: { objKey: string; assetId: str
   return <CollidableGlb assetId={assetId} position={m.position} rotation={m.rotation} scale={m.scale} shape={collision ? shapePref : 'none'} />;
 };
 
-// Safety cap: a bloated added/imported scene (hundreds of GLB set-pieces) can exhaust GPU memory
-// ("device memory allocation has failed" → context lost). Render at most this many per area.
-const MAX_ADDED_SETPIECES = 60;
+// Safety ceiling only — guards against a pathological/corrupted scene (thousands of pieces) that
+// could exhaust GPU memory. Set high so a real authored/baked map (your SCENE_EDIT_ADDED) renders
+// in full on a working GPU. Lower the graphics Quality if a huge scene still struggles.
+const MAX_ADDED_SETPIECES = 1000;
 
 export function SceneSetPieceLayer({ areaId }: { areaId: string }) {
   const liveDeleted = useSceneEditStore((s) => s.deleted);
