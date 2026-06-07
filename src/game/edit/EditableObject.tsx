@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import type { Group } from 'three';
+import { Color, Mesh, type Group, type Material } from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useMergedTransform, useSceneEditStore } from '../../stores/sceneEditStore';
 import type { BaseTransform } from './sceneEditMerge';
@@ -57,6 +57,31 @@ export function EditableObject({ objKey, base, assetId, children }: EditableObje
   const isPrimary = selectedKey === objKey;
   const selected = isPrimary || isExtra;
 
+  // Phase 101 — tint the WHOLE selected object so the selection is unmistakable. Materials are
+  // cloned per-mesh (so shared GLB materials aren't affected) and restored on deselect.
+  useEffect(() => {
+    const g = groupRef.current;
+    if (!g || !selected) return;
+    const tint = new Color(isPrimary ? '#a855f7' : '#06b6d4');
+    const restore: Array<() => void> = [];
+    g.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh || mesh.userData.__editHelper) return;
+      const orig = mesh.material;
+      const list = Array.isArray(orig) ? orig : [orig];
+      const cloned = list.map((m) => {
+        const c = (m as Material).clone();
+        const cm = c as unknown as { emissive?: Color; emissiveIntensity?: number; color?: Color };
+        if (cm.emissive) { cm.emissive.copy(tint); cm.emissiveIntensity = 0.7; }
+        if (cm.color) cm.color.lerp(tint, 0.5);
+        return c;
+      });
+      mesh.material = (Array.isArray(orig) ? cloned : cloned[0]) as typeof orig;
+      restore.push(() => { mesh.material = orig; cloned.forEach((c) => c.dispose()); });
+    });
+    return () => restore.forEach((fn) => fn());
+  }, [selected, isPrimary]);
+
   return (
     <group
       ref={groupRef}
@@ -78,16 +103,16 @@ export function EditableObject({ objKey, base, assetId, children }: EditableObje
           and moves the whole batch). Primary = violet, batch-selected extras = cyan. */}
       {selected && (
         <group position={[0, 0.8, 0]}>
-          <mesh>
+          <mesh userData={{ __editHelper: true }}>
             <boxGeometry args={[1.25, 1.85, 1.25]} />
-            <meshBasicMaterial color={isPrimary ? '#a78bfa' : '#22d3ee'} wireframe transparent opacity={0.85} depthTest={false} />
+            <meshBasicMaterial color={isPrimary ? '#a855f7' : '#06b6d4'} wireframe transparent opacity={0.85} depthTest={false} />
           </mesh>
           {/* gizmo-style axis cross (drawn on top so it reads as a marker on each object) */}
           <axesHelper args={[1.1]} renderOrder={999} onUpdate={(self) => { const m = self.material; if (Array.isArray(m)) m.forEach((mm) => (mm.depthTest = false)); else m.depthTest = false; }} />
           {!isPrimary && (
-            <mesh position={[0, 1.25, 0]}>
+            <mesh userData={{ __editHelper: true }} position={[0, 1.25, 0]}>
               <sphereGeometry args={[0.12, 12, 12]} />
-              <meshBasicMaterial color="#22d3ee" depthTest={false} />
+              <meshBasicMaterial color="#06b6d4" depthTest={false} />
             </mesh>
           )}
         </group>
