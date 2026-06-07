@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Backpack, BookOpen, CalendarCheck, Database, Download, FlaskConical, Gauge, HelpCircle,
-  Map as MapIcon, Save, ScrollText, Settings, Skull, Sparkles, Swords, Truck, Users, Bug, Bell, Wand2, LayoutGrid, MonitorCog,
+  Map as MapIcon, Save, ScrollText, Settings, Skull, Sparkles, Swords, Truck, Users, Bug, Bell, Wand2, LayoutGrid, MonitorCog, Ghost,
 } from 'lucide-react';
 import { useUiStore, type PanelId } from '../stores/uiStore';
 import { useSaveStore } from '../stores/saveStore';
@@ -24,7 +24,7 @@ const CORE: DockItem[] = [
 ];
 
 const YOKAI: DockItem[] = [
-  { id: 'yokaiPicker', label: 'Play as Yokai', icon: <Sparkles className="h-5 w-5" /> },
+  { id: 'yokaiPicker', label: 'Play as Yokai (Q)', icon: <Ghost className="h-5 w-5 text-fuchsia-300" /> },
   { id: 'roster', label: 'Yokai', icon: <Users className="h-5 w-5" /> },
   { id: 'team', label: 'Team', icon: <Swords className="h-5 w-5" /> },
   { id: 'battleDeploy', label: 'Deploy', icon: <LayoutGrid className="h-5 w-5" /> },

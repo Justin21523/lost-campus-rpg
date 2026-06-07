@@ -265,6 +265,9 @@ const App: React.FC = () => {
       if (e.code === 'KeyK' && !e.repeat && !isInEncounter) {
         toggle('eventLog');
       }
+      if (e.code === 'KeyQ' && !e.repeat && !isInEncounter) {
+        toggle('yokaiPicker'); // 👾 Play as Yokai
+      }
       if (isDeveloperToolsEnabled && e.code === 'KeyT' && !e.repeat && !isInEncounter) {
         useWorldClockStore.getState().advanceTime();
       }
