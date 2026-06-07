@@ -4,7 +4,10 @@ import {
   exportEditorProject,
   importEditorProject,
   clearEditorContent,
+  exportDomainFile,
 } from '../../game/editor/editorContentRegistry';
+import { DomainFileRow } from './DomainFileRow';
+import { downloadJson } from './downloadJson';
 
 // Phase 85 — Project / IO tab: one-click Export / Import of the WHOLE editor project
 // (all content domains) as a single JSON, plus per-domain + global reset. Separate from
@@ -87,16 +90,13 @@ export const ProjectTab = () => {
       </section>
 
       <section>
-        <Head>Domains</Head>
+        <Head>Domains — per-file export / import</Head>
+        <div className="mb-1.5">
+          <Btn tone="violet" onClick={() => { let n = 0; for (const d of EDITOR_CONTENT_DOMAINS) { const f = exportDomainFile(d.id); if (f) { downloadJson(`lost-yokai-${d.id}.json`, f); n += 1; } } setMsg(`Exported ${n} domain files separately.`); }}>⬇ Export all (separate files)</Btn>
+        </div>
         <div className="space-y-1">
           {EDITOR_CONTENT_DOMAINS.map((d) => (
-            <div key={d.id} className="flex items-center gap-2 rounded bg-slate-900/50 px-2 py-1.5 text-xs">
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-slate-200">{d.label}</div>
-                <div className="truncate text-[10px] text-slate-500">{d.summary()}</div>
-              </div>
-              <Btn onClick={() => { if (window.confirm(`Reset "${d.label}"?`)) { d.clear(); refresh(); setMsg(`Reset ${d.label}.`); } }}>Reset</Btn>
-            </div>
+            <DomainFileRow key={d.id} domain={d} onMsg={(m) => { setMsg(m); refresh(); }} />
           ))}
         </div>
         <div className="mt-2">

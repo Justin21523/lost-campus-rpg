@@ -273,6 +273,47 @@ export function importEditorProject(file: unknown, opts?: { only?: string[] }): 
   return { applied, skipped };
 }
 
+// ── Per-domain single-file IO (Phase 101) ──────────────────────────────────
+export const EDITOR_DOMAIN_KIND = 'lost-yokai-editor-domain' as const;
+
+export interface EditorDomainFile {
+  kind: typeof EDITOR_DOMAIN_KIND;
+  domain: string;
+  version: typeof EDITOR_PROJECT_VERSION;
+  exportedAt: string;
+  data: unknown;
+}
+
+export function getDomain(id: string): EditorContentDomain | undefined {
+  return EDITOR_CONTENT_DOMAINS.find((d) => d.id === id);
+}
+
+// Serialize ONE domain into its own portable file (`lost-yokai-<id>.json`).
+export function exportDomainFile(id: string): EditorDomainFile | null {
+  const d = getDomain(id);
+  if (!d) return null;
+  return { kind: EDITOR_DOMAIN_KIND, domain: id, version: EDITOR_PROJECT_VERSION, exportedAt: new Date().toISOString(), data: d.serialize() };
+}
+
+// Load a single-domain file back into its store. Accepts either the wrapped
+// EditorDomainFile or a bare serialized payload when `fallbackId` is provided.
+export function importDomainFile(file: unknown, fallbackId?: string): { ok: boolean; domain?: string; error?: string } {
+  if (isObj(file) && file.kind === EDITOR_DOMAIN_KIND && typeof file.domain === 'string') {
+    const d = getDomain(file.domain);
+    if (!d) return { ok: false, error: `unknown domain "${file.domain}"` };
+    try { d.deserialize(file.data); return { ok: true, domain: file.domain }; }
+    catch { return { ok: false, error: `failed to load "${file.domain}"` }; }
+  }
+  // Bare payload → use the explicitly chosen domain.
+  if (fallbackId) {
+    const d = getDomain(fallbackId);
+    if (!d) return { ok: false, error: `unknown domain "${fallbackId}"` };
+    try { d.deserialize(file); return { ok: true, domain: fallbackId }; }
+    catch { return { ok: false, error: `failed to load "${fallbackId}"` }; }
+  }
+  return { ok: false, error: 'not a domain file (missing kind/domain)' };
+}
+
 // Reset some / all editor domains to their empty/default state.
 export function clearEditorContent(only?: string[]): void {
   for (const d of EDITOR_CONTENT_DOMAINS) {

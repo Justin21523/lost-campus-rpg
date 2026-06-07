@@ -22,6 +22,7 @@ export type PanelId =
   | 'spawnDebug'
   | 'modelStudio'
   | 'devData'
+  | 'contentFiles'
   | 'llmDebug'
   | 'llmDialogue'
   | 'llmQuest'
