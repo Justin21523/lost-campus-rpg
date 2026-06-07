@@ -19,7 +19,15 @@ export type YokaiQuestConditionType =
   | 'defeatYokai'        // defeat N yokai in battle (or a specific enemyId)
   | 'visitArea'          // discover/reach an area (areaId)
   | 'completeActivity'   // win N mini-games (optionally of a given activityType)
-  | 'talkToNpc';         // talk to a specific NPC (npcId)
+  | 'talkToNpc'          // talk to a specific NPC (npcId)
+  // Phase 101 — editor-authored quest objective conditions (flag / store driven).
+  | 'collectItem'        // hold N of itemId (generic, any item)
+  | 'inspectObject'      // inspect an object / exploration point (flag inspected_<objectId>)
+  | 'defeatBoss'         // defeat a boss enemy (bossId / enemyId)
+  | 'unlockDoor'         // a door is unlocked (doorId)
+  | 'triggerEvent'       // an event fired (flag event_<eventId>)
+  | 'reachLocation'      // reach a marked location (flag reached_<areaId/markerId>)
+  | 'useTravelGate';     // use a travel gate (flag gate_used_<gateId>)
 
 // Flat optional fields keep authoring simple; each type reads the ones it needs.
 export interface YokaiQuestCondition {
@@ -35,6 +43,12 @@ export interface YokaiQuestCondition {
   tag?: string;       // visitArea: areaId · completeActivity: activityType · discoverYokai: biome/tag
   enemyId?: string;
   npcId?: string;     // talkToNpc
+  // Phase 101 — editor objective targets.
+  objectId?: string;  // inspectObject
+  doorId?: string;    // unlockDoor
+  eventId?: string;   // triggerEvent
+  gateId?: string;    // useTravelGate
+  areaId?: string;    // reachLocation
 }
 
 export type QuestYokaiRewardType =
@@ -46,7 +60,8 @@ export type QuestYokaiRewardType =
   | 'unlockBossWeakness'
   | 'unlockArea'
   | 'unlockSkill'
-  | 'codexClue';
+  | 'codexClue'
+  | 'setWorldFlag';   // Phase 101 — set a world flag on completion (unlock hooks / chains)
 
 export interface QuestYokaiReward {
   type: QuestYokaiRewardType;
@@ -67,7 +82,9 @@ export type QuestCategory =
   | 'dispatch'
   | 'boss'
   | 'exploration'
-  | 'daily';
+  | 'daily'
+  | 'activity'   // Phase 101 — editor categories
+  | 'tutorial';
 
 export interface YokaiObjectiveProgress {
   current: number;

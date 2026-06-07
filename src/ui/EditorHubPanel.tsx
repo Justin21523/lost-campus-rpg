@@ -13,7 +13,7 @@ import { YokaiPlacementEditor } from './editor/YokaiPlacementEditor';
 import { TriggerEditorPanel } from './editor/TriggerEditorPanel';
 import { BattleEncounterEditorPanel } from './editor/BattleEncounterEditorPanel';
 import { ActivityEditorPanel } from './editor/ActivityEditorPanel';
-import { QuestDirectorPanel } from './editor/QuestDirectorPanel';
+import { QuestHubPanel } from './editor/QuestHubPanel';
 
 // Phase A — Editor Hub: a tabbed workspace that will host every system editor
 // (yokai/NPC/quest/activity/battle). For now the Debug/Sim tab is fully functional
@@ -122,7 +122,7 @@ export const EditorHubPanel = () => {
       </div>
       <div className="relative flex-1 overflow-y-auto p-5">
         <button onClick={close} aria-label="Close" className="absolute right-3 top-3 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestDirectorPanel /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
+        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestHubPanel /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
       </div>
     </div>
   );

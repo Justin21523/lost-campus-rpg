@@ -126,8 +126,8 @@ export const useSaveStore = create<SaveState>((set, get) => ({
           Object.fromEntries(q.objectives.map((obj) => [obj.id, obj.isCompleted])),
         ])
       ),
-      // Phase 95: persist full bodies of generated quests so they survive reload.
-      runtimeQuests: Object.values(useQuestStore.getState().quests).filter((q) => q.source === 'generated'),
+      // Phase 95/101: persist full bodies of generated + editor quests so they survive reload.
+      runtimeQuests: Object.values(useQuestStore.getState().quests).filter((q) => q.source === 'generated' || q.source === 'editor'),
       codexProgress: useCodexStore.getState().unlockedYokaiIds,
       unlockedDoorIds: useDoorStore.getState().unlockedDoorIds,
       discoveredAreaIds: useWorldStore.getState().discoveredAreaIds,

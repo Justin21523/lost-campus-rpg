@@ -28,6 +28,7 @@ import { EditableYokaiSpawnRenderer } from '../editor/EditableYokaiSpawnRenderer
 import { EditableTriggerRenderer } from '../editor/EditableTriggerRenderer';
 import { BattleEncounterMarkerRenderer } from '../editor/BattleEncounterMarkerRenderer';
 import { ActivityArenaEditRenderer } from '../editor/ActivityArenaEditRenderer';
+import { QuestMarkerRenderer } from '../editor/QuestMarkerRenderer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -210,6 +211,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Phase 93: edit-mode arena point editing for the selected editor activity. */}
       <ActivityArenaEditRenderer areaId={def.areaId} />
+
+      {/* Phase 101: quest markers for active editor quests (+ reachLocation sensors). */}
+      <QuestMarkerRenderer areaId={def.areaId} />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (

@@ -179,15 +179,16 @@ export const useQuestStore = create<QuestState>((set, get) => ({
   },
 
   // The quest a given NPC is waiting to receive back (objectives done, ready to turn in).
+  // Phase 101 — editor-authored quests behave like generated ones for giver/turn-in.
   getTurnInQuestForNpc: (npcId) =>
     Object.values(get().quests).find(
-      (q) => q.source === 'generated' && q.giverNpcId === npcId && q.status === 'InProgress' && q.readyToTurnIn,
+      (q) => (q.source === 'generated' || q.source === 'editor') && q.giverNpcId === npcId && q.status === 'InProgress' && q.readyToTurnIn,
     ),
 
-  // Phase 96 — the quest a given NPC is currently offering (generated, NotStarted, prereqs met).
+  // Phase 96 — the quest a given NPC is currently offering (generated/editor, NotStarted, prereqs met).
   getOfferedQuestForNpc: (npcId) =>
     Object.values(get().quests).find(
-      (q) => q.source === 'generated' && q.giverNpcId === npcId && q.status === 'NotStarted' && get().arePrereqsMet(q),
+      (q) => (q.source === 'generated' || q.source === 'editor') && q.giverNpcId === npcId && q.status === 'NotStarted' && get().arePrereqsMet(q),
     ),
 
   // Accept a board quest: NotStarted → InProgress (yokaiCondition tracking then takes over).

@@ -13,6 +13,7 @@ import { useQuestStore } from '../../stores/questStore';
 import { useEncounterStore } from '../../stores/encounterStore';
 import { useWorldStore } from '../../stores/worldStore';
 import { useActivityStore } from '../../stores/activityStore';
+import { useDoorStore } from '../../stores/doorStore';
 import { getActivityDefinition } from '../../data/activities';
 
 // Phase 39 — evaluate a yokai-driven quest objective against live store state.
@@ -155,6 +156,48 @@ export function evaluateYokaiObjective(cond: YokaiQuestCondition): YokaiObjectiv
       return done(useFlagStore.getState().hasFlag(`npc_talked_${id}`) ? 1 : 0, 1);
     }
 
+    // ── Phase 101: editor-authored objective conditions ──
+    case 'collectItem': {
+      if (!cond.itemId) return done(0, target);
+      return done(useInventoryStore.getState().getItemQuantity(cond.itemId), target);
+    }
+
+    case 'inspectObject': {
+      const id = cond.objectId ?? cond.tag;
+      if (!id) return done(0, 1);
+      return done(useFlagStore.getState().hasFlag(`inspected_${id}`) ? 1 : 0, 1);
+    }
+
+    case 'defeatBoss': {
+      const id = cond.bossId ?? cond.enemyId;
+      if (!id) return done(0, 1);
+      const defeated = useEncounterStore.getState().defeatedEnemyIds.includes(id);
+      return done(defeated || useFlagStore.getState().hasFlag(`boss_defeated_${id}`) ? 1 : 0, 1);
+    }
+
+    case 'unlockDoor': {
+      if (!cond.doorId) return done(0, 1);
+      return done(useDoorStore.getState().isUnlocked(cond.doorId) ? 1 : 0, 1);
+    }
+
+    case 'triggerEvent': {
+      if (!cond.eventId) return done(0, 1);
+      return done(useFlagStore.getState().hasFlag(`event_${cond.eventId}`) ? 1 : 0, 1);
+    }
+
+    case 'reachLocation': {
+      const id = cond.areaId ?? cond.tag;
+      if (!id) return done(0, 1);
+      // A marker proximity sensor sets reached_<id>; area discovery also counts.
+      const reached = useFlagStore.getState().hasFlag(`reached_${id}`) || useWorldStore.getState().discoveredAreaIds.includes(id);
+      return done(reached ? 1 : 0, 1);
+    }
+
+    case 'useTravelGate': {
+      if (!cond.gateId) return done(0, 1);
+      return done(useFlagStore.getState().hasFlag(`gate_used_${cond.gateId}`) ? 1 : 0, 1);
+    }
+
     default:
       return done(0, 1);
   }
@@ -179,6 +222,13 @@ export function describeYokaiCondition(cond: YokaiQuestCondition): string {
     case 'visitArea': return cond.tag ? `Reach a new area: ${cond.tag}` : `Discover ${n} area(s)`;
     case 'completeActivity': return `Win ${n} ${cond.tag ?? 'mini-game'}(s)`;
     case 'talkToNpc': return `Talk to ${cond.npcId ?? cond.yokaiId ?? 'an NPC'}`;
+    case 'collectItem': return `Collect ${n}× ${cond.itemId ?? 'item'}`;
+    case 'inspectObject': return `Inspect ${cond.objectId ?? cond.tag ?? 'the object'}`;
+    case 'defeatBoss': return `Defeat boss ${cond.bossId ?? cond.enemyId ?? ''}`.trim();
+    case 'unlockDoor': return `Unlock ${cond.doorId ?? 'the door'}`;
+    case 'triggerEvent': return `Trigger event ${cond.eventId ?? ''}`.trim();
+    case 'reachLocation': return `Reach ${cond.areaId ?? cond.tag ?? 'the location'}`;
+    case 'useTravelGate': return `Use the gate ${cond.gateId ?? ''}`.trim();
     default: return 'Yokai objective';
   }
 }

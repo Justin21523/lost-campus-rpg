@@ -23,7 +23,7 @@ export interface Quest {
   // Phase 95: runtime-supplied quests (auto quest director / template / LLM).
   // 'generated' quests surface on the Quest Board (offer→accept) and are persisted
   // in full by the save system (seed quests are rebuilt from data).
-  source?: 'seed' | 'generated';
+  source?: 'seed' | 'generated' | 'editor';
   requiredPlayerLevel?: number; // board gating + display
   originZoneId?: string;        // area the quest was generated for
   expReward?: number;           // player exp granted on completion (generated quests; seed quests use QUEST_EXP table)

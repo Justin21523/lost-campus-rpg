@@ -1,0 +1,91 @@
+import { useMemo } from 'react';
+import type { EditorObjective, EditorObjectiveType } from '../../types/editorQuest';
+import { EDITOR_OBJECTIVE_TYPES } from '../../types/editorQuest';
+import { useEditorQuestStore } from '../../stores/editorQuestStore';
+import { SEED_NPCS } from '../../data/npcs';
+import { useEditorNpcStore } from '../../stores/editorNpcStore';
+import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
+import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
+import { SEED_DOORS } from '../../data/doors';
+import { SEED_AREAS } from '../../data/areas';
+import { editorSpawn } from '../../stores/sceneEditStore';
+import { Field, inp, lbl } from './triggerEditorShared';
+
+// Which id list seeds the target datalist for each objective type.
+const TARGET_KIND: Record<EditorObjectiveType, 'npc' | 'item' | 'area' | 'trigger' | 'yokai' | 'door' | 'none'> = {
+  talkToNPC: 'npc', collectItem: 'item', visitArea: 'area', inspectObject: 'trigger',
+  discoverYokai: 'yokai', recruitYokai: 'yokai', defeatYokai: 'yokai', defeatBoss: 'yokai',
+  completeActivity: 'none', completeDispatchTask: 'none', unlockDoor: 'door', triggerEvent: 'trigger',
+  reachLocation: 'area', increaseFriendship: 'yokai', useTravelGate: 'trigger',
+};
+
+// Phase 101 — edit one quest objective: type, target (context datalist), count, optional, marker.
+export const QuestObjectiveEditor = ({ questId, obj, index, count }: { questId: string; obj: EditorObjective; index: number; count: number }) => {
+  const update = useEditorQuestStore((s) => s.updateObjective);
+  const remove = useEditorQuestStore((s) => s.removeObjective);
+  const move = useEditorQuestStore((s) => s.moveObjective);
+  const editorNpcs = useEditorNpcStore((s) => s.addedNpcs);
+  const triggers = useEditorTriggerStore((s) => s.triggers);
+
+  const set = (patch: Partial<EditorObjective>) => update(questId, obj.id, patch);
+  const kind = TARGET_KIND[obj.type];
+  const options = useMemo(() => {
+    switch (kind) {
+      case 'npc': return [...SEED_NPCS.map((n) => n.id), ...editorNpcs.map((n) => n.id)];
+      case 'trigger': return triggers.map((t) => t.id);
+      case 'yokai': return YOKAI_DEFINITIONS.map((y) => y.id);
+      case 'door': return SEED_DOORS.map((d) => d.id);
+      case 'area': return SEED_AREAS.map((a) => a.id);
+      default: return [];
+    }
+  }, [kind, editorNpcs, triggers]);
+  const listId = `objtgt-${obj.id}`;
+
+  return (
+    <div className="space-y-1 rounded border border-slate-700/60 bg-slate-900/50 p-2">
+      <div className="flex items-center gap-1 text-[10px] text-slate-400">
+        <span className="font-mono text-slate-500">#{index + 1}</span>
+        <button onClick={() => move(questId, obj.id, -1)} disabled={index === 0} className="rounded px-1 hover:bg-slate-800 disabled:opacity-30">▲</button>
+        <button onClick={() => move(questId, obj.id, 1)} disabled={index === count - 1} className="rounded px-1 hover:bg-slate-800 disabled:opacity-30">▼</button>
+        <label className="ml-auto flex items-center gap-1"><input type="checkbox" checked={!!obj.isOptional} onChange={(e) => set({ isOptional: e.target.checked })} className="accent-sky-500" />optional</label>
+        <button onClick={() => remove(questId, obj.id)} className="rounded px-1 text-red-300 hover:bg-red-700/30">🗑</button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="type">
+          <select value={obj.type} onChange={(e) => set({ type: e.target.value as EditorObjectiveType })} className={inp}>
+            {EDITOR_OBJECTIVE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </Field>
+        <Field label={obj.type === 'increaseFriendship' ? 'level (count)' : 'count'}>
+          <input type="number" min={1} value={obj.requiredCount ?? 1} onChange={(e) => set({ requiredCount: parseInt(e.target.value, 10) || 1 })} className={inp} />
+        </Field>
+        <Field label={`target (${kind})`}>
+          <input list={listId} value={obj.targetId ?? ''} onChange={(e) => set({ targetId: e.target.value || undefined })} className={inp} />
+          {options.length > 0 && <datalist id={listId}>{options.map((o) => <option key={o} value={o} />)}</datalist>}
+        </Field>
+        <Field label="description (optional)"><input value={obj.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="(auto)" className={inp} /></Field>
+      </div>
+      {/* marker position */}
+      <div className="flex items-end gap-2">
+        <div className="flex-1">
+          <div className="mb-0.5 flex items-center gap-1">
+            <span className={lbl}>marker</span>
+            <button onClick={() => set({ markerPosition: [editorSpawn.x, editorSpawn.y, editorSpawn.z], relatedAreaId: obj.relatedAreaId })} title="Set to camera focus" className="rounded px-1 text-[10px] text-slate-400 hover:bg-slate-800">📍 set</button>
+            {obj.markerPosition && <button onClick={() => set({ markerPosition: undefined })} className="rounded px-1 text-[10px] text-red-300 hover:bg-red-700/30">clear</button>}
+          </div>
+          <div className="flex gap-1">
+            {([0, 1, 2] as const).map((i) => (
+              <input key={i} type="number" step={0.5} value={obj.markerPosition?.[i] ?? 0} onChange={(e) => { const p = [...(obj.markerPosition ?? [0, 0, 0])] as [number, number, number]; p[i] = parseFloat(e.target.value) || 0; set({ markerPosition: p }); }} className={inp} />
+            ))}
+          </div>
+        </div>
+        <Field label="markerArea">
+          <select value={obj.relatedAreaId ?? ''} onChange={(e) => set({ relatedAreaId: e.target.value || undefined })} className={inp}>
+            <option value="">(quest areas)</option>
+            {SEED_AREAS.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}
+          </select>
+        </Field>
+      </div>
+    </div>
+  );
+};

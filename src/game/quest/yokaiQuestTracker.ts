@@ -27,11 +27,13 @@ function evaluateOnce(): boolean {
     // When every objective is done: a generated quest with a giver NPC waits for turn-in
     // (report back in person); everything else (seed quests) auto-completes as before.
     const fresh = useQuestStore.getState().quests[q.id];
+    // Phase 101 — editor-authored quests behave like generated ones (turn in to a giver NPC).
+    const hasGiverFlow = (fresh?.source === 'generated' || fresh?.source === 'editor') && !!fresh?.giverNpcId;
     if (fresh && fresh.status === 'InProgress' && fresh.objectives.every((o) => o.isCompleted)) {
-      if (fresh.source === 'generated' && fresh.giverNpcId && !fresh.readyToTurnIn) {
+      if (hasGiverFlow && !fresh.readyToTurnIn) {
         useQuestStore.getState().markReadyToTurnIn(q.id);
         changed = true;
-      } else if (!(fresh.source === 'generated' && fresh.giverNpcId)) {
+      } else if (!hasGiverFlow) {
         useQuestStore.getState().completeQuest(q.id);
         changed = true;
       }

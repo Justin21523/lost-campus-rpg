@@ -15,6 +15,7 @@ import { useEncounterStore } from '../../stores/encounterStore';
 import { useQuestStore } from '../../stores/questStore';
 import { useUiStore } from '../../stores/uiStore';
 import { executeEffect } from '../executeEffect';
+import { notifyYokaiQuestProgress } from '../quest/yokaiQuestTracker';
 import { startEncounterBattle, startPlacedBossBattle } from '../battle/startEncounterBattle';
 import { startEditorEncounter } from '../battle/startEditorEncounter';
 import { getEditorEncounter, getEditorEncounterByTrigger } from '../../stores/editorEncounterStore';
@@ -52,12 +53,18 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
         : area.spawnPoint;
       usePlayerStore.getState().travelToArea(area.id, spawn);
       if (g.showOnMap !== false) useWorldStore.getState().discoverArea(area.id);
+      // Phase 101 — drives useTravelGate quest objectives.
+      useFlagStore.getState().setFlag(`gate_used_${t.id}`);
+      if (t.code) useFlagStore.getState().setFlag(`gate_used_${t.code}`);
       message = `→ ${area.id}`;
       break;
     }
     case 'explorationPoint': {
       const ex = explorationConfig(t);
       useFlagStore.getState().setFlag(t.id);
+      // Phase 101 — drives inspectObject quest objectives.
+      useFlagStore.getState().setFlag(`inspected_${t.id}`);
+      if (t.code) useFlagStore.getState().setFlag(`inspected_${t.code}`);
       t.onInteractEffects?.forEach(executeEffect);
       (ex.rewardItemIds ?? []).forEach((itemId) => useInventoryStore.getState().addItem(itemId, 1));
       (ex.relatedYokaiIds ?? []).forEach((yid) => useCodexStore.getState().unlockYokai(yid));
@@ -124,6 +131,9 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
       const re = randomEventConfig(t);
       (re.eventPoolIds ?? []).forEach((ruleId) =>
         useRandomEventStore.getState().tryTrigger('triggerVolume', { zoneId: t.zoneId, ruleId }));
+      // Phase 101 — drives triggerEvent quest objectives.
+      useFlagStore.getState().setFlag(`event_${t.id}`);
+      if (t.code) useFlagStore.getState().setFlag(`event_${t.code}`);
       message = 'event rolled';
       break;
     }
@@ -144,5 +154,7 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
   if (!opts?.test && (t.onceOnly || (t.cooldownSeconds ?? 0) > 0)) {
     useEditorTriggerStore.getState().markFired(t.id);
   }
+  // Any trigger fire may satisfy an editor quest objective (inspect / gate / event / item…).
+  notifyYokaiQuestProgress();
   return { ok: true, message };
 }

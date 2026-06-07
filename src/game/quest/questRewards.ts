@@ -35,6 +35,10 @@ export function applyQuestYokaiRewards(rewards: QuestYokaiReward[] | undefined):
       case 'unlockBossWeakness':
         if (r.bossId && r.weaknessId) useBossStrategyStore.getState().discoverWeakness(r.bossId, r.weaknessId);
         break;
+      case 'setWorldFlag':
+        // Phase 101 — editor reward: set an arbitrary world flag (unlock hooks / chains).
+        if (r.flag) useFlagStore.getState().setFlag(r.flag);
+        break;
       case 'recruitBoost':
       case 'unlockDispatchTask':
       case 'unlockSkill':
