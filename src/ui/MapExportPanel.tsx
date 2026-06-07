@@ -102,7 +102,7 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   };
 
   return (
-    <div className="pointer-events-auto absolute right-3 top-16 z-[80] flex max-h-[78vh] w-72 flex-col rounded-2xl border border-cyan-700/50 bg-slate-950/97 text-slate-200 shadow-2xl">
+    <div className="pointer-events-auto absolute right-3 top-16 z-[80] flex max-h-[82vh] w-72 flex-col overflow-y-auto rounded-2xl border border-cyan-700/50 bg-slate-950/97 text-slate-200 shadow-2xl">
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2">
         <span className="flex-1 text-sm font-bold text-cyan-100">🗺 Map Data Export</span>
         <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
@@ -114,7 +114,7 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
         <span className="ml-auto text-slate-500">{selected.size}/{areas.length}</span>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-2">
+      <div className="max-h-[22vh] shrink-0 overflow-y-auto px-2 pb-2">
         {areas.map((a) => (
           <label key={a.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs hover:bg-slate-800/60">
             <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggle(a.id)} className="accent-cyan-500" />
