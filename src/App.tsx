@@ -19,7 +19,6 @@ import { PerfHud, PerfHudProbe } from './ui/PerfHud';
 import { RenderTuner, AutoPerformanceMonitor } from './game/render/RenderTuner';
 import { useGraphicsSettingsStore } from './stores/graphicsSettingsStore';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
-import { canCreateWebGL } from './game/render/webglSupport';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -157,10 +156,25 @@ const App: React.FC = () => {
   const antialias = useGraphicsSettingsStore((s) => s.preset().antialias);
   const autoAdapt = useGraphicsSettingsStore((s) => s.auto);
   const [contextLost, setContextLost] = useState(false);
-  // Pre-flight: if the tab can't create a WebGL context (blocked/unavailable), skip mounting the
-  // Canvas so R3F never throws an uncaught error — show a recovery screen + drop to Low instead.
-  const [webglOk] = useState(canCreateWebGL);
-  useEffect(() => { if (!webglOk) useGraphicsSettingsStore.getState().setQuality('low'); }, [webglOk]);
+  // Instead of a hard pre-flight gate (which can give false negatives and stay stuck), we always try
+  // to mount the Canvas and only flip this on if context CREATION actually fails — caught from R3F's
+  // async throw via a global unhandledrejection/error listener below.
+  const [creationFailed, setCreationFailed] = useState(false);
+  useEffect(() => {
+    const looksLikeWebglCreate = (msg: unknown) =>
+      typeof msg === 'string' && /creating WebGL context|context could not be created|CONTEXT_LOST/i.test(msg);
+    const onRej = (e: PromiseRejectionEvent) => {
+      const m = (e.reason && (e.reason.message ?? e.reason)) as unknown;
+      if (looksLikeWebglCreate(typeof m === 'string' ? m : String(m))) {
+        setCreationFailed(true);
+        useGraphicsSettingsStore.getState().setQuality('low');
+      }
+    };
+    const onErr = (e: ErrorEvent) => { if (looksLikeWebglCreate(e.message)) { setCreationFailed(true); useGraphicsSettingsStore.getState().setQuality('low'); } };
+    window.addEventListener('unhandledrejection', onRej);
+    window.addEventListener('error', onErr);
+    return () => { window.removeEventListener('unhandledrejection', onRej); window.removeEventListener('error', onErr); };
+  }, []);
   // Escape hatch for an OOM loop: drop all editor placements (added GLB set-pieces / imports are the
   // usual VRAM hog) and reload light.
   const clearEditsAndReload = () => {
@@ -516,40 +530,41 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {webglOk ? (
-        <CanvasErrorBoundary>
-          <Canvas
-            shadows
-            dpr={[1, maxDpr]}
-            gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
-            camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
-            onCreated={onCanvasCreated}
-          >
-            <PerfHudProbe />
-            <RenderTuner />
-            {autoAdapt && <AutoPerformanceMonitor />}
-            {battleActive ? (
-              <BattleFieldScene />
-            ) : isInEncounter ? (
-              <BattleScene />
-            ) : previewActive ? (
-              <GeneratedWorldPackPreviewScene />
-            ) : (
-              <Scene />
-            )}
-          </Canvas>
-        </CanvasErrorBoundary>
-      ) : (
+      <CanvasErrorBoundary>
+        <Canvas
+          shadows
+          dpr={[1, maxDpr]}
+          gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
+          camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
+          onCreated={onCanvasCreated}
+        >
+          <PerfHudProbe />
+          <RenderTuner />
+          {autoAdapt && <AutoPerformanceMonitor />}
+          {battleActive ? (
+            <BattleFieldScene />
+          ) : isInEncounter ? (
+            <BattleScene />
+          ) : previewActive ? (
+            <GeneratedWorldPackPreviewScene />
+          ) : (
+            <Scene />
+          )}
+        </Canvas>
+      </CanvasErrorBoundary>
+
+      {creationFailed && (
         <div className="absolute inset-0 z-[210] flex flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center text-slate-100">
-          <p className="text-xl font-bold">WebGL is blocked in this tab</p>
+          <p className="text-xl font-bold">Graphics couldn't start</p>
           <p className="max-w-md text-sm leading-relaxed text-slate-300">
-            The browser stopped giving this page a GPU context (usually after repeated out-of-memory
-            losses). This can't be recovered inside the tab — <b>fully close this tab and open a new
-            one</b> (or restart the dev server). Quality has been set to <b className="text-emerald-300">Low</b> for the next load.
+            The GPU context failed to create (usually after repeated out-of-memory losses). If this
+            keeps happening, the most reliable fix is to <b>fully close this browser tab and open a
+            new one</b>. Quality is now <b className="text-emerald-300">Low</b>. The button below drops your
+            imported/placed models (the usual memory hog) so the next load is light.
           </p>
           <div className="flex gap-2">
-            <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Try reload anyway</button>
-            <button onClick={clearEditsAndReload} className="rounded-md border border-amber-600 bg-amber-600/25 px-4 py-1.5 text-sm font-semibold hover:bg-amber-600/40">Clear editor placements &amp; reload</button>
+            <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Reload</button>
+            <button onClick={clearEditsAndReload} className="rounded-md border border-amber-600 bg-amber-600/25 px-4 py-1.5 text-sm font-semibold hover:bg-amber-600/40">Clear placements &amp; reload</button>
           </div>
         </div>
       )}

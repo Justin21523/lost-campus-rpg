@@ -74,7 +74,9 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
 };
 
 export const QUALITY_LEVELS: QualityLevel[] = ['low', 'medium', 'high'];
-export const DEFAULT_QUALITY: QualityLevel = 'medium';
+// Default to Low so the first load is the lightest on GPU memory (avoids the OOM → context-loss →
+// "blocked" spiral on weaker / loaded GPUs). Bump to Medium/High from the Graphics panel.
+export const DEFAULT_QUALITY: QualityLevel = 'low';
 // Auto-adapt defaults OFF: under a heavy scene the per-frame quality flip-flop added store churn
 // that could contribute to React update-depth overflows. Opt-in from the Graphics panel.
 export const DEFAULT_AUTO_ADAPT = false;
