@@ -18,16 +18,21 @@ interface EditableObjectProps {
 export function EditableObject({ objKey, base, assetId, children }: EditableObjectProps) {
   const m = useMergedTransform(objKey, base);
   const select = useSceneEditStore((s) => s.select);
+  const toggleSelect = useSceneEditStore((s) => s.toggleSelect);
   const selectedKey = useSceneEditStore((s) => s.selectedKey);
+  const isExtra = useSceneEditStore((s) => s.extraSelected.some((e) => e.key === objKey));
   const pendingSelectKey = useSceneEditStore((s) => s.pendingSelectKey);
   const groupRef = useRef<Group>(null);
 
   const handleClick = useCallback(
     (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
-      if (groupRef.current) select(objKey, groupRef.current, assetId ?? null);
+      if (!groupRef.current) return;
+      // Shift-click adds/removes from the batch selection; plain click replaces it.
+      if (e.nativeEvent.shiftKey) toggleSelect(objKey, groupRef.current);
+      else select(objKey, groupRef.current, assetId ?? null);
     },
-    [objKey, select, assetId],
+    [objKey, select, toggleSelect, assetId],
   );
 
   // Auto-select a just-duplicated piece once it mounts.
@@ -38,7 +43,7 @@ export function EditableObject({ objKey, base, assetId, children }: EditableObje
     }
   }, [pendingSelectKey, objKey, assetId, select]);
 
-  const selected = selectedKey === objKey;
+  const selected = selectedKey === objKey || isExtra;
 
   return (
     <group
@@ -56,10 +61,11 @@ export function EditableObject({ objKey, base, assetId, children }: EditableObje
         <boxGeometry args={[1.2, 1.8, 1.2]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {/* Selection highlight: a wireframe box so tiny/empty placements are still visible. */}
+      {/* Selection highlight: a wireframe box so tiny/empty placements are still visible.
+          Primary = violet, batch-selected extras = cyan. */}
       <mesh visible={selected} position={[0, 0.8, 0]}>
         <boxGeometry args={[1.25, 1.85, 1.25]} />
-        <meshBasicMaterial color="#a78bfa" wireframe transparent opacity={0.6} />
+        <meshBasicMaterial color={selectedKey === objKey ? '#a78bfa' : '#22d3ee'} wireframe transparent opacity={0.6} />
       </mesh>
     </group>
   );

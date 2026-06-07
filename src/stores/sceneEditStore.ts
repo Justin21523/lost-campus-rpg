@@ -58,6 +58,9 @@ interface SceneEditState extends PersistShape {
   selectedKey: string | null;
   selectedObject: Object3D | null;
   selectedAssetId: string | null;     // set-piece assetId (for duplicate)
+  // Phase 101 — additional (shift-clicked) selections for batch transform / delete. The
+  // primary stays selectedKey/selectedObject; the gizmo applies its drag delta to all.
+  extraSelected: { key: string; object: Object3D }[];
   pendingSelectKey: string | null;    // a just-created piece to auto-select when it mounts
   mode: GizmoMode;
   history: PersistShape[];            // undo stack (session only, not persisted)
@@ -79,6 +82,8 @@ interface SceneEditState extends PersistShape {
   setAreaFullCleared: (areaId: string, on: boolean) => void;
   setOverride: (key: string, patch: EditOverride) => void;
   select: (key: string, object: Object3D, assetId?: string | null) => void;
+  toggleSelect: (key: string, object: Object3D) => void; // Phase 101 — shift-click multi-select
+  clearExtra: () => void;
   clearSelection: () => void;
   clearPendingSelect: () => void;
   setMode: (mode: GizmoMode) => void;
@@ -135,6 +140,7 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   selectedKey: null,
   selectedObject: null,
   selectedAssetId: null,
+  extraSelected: [],
   pendingSelectKey: null,
   mode: 'translate',
   history: [],
@@ -186,14 +192,26 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
         selectedKey: null,
         selectedObject: null,
         selectedAssetId: null,
+        extraSelected: [],
       };
     }),
 
   setOverride: (key, patch) =>
     set((s) => ({ overrides: { ...s.overrides, [key]: { ...s.overrides[key], ...patch } } })),
 
-  select: (key, object, assetId = null) => set({ selectedKey: key, selectedObject: object, selectedAssetId: assetId }),
-  clearSelection: () => set({ selectedKey: null, selectedObject: null, selectedAssetId: null }),
+  select: (key, object, assetId = null) => set({ selectedKey: key, selectedObject: object, selectedAssetId: assetId, extraSelected: [] }),
+
+  // Shift-click: toggle a placement in/out of the batch selection. Becomes the primary if
+  // nothing is selected yet; otherwise joins (or leaves) the extra set.
+  toggleSelect: (key, object) => set((s) => {
+    if (s.selectedKey === key) return s;
+    if (s.extraSelected.some((e) => e.key === key)) return { extraSelected: s.extraSelected.filter((e) => e.key !== key) };
+    if (!s.selectedKey) return { selectedKey: key, selectedObject: object };
+    return { extraSelected: [...s.extraSelected, { key, object }] };
+  }),
+  clearExtra: () => set({ extraSelected: [] }),
+
+  clearSelection: () => set({ selectedKey: null, selectedObject: null, selectedAssetId: null, extraSelected: [] }),
   clearPendingSelect: () => set({ pendingSelectKey: null }),
   setMode: (mode) => set({ mode }),
 
@@ -211,15 +229,19 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
     set({ overrides: {}, deleted: {}, added: [], addedYokai: [] });
   },
 
-  // Delete: hide the selected placement (any kind). Reversible via undo / Reset All.
+  // Delete: hide the selected placement(s) — primary + any shift-selected extras. Reversible
+  // via undo / Reset All.
   deleteSelected: () => {
-    if (!get().selectedKey) return;
+    const s0 = get();
+    const keys = [s0.selectedKey, ...s0.extraSelected.map((e) => e.key)].filter((k): k is string => !!k);
+    if (keys.length === 0) return;
     get().pushHistory(true);
     set((s) => ({
-      deleted: { ...s.deleted, [s.selectedKey as string]: true },
+      deleted: { ...s.deleted, ...Object.fromEntries(keys.map((k) => [k, true])) },
       selectedKey: null,
       selectedObject: null,
       selectedAssetId: null,
+      extraSelected: [],
     }));
   },
 

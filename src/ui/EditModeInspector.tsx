@@ -43,6 +43,7 @@ export const EditModeInspector = () => {
   const clearSelection = useSceneEditStore((s) => s.clearSelection);
   const duplicateSelected = useSceneEditStore((s) => s.duplicateSelected);
   const deleteSelected = useSceneEditStore((s) => s.deleteSelected);
+  const extraCount = useSceneEditStore((s) => s.extraSelected.length);
   const pushHistory = useSceneEditStore((s) => s.pushHistory);
   const undo = useSceneEditStore((s) => s.undo);
   const canUndo = useSceneEditStore((s) => s.history.length > 0);
@@ -121,7 +122,9 @@ export const EditModeInspector = () => {
           <div className="rounded bg-slate-900/70 px-2 py-1.5 text-xs">
             <span className="font-semibold text-violet-200">{kind}</span>
             <span className="text-slate-500"> · {idx}</span>
+            {extraCount > 0 && <span className="ml-2 rounded bg-cyan-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">+{extraCount} more selected</span>}
           </div>
+          <p className="text-[10px] text-slate-500">Shift-click more objects to move/delete them together.</p>
 
           {COLLISION_KINDS.has(kind) && (() => {
             const eff = override?.collision ?? defaultCollisionForKind(kind as EditKind);
@@ -177,7 +180,7 @@ export const EditModeInspector = () => {
 
           <div className="flex gap-1.5">
             <button onClick={duplicateSelected} disabled={!canDuplicate} title="Duplicate (Shift+D) — set-pieces only" className="flex-1 rounded border border-emerald-700/50 bg-emerald-700/15 px-2 py-1 text-xs text-emerald-200 hover:bg-emerald-700/25 disabled:opacity-40">⧉ Dup</button>
-            <button onClick={deleteSelected} title="Delete (Del)" className="flex-1 rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 Del</button>
+            <button onClick={deleteSelected} title="Delete selected (Del)" className="flex-1 rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 Del{extraCount > 0 ? ` (${extraCount + 1})` : ''}</button>
           </div>
           <div className="flex gap-1.5">
             <button onClick={() => { if (selectedKey) resetKey(selectedKey); }} className="flex-1 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-xs hover:bg-slate-800">Reset</button>
