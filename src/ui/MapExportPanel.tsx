@@ -15,6 +15,7 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const [replaceOnImport, setReplaceOnImport] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [staged, setStaged] = useState<{ parsed: unknown; areas: string[]; objects: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const currentAreaId = usePlayerStore((s) => s.currentAreaId);
   const setAreaFullCleared = useSceneEditStore((s) => s.setAreaFullCleared);
@@ -47,38 +48,47 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     catch { flash('Clipboard blocked — use Download instead.'); }
   };
 
-  const runImport = (text: string) => {
+  // Step 1 — load a file and STAGE it (parse + summarise). Nothing is applied yet.
+  const stageFile = (text: string) => {
     let parsed: unknown;
-    try { parsed = JSON.parse(text); } catch { setImportMsg('❌ Invalid JSON.'); return; }
+    try { parsed = JSON.parse(text); } catch { setStaged(null); setImportMsg('❌ Invalid JSON.'); return; }
+    const f = parsed as { kind?: unknown; areas?: unknown };
+    if (!f || f.kind !== 'lost-yokai-map-export' || !Array.isArray(f.areas)) {
+      setStaged(null); setImportMsg('❌ Not a map-export JSON (wrong "kind").'); return;
+    }
+    const areaIds = f.areas.map((a) => (a as { id?: string })?.id).filter(Boolean) as string[];
+    const objCount = f.areas.reduce((n: number, a) => n + (Array.isArray((a as { objects?: unknown[] })?.objects) ? (a as { objects: unknown[] }).objects.length : 0), 0);
+    setStaged({ parsed, areas: areaIds, objects: objCount });
+    setImportMsg(`📦 Loaded ${areaIds.length} area(s), ${objCount} object(s). Press “Apply import” to replace the map.`);
+  };
+
+  // Step 2 — APPLY the staged file: write the editor layers + (replace) wipe + jump to the area.
+  const applyStaged = () => {
+    if (!staged) { setImportMsg('Load a map JSON first.'); return; }
     let r: ReturnType<typeof applyMapImport>;
-    try { r = applyMapImport(parsed); } catch (e) { setImportMsg(`❌ Import error: ${(e as Error).message}`); return; }
-    // Surface the full result to the console so it's easy to verify what was applied/skipped.
+    try { r = applyMapImport(staged.parsed); } catch (e) { setImportMsg(`❌ Import error: ${(e as Error).message}`); return; }
     console.info('[MapImport] result:', r);
     if (r.error) { setImportMsg(`❌ ${r.error}`); return; }
     const created = Object.entries(r.counts).map(([t, n]) => `${n} ${t}`).join(', ') || 'nothing';
     const skipped = r.skipped.length ? ` · skipped ${r.skipped.length} (${[...new Set(r.skipped.map((s) => s.type))].join('/')})` : '';
-    if (!r.ok || r.appliedAreas.length === 0) { setImportMsg(`Nothing imported${skipped}. Is this a map-export JSON?`); return; }
-    // Replace mode: wipe each target area's authored seed content so the imported map fully
-    // overrides it (the editor/imported objects are always kept).
+    if (!r.ok || r.appliedAreas.length === 0) { setImportMsg(`Nothing imported${skipped}.`); return; }
     if (replaceOnImport) r.appliedAreas.forEach((a) => setAreaFullCleared(a, true));
-    // The world only renders the player's CURRENT area, so jump to an applied area if needed —
-    // that's what makes the import "immediately update the map".
     const player = usePlayerStore.getState();
     const target = r.appliedAreas[0];
-    if (!r.appliedAreas.includes(player.currentAreaId)) {
+    const wasHere = r.appliedAreas.includes(player.currentAreaId);
+    if (!wasHere) {
       const area = SEED_AREAS.find((a) => a.id === target);
-      const sp = area?.spawnPoint ?? { x: 0, y: 1, z: 0 };
-      player.travelToArea(target, sp);
+      player.travelToArea(target, area?.spawnPoint ?? { x: 0, y: 1, z: 0 });
     }
-    // Live editor-layer totals for the area prove the data landed even if the 3D view is down.
     const c = editorObjectCountsForArea(target);
-    const now = `area now holds ${c.yokai} yokai / ${c.npc} npc / ${c.trigger} trigger / ${c.scene} scene (editor)`;
-    const where = r.appliedAreas.includes(player.currentAreaId) ? 'current area' : (SEED_AREAS.find((a) => a.id === target)?.name ?? target);
-    setImportMsg(`✅ Imported ${created} → ${where}; ${now}${skipped}.`);
+    const where = wasHere ? 'current area' : (SEED_AREAS.find((a) => a.id === target)?.name ?? target);
+    setImportMsg(`✅ Applied ${created} → ${where}; area now holds ${c.yokai} yokai / ${c.npc} npc / ${c.trigger} trigger / ${c.scene} scene (editor)${skipped}.`);
+    setStaged(null);
   };
+
   const onPickFile = (f?: File | null) => {
     if (!f) return;
-    f.text().then(runImport).catch(() => flash('❌ Failed to read file.'));
+    f.text().then(stageFile).catch(() => setImportMsg('❌ Failed to read file.'));
   };
 
   return (
@@ -124,9 +134,16 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
           Replace mode — wipe the area's original content first
         </label>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
-        <button onClick={() => fileRef.current?.click()} className="w-full rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/30">📂 Load map JSON</button>
+        <div className="flex gap-2">
+          <button onClick={() => fileRef.current?.click()} className="flex-1 rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-700">📂 1. Load file</button>
+          <button
+            onClick={applyStaged}
+            disabled={!staged}
+            className={`flex-1 rounded-md border px-3 py-1.5 text-sm font-bold ${staged ? 'border-emerald-500 bg-emerald-600/40 text-emerald-50 hover:bg-emerald-600/55 animate-pulse' : 'cursor-not-allowed border-slate-700 bg-slate-800/40 text-slate-500'}`}
+          >✅ 2. Apply import</button>
+        </div>
         {importMsg && <p className="mt-2 rounded bg-slate-900/80 px-2 py-1 text-center text-[11px] text-emerald-200">{importMsg}</p>}
-        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Applies importable objects (npc / yokai / spawnYokai / trigger / decoration) to the editable layer of each existing area. With Replace mode on, the area's original (seed) objects are hidden so the imported map fully overrides them. Reversible.</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Two steps: <b>Load</b> a map JSON (it shows what's inside), then <b>Apply import</b> to write it into the world. With Replace mode on, the area's original objects are hidden so the imported map fully overrides them. Reversible.</p>
 
         <div className="mt-3 border-t border-slate-800 pt-2">
           <p className="mb-1 text-[11px] text-slate-400">Current area: <span className="text-slate-200">{currentAreaId}</span></p>
