@@ -51,13 +51,13 @@ export function BattleHUD() {
       <div className="flex items-center justify-center gap-2 pt-3">
         <span className="pointer-events-auto rounded-full bg-slate-900/85 px-4 py-1.5 text-sm font-bold shadow-lg ring-1 ring-white/10">
           ⚔ Turn {turnNumber} · {state === 'playerTurn' ? `${activePlayer?.displayName ?? ''}'s turn` : state}
-          {winCondition?.type === 'surviveTurns' && <span className="ml-2 text-amber-300">· 撐住 {Math.min(turnNumber, winCondition.turns)}/{winCondition.turns}</span>}
-          {winCondition?.type === 'protectLead' && <span className="ml-2 text-rose-300">· 護主將</span>}
+          {winCondition?.type === 'surviveTurns' && <span className="ml-2 text-amber-300">· Survive {Math.min(turnNumber, winCondition.turns)}/{winCondition.turns}</span>}
+          {winCondition?.type === 'protectLead' && <span className="ml-2 text-rose-300">· Protect lead</span>}
         </span>
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          title="戰鬥導演設定"
+          title="Battle Director settings"
           className="pointer-events-auto rounded-full bg-slate-900/85 px-3 py-1.5 text-sm font-bold shadow-lg ring-1 ring-white/10 hover:bg-slate-800"
         >
           ⚙
@@ -91,8 +91,8 @@ export function BattleHUD() {
               >
                 <span title={elementLabel(p.tribe)}>{elementIcon(p.tribe)}</span>
                 {p.isBoss ? '★ ' : ''}{p.displayName} · {p.currentHp}/{p.maxHp}
-                {youBeat && <span className="rounded bg-emerald-500/40 px-1 text-[0.6rem] font-bold text-emerald-50">克制!</span>}
-                {beatsYou && <span className="rounded bg-rose-500/40 px-1 text-[0.6rem] font-bold text-rose-50">注意</span>}
+                {youBeat && <span className="rounded bg-emerald-500/40 px-1 text-[0.6rem] font-bold text-emerald-50">Adv!</span>}
+                {beatsYou && <span className="rounded bg-rose-500/40 px-1 text-[0.6rem] font-bold text-rose-50">Weak</span>}
               </button>
             );
           })}

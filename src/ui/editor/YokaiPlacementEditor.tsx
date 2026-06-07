@@ -35,7 +35,7 @@ export const YokaiPlacementEditor = () => {
     <div className="flex h-full gap-3 text-sm">
       {/* left: palette + placed list */}
       <div className="flex w-52 shrink-0 flex-col">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋妖怪…" className="mb-1.5 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search yokai…" className="mb-1.5 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100" />
         <div className="mb-1.5 max-h-40 overflow-y-auto rounded border border-slate-800">
           {list.map((y) => (
             <button key={y.id} onClick={() => setPaletteId(y.id)} className={`block w-full truncate px-2 py-1 text-left text-xs ${paletteId === y.id ? 'bg-violet-600/30 text-violet-100' : 'text-slate-300 hover:bg-slate-800'}`}>
@@ -46,13 +46,13 @@ export const YokaiPlacementEditor = () => {
         <YokaiPlacementTool yokaiId={paletteId} onPlaced={(id) => selectRule(id)} />
 
         <div className="mt-2 mb-1 flex items-center gap-1">
-          <span className="text-[10px] uppercase text-slate-500">顯示</span>
+          <span className="text-[10px] uppercase text-slate-500">Show</span>
           {DISPLAY_MODES.map((m) => (
             <button key={m.id} onClick={() => setDisplayMode(m.id)} className={`rounded px-1.5 py-0.5 text-[10px] ${displayMode === m.id ? 'bg-fuchsia-600/40 text-fuchsia-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>{m.label}</button>
           ))}
         </div>
 
-        <p className="mb-1 text-[10px] text-slate-500">本區 spawns · {areaRules.length}</p>
+        <p className="mb-1 text-[10px] text-slate-500">Area spawns · {areaRules.length}</p>
         <div className="flex-1 overflow-y-auto pr-1">
           {areaRules.map((r) => (
             <button key={r.id} onClick={() => selectRule(r.id)} className={`mb-0.5 flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs ${selectedRuleId === r.id ? 'bg-amber-600/30 text-amber-100' : 'text-slate-300 hover:bg-slate-800'}`}>
@@ -60,13 +60,13 @@ export const YokaiPlacementEditor = () => {
               <span className="text-[9px] text-slate-500">{r.behaviorType}</span>
             </button>
           ))}
-          {areaRules.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">尚無 spawn,從上方放置。</p>}
+          {areaRules.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">No spawns yet — place one above.</p>}
         </div>
       </div>
 
       {/* right: inspector */}
       <div className="flex-1 overflow-y-auto pr-1">
-        {selected ? <YokaiSpawnInspector rule={selected} /> : <div className="flex h-full items-center justify-center text-sm text-slate-500">選一個 spawn,或從 palette 放置新的。</div>}
+        {selected ? <YokaiSpawnInspector rule={selected} /> : <div className="flex h-full items-center justify-center text-sm text-slate-500">Select a spawn, or place a new one from the palette.</div>}
       </div>
     </div>
   );

@@ -156,7 +156,7 @@ export function ActivityHUD() {
           <div className="h-2 w-full overflow-hidden rounded bg-slate-700">
             <div className="h-full bg-emerald-400" style={{ width: `${Math.max(0, Math.min(100, (active.simpleState.score / active.simpleState.target) * 100))}%` }} />
           </div>
-          <div className="mt-1 text-center text-[0.65rem] text-slate-400">按住 / 連點 <b className="text-emerald-300">Space</b> 加速累積</div>
+          <div className="mt-1 text-center text-[0.65rem] text-slate-400">Hold / tap <b className="text-emerald-300">Space</b> to build progress</div>
         </div>
       )}
 

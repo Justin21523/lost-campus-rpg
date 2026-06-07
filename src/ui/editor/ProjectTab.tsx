@@ -42,47 +42,47 @@ export const ProjectTab = () => {
     a.download = 'lost-yokai-editor-project.json';
     a.click();
     URL.revokeObjectURL(url);
-    setMsg(`已匯出 ${Object.keys(file.domains).length} 個 domain(已下載 + 複製到剪貼簿)。`);
+    setMsg(`Exported ${Object.keys(file.domains).length} domain(s) (downloaded + copied to clipboard).`);
   };
 
   const applyImport = (text: string) => {
-    if (!window.confirm('匯入會覆蓋目前所有 editor 內容(不影響遊戲存檔)。確定?')) return;
+    if (!window.confirm('Importing will overwrite all current editor content (game saves are unaffected). Continue?')) return;
     let parsed: unknown;
-    try { parsed = JSON.parse(text); } catch { setMsg('❌ JSON 解析失敗。'); return; }
+    try { parsed = JSON.parse(text); } catch { setMsg('❌ Failed to parse JSON.'); return; }
     const r = importEditorProject(parsed);
     refresh();
-    setMsg(r.applied.length ? `✅ 已匯入:${r.applied.join(', ')}${r.skipped.length ? ` · 略過:${r.skipped.join(', ')}` : ''}` : `❌ 沒有可匯入的 domain(${r.skipped.join(', ')})`);
+    setMsg(r.applied.length ? `✅ Imported: ${r.applied.join(', ')}${r.skipped.length ? ` · skipped: ${r.skipped.join(', ')}` : ''}` : `❌ No importable domains (${r.skipped.join(', ')})`);
   };
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    f.text().then(applyImport).catch(() => setMsg('❌ 讀檔失敗。'));
+    f.text().then(applyImport).catch(() => setMsg('❌ Failed to read file.'));
     e.target.value = '';
   };
 
   return (
     <div className="space-y-5 text-sm">
       <section>
-        <Head>Export — 整個 editor 專案</Head>
-        <Btn tone="violet" onClick={doExport}>⬇ 匯出 project JSON</Btn>
-        <p className="mt-1 text-[11px] text-slate-500">下載 lost-yokai-editor-project.json(同時複製到剪貼簿)。與遊戲存檔分離。</p>
+        <Head>Export — entire editor project</Head>
+        <Btn tone="violet" onClick={doExport}>⬇ Export project JSON</Btn>
+        <p className="mt-1 text-[11px] text-slate-500">Downloads lost-yokai-editor-project.json (also copied to clipboard). Separate from game saves.</p>
       </section>
 
       <section>
         <Head>Import</Head>
         <label className="mb-2 inline-block cursor-pointer rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700">
-          📂 選擇 JSON 檔
+          📂 Choose JSON file
           <input type="file" accept="application/json,.json" onChange={onFile} className="hidden" />
         </label>
         <textarea
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
-          placeholder="…或直接貼上 project JSON"
+          placeholder="…or paste project JSON directly"
           className="h-24 w-full rounded bg-slate-800 px-2 py-1.5 text-[11px] text-slate-100"
         />
         <div className="mt-1.5">
-          <Btn tone="emerald" disabled={!paste.trim()} onClick={() => applyImport(paste)}>⬆ 從貼上的內容匯入</Btn>
+          <Btn tone="emerald" disabled={!paste.trim()} onClick={() => applyImport(paste)}>⬆ Import from pasted content</Btn>
         </div>
       </section>
 
@@ -95,12 +95,12 @@ export const ProjectTab = () => {
                 <div className="font-semibold text-slate-200">{d.label}</div>
                 <div className="truncate text-[10px] text-slate-500">{d.summary()}</div>
               </div>
-              <Btn onClick={() => { if (window.confirm(`重設「${d.label}」?`)) { d.clear(); refresh(); setMsg(`已重設 ${d.label}。`); } }}>Reset</Btn>
+              <Btn onClick={() => { if (window.confirm(`Reset "${d.label}"?`)) { d.clear(); refresh(); setMsg(`Reset ${d.label}.`); } }}>Reset</Btn>
             </div>
           ))}
         </div>
         <div className="mt-2">
-          <Btn tone="red" onClick={() => { if (window.confirm('清空所有 editor 內容(不影響遊戲存檔)。確定?')) { clearEditorContent(); refresh(); setMsg('已清空所有 editor 內容。'); } }}>⚠ 清空所有 editor 內容</Btn>
+          <Btn tone="red" onClick={() => { if (window.confirm('Clear all editor content (game saves are unaffected). Continue?')) { clearEditorContent(); refresh(); setMsg('Cleared all editor content.'); } }}>⚠ Clear all editor content</Btn>
         </div>
       </section>
 

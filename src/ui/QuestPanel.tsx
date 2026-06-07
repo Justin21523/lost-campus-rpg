@@ -79,7 +79,7 @@ const QuestEntry = ({ quest }: { quest: Quest }) => (
       ))}
     </ul>
     {quest.readyToTurnIn && quest.giverNpcId && (
-      <p className="mt-2 rounded bg-amber-900/30 px-2 py-1 text-[11px] font-semibold text-amber-300">✓ 完成!回報給 {quest.giverNpcId}</p>
+      <p className="mt-2 rounded bg-amber-900/30 px-2 py-1 text-[11px] font-semibold text-amber-300">✓ Done! Report back to {quest.giverNpcId}</p>
     )}
   </div>
 );
@@ -109,16 +109,16 @@ const BoardQuestEntry = ({ quest, playerLevel }: { quest: Quest; playerLevel: nu
           onClick={() => useQuestStore.getState().acceptQuest(quest.id)}
           className="rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1 text-xs font-semibold text-emerald-100 hover:bg-emerald-700/30"
         >
-          接受
+          Accept
         </button>
         <button
           onClick={() => useQuestStore.getState().declineQuest(quest.id)}
           className="rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700"
         >
-          婉拒
+          Decline
         </button>
-        {underLevel && <span className="text-[10px] text-rose-300">建議等級不足,仍可接取</span>}
-        {quest.expReward ? <span className="ml-auto text-[10px] text-slate-400">獎勵 +{quest.expReward} EXP</span> : null}
+        {underLevel && <span className="text-[10px] text-rose-300">Below suggested level, but you can still accept</span>}
+        {quest.expReward ? <span className="ml-auto text-[10px] text-slate-400">Reward +{quest.expReward} EXP</span> : null}
       </div>
     </div>
   );
@@ -152,17 +152,17 @@ export const QuestPanel = ({ isOpen, onClose }: QuestPanelProps) => {
     <PanelShell isOpen={isOpen} onClose={onClose} title="Quest Journal" accent="amber" size="lg" icon={<BookOpen className="h-5 w-5" />}>
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <TabBtn active={tab === 'board'} onClick={() => setTab('board')}>可接取 ({boardQuests.length})</TabBtn>
-          <TabBtn active={tab === 'active'} onClick={() => setTab('active')}>進行中 ({inProgressQuests.length})</TabBtn>
-          <TabBtn active={tab === 'done'} onClick={() => setTab('done')}>已完成 ({completedQuests.length})</TabBtn>
+          <TabBtn active={tab === 'board'} onClick={() => setTab('board')}>Available ({boardQuests.length})</TabBtn>
+          <TabBtn active={tab === 'active'} onClick={() => setTab('active')}>In Progress ({inProgressQuests.length})</TabBtn>
+          <TabBtn active={tab === 'done'} onClick={() => setTab('done')}>Completed ({completedQuests.length})</TabBtn>
           {tab === 'board' && (
             <button
               onClick={() => { void refillQuestBoard({ force: true }); }}
               disabled={directorBusy}
               className="ml-auto flex items-center gap-1 rounded-md border border-amber-700/50 bg-amber-700/15 px-2.5 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-700/25 disabled:opacity-50"
-              title="立即補充任務板"
+              title="Refill the board now"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${directorBusy ? 'animate-spin' : ''}`} /> 補充
+              <RefreshCw className={`h-3.5 w-3.5 ${directorBusy ? 'animate-spin' : ''}`} /> Refill
             </button>
           )}
         </div>
@@ -170,7 +170,7 @@ export const QuestPanel = ({ isOpen, onClose }: QuestPanelProps) => {
         {tab === 'board' && (
           <>
             {boardQuests.length === 0 ? (
-              <p className="text-gray-500 italic text-sm py-6 text-center">目前沒有可接取的任務 — 按「補充」或稍候自動產生。</p>
+              <p className="text-gray-500 italic text-sm py-6 text-center">No quests available right now — press "Refill" or wait for new ones.</p>
             ) : (
               <div className="space-y-4">
                 {boardQuests.map((quest) => (
@@ -180,7 +180,7 @@ export const QuestPanel = ({ isOpen, onClose }: QuestPanelProps) => {
             )}
             {lockedQuests.length > 0 && (
               <div className="mt-4 space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">🔒 後續任務(需先完成前置)</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">🔒 Follow-up quests (prerequisites required)</h4>
                 {lockedQuests.map((quest) => (
                   <div key={quest.id} className="rounded-lg border border-gray-800 bg-gray-900/40 p-3 opacity-60">
                     <div className="flex items-center gap-2">

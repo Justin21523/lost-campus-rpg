@@ -12,10 +12,10 @@ import type { BattleParticipant } from '../../../types/battle';
 // On any error / disabled it uses fallback lines — it never throws or blocks.
 
 const FALLBACK_LINES: Record<string, string[]> = {
-  bossPhase: ['哼……你逼我認真了！', '別小看我真正的力量。'],
-  battleEndWon: ['這場勝利，屬於你們。'],
-  battleEndLost: ['再強大一些……下次再來挑戰吧。'],
-  enemyIntent: ['敵方壓低身形，似乎在準備什麼。'],
+  bossPhase: ['Hmph... now you have made me serious.', 'Do not underestimate my true power.'],
+  battleEndWon: ['This victory belongs to you.'],
+  battleEndLost: ['Grow a little stronger... then challenge me again.'],
+  enemyIntent: ['The enemy crouches low, as if preparing something.'],
 };
 
 function fallbackFor(trigger: DirectorTrigger, tone: string): string[] {
@@ -41,7 +41,7 @@ function buildRequest(tone: string): BattleDirectorRequest {
     desiredTone: tone,
     allowedSuggestionTypes: ALLOWED_SUGGESTION_TYPES,
     maxLines: 2,
-    language: 'zh-TW',
+    language: 'en',
   };
 }
 

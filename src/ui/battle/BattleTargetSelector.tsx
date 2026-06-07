@@ -58,7 +58,7 @@ export function BattleTargetSelector() {
               <span title={elementLabel(p.tribe)}>{elementIcon(p.tribe)}</span>
               {p.isBoss ? '★ ' : ''}{p.displayName}
               <span className="ml-1 text-[0.7rem] text-slate-300">{p.currentHp}/{p.maxHp}</span>
-              {youBeat && <span className="rounded bg-emerald-500/40 px-1 text-[0.6rem] font-bold text-emerald-50">克制!</span>}
+              {youBeat && <span className="rounded bg-emerald-500/40 px-1 text-[0.6rem] font-bold text-emerald-50">Adv!</span>}
             </button>
           );
         })}

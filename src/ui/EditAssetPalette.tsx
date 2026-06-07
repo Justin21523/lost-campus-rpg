@@ -82,13 +82,13 @@ export const EditAssetPalette = () => {
           </button>
           {(openYokai || !!filter) && (
             <div className="mt-0.5 space-y-0.5 pl-1">
-              <p className="px-1 py-0.5 text-[10px] leading-snug text-fuchsia-300/70">點一隻放置 → 到 ⚙ Hub →「🎯 Yokai Spawn」分頁個別設定 行為(觀察/互動/戰鬥/Boss)、等級、動畫、出現條件。</p>
+              <p className="px-1 py-0.5 text-[10px] leading-snug text-fuchsia-300/70">Click one to place → in ⚙ Hub → "🎯 Yokai Spawn" tab, set its behavior (observe/interact/battle/boss), level, animation, and spawn conditions.</p>
               {yokaiList.map((y) => (
                 <button
                   key={y.id}
                   onClick={() => addYokaiSpawn(areaId, y.id)}
                   className="block w-full truncate rounded px-2 py-1 text-left text-xs text-slate-300 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
-                  title={`Place ${y.commonEnglishName ?? y.id} — 在 🎯 Yokai Spawn 分頁設定行為/等級/動畫/條件`}
+                  title={`Place ${y.commonEnglishName ?? y.id} — set behavior/level/animation/conditions in the 🎯 Yokai Spawn tab`}
                 >
                   {y.commonEnglishName ?? y.id}
                 </button>
@@ -110,13 +110,13 @@ export const EditAssetPalette = () => {
               </button>
               {open && (
                 <div className="mt-0.5 space-y-0.5 pl-1">
-                  {cat === 'yokai' && <p className="px-1 py-0.5 text-[10px] leading-snug text-fuchsia-300/70">這些是會動的妖怪模型 → 點一隻會放成「功能妖怪」(可在 🎯 Yokai Spawn 分頁個別設定行為/等級/動畫/條件,並互動對戰)。</p>}
+                  {cat === 'yokai' && <p className="px-1 py-0.5 text-[10px] leading-snug text-fuchsia-300/70">These are animated yokai models → clicking one places a "functional yokai" (configure behavior/level/animation/conditions in the 🎯 Yokai Spawn tab; interactable + battle-ready).</p>}
                   {ids.map((id) => (
                     <button
                       key={id}
                       onClick={() => { if (cat === 'yokai') addYokaiSpawn(areaId, ensureFunctionalYokaiForModel(id, prettyId(id))); else addModel(areaId, id, qty); }}
                       className="block w-full truncate rounded px-2 py-1 text-left text-xs text-slate-300 hover:bg-violet-500/20 hover:text-violet-100"
-                      title={cat === 'yokai' ? `放置功能妖怪(模型 ${id})` : `Add ${qty}× ${id}`}
+                      title={cat === 'yokai' ? `Place functional yokai (model ${id})` : `Add ${qty}× ${id}`}
                     >
                       {prettyId(id)}
                     </button>

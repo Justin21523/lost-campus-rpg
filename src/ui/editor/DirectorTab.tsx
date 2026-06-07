@@ -128,7 +128,7 @@ const RosterSection = () => {
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋…" className="flex-1 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search…" className="flex-1 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100" />
         <label className="flex items-center gap-1 text-xs text-slate-400">Lv <input type="number" min={1} max={99} value={lvl} onChange={(e) => setLvl(parseInt(e.target.value, 10) || 1)} className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
         <Btn tone="emerald" onClick={recruitAll}>Recruit all</Btn>
       </div>
@@ -137,7 +137,7 @@ const RosterSection = () => {
           const inst = instanceFor(y.id);
           return (
             <div key={y.id} className="flex items-center gap-2 rounded bg-slate-900/50 px-2 py-1 text-xs">
-              <span className="flex-1 truncate">{y.chineseNameTW || y.commonEnglishName} {inst && <span className="text-emerald-400">· Lv {inst.level}</span>}</span>
+              <span className="flex-1 truncate">{y.commonEnglishName || y.chineseNameTW} {inst && <span className="text-emerald-400">· Lv {inst.level}</span>}</span>
               <Btn tone={inst ? 'slate' : 'emerald'} onClick={() => recruit(y.id)}>{inst ? `Set Lv${lvl}` : 'Recruit'}</Btn>
               <Btn onClick={() => toParty(y.id)} disabled={!inst}>+Party</Btn>
             </div>
@@ -168,16 +168,16 @@ const SocialSection = () => {
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋…" className="flex-1 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search…" className="flex-1 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100" />
         <Btn tone="emerald" onClick={() => { useCodexStore.getState().setUnlockedYokaiIds(YOKAI_DEFINITIONS.map((y) => y.id)); autoSave(); }}>Unlock all codex</Btn>
       </div>
-      <p className="text-[11px] text-slate-500">圖鑑已解鎖 {unlocked.length} / {YOKAI_DEFINITIONS.length}</p>
+      <p className="text-[11px] text-slate-500">Codex unlocked {unlocked.length} / {YOKAI_DEFINITIONS.length}</p>
       <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
         {list.map((y) => {
           const val = friendship[y.id] ?? 0;
           return (
             <div key={y.id} className="flex items-center gap-2 rounded bg-slate-900/50 px-2 py-1 text-xs">
-              <span className="w-28 shrink-0 truncate">{y.chineseNameTW || y.commonEnglishName}</span>
+              <span className="w-28 shrink-0 truncate">{y.commonEnglishName || y.chineseNameTW}</span>
               <input type="range" min={0} max={100} value={val} onChange={(e) => setFriendship(y.id, parseInt(e.target.value, 10))} className="h-1 flex-1 accent-pink-500" />
               <span className="w-8 text-right tabular-nums text-slate-400">{val}</span>
             </div>
@@ -195,19 +195,19 @@ const QuestDirectorSection = () => {
   const activeGen = useQuestStore((s) => Object.values(s.quests).filter((q) => q.source === 'generated' && q.status === 'InProgress').length);
   return (
     <div className="space-y-1.5 rounded bg-slate-900/40 p-2">
-      <Head>Auto Quest Director（任務板自動供給）</Head>
+      <Head>Auto Quest Director (auto-stock the quest board)</Head>
       <label className="flex items-center gap-2 text-xs text-slate-300">
         <input type="checkbox" checked={d.enabled} onChange={(e) => d.setEnabled(e.target.checked)} className="accent-violet-500" />
-        自動維持任務板有足量可接取任務
+        Keep the quest board stocked with enough available quests
       </label>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-        <label className="flex items-center gap-1">目標可接取 <input type="number" min={0} max={12} value={d.targetAvailable} onChange={(e) => d.setConfig({ targetAvailable: parseInt(e.target.value, 10) || 0 })} className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
-        <label className="flex items-center gap-1">檢查間隔(秒) <input type="number" min={15} value={d.checkIntervalSec} onChange={(e) => d.setConfig({ checkIntervalSec: parseInt(e.target.value, 10) || 90 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
-        <label className="flex items-center gap-1"><input type="checkbox" checked={d.useLLM} onChange={(e) => d.setConfig({ useLLM: e.target.checked })} className="accent-violet-500" /> 用 LLM(否則純模板)</label>
+        <label className="flex items-center gap-1">Target available <input type="number" min={0} max={12} value={d.targetAvailable} onChange={(e) => d.setConfig({ targetAvailable: parseInt(e.target.value, 10) || 0 })} className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+        <label className="flex items-center gap-1">Check interval (s) <input type="number" min={15} value={d.checkIntervalSec} onChange={(e) => d.setConfig({ checkIntervalSec: parseInt(e.target.value, 10) || 90 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked={d.useLLM} onChange={(e) => d.setConfig({ useLLM: e.target.checked })} className="accent-violet-500" /> Use LLM (else templates only)</label>
       </div>
       <div className="flex items-center gap-2">
-        <Btn tone="emerald" disabled={d.busy} onClick={() => { void refillQuestBoard({ force: true }); }}>{d.busy ? '產生中…' : '🔄 立即補充'}</Btn>
-        <span className="text-[11px] text-slate-500">可接取 {available} · 進行中(生成) {activeGen}</span>
+        <Btn tone="emerald" disabled={d.busy} onClick={() => { void refillQuestBoard({ force: true }); }}>{d.busy ? 'Generating…' : '🔄 Refill now'}</Btn>
+        <span className="text-[11px] text-slate-500">Available {available} · In progress (generated) {activeGen}</span>
       </div>
     </div>
   );
@@ -277,7 +277,7 @@ const GenerationSection = () => {
   const launch = (id: PanelId) => { openPanel(id); closeHub(); };
 
   const runHealth = async () => {
-    setHealth('檢查中…');
+    setHealth('Checking…');
     try {
       const h = await checkLLMHealth();
       setHealth(h.available ? `✅ ${h.modelName} · ${h.latencyMs ?? '?'}ms · ${h.serverUrl}` : `❌ ${h.error ?? 'unavailable'}`);
@@ -287,7 +287,7 @@ const GenerationSection = () => {
   };
 
   const generateNow = async () => {
-    setBusy(true); setGenMsg('生成中…(本地模型可能需要一點時間)');
+    setBusy(true); setGenMsg('Generating… (the local model may take a moment)');
     try {
       const r = await generateAndApplyNextRegion({ populateYokai: s.populateYokai, yokaiLimit: s.yokaiLimit });
       setGenMsg(`${r.ok ? '✅' : '⚠️'} ${r.message}${r.newAreaNames?.length ? ` · ${r.newAreaNames.join(', ')}` : ''}`);
@@ -314,30 +314,30 @@ const GenerationSection = () => {
       {/* Phase 97: global LLM takeover */}
       <div className="space-y-1.5 rounded-lg border border-violet-700/40 bg-violet-950/20 p-2">
         <div className="flex items-center gap-2">
-          <Head>🤖 LLM 全面接管</Head>
+          <Head>🤖 Full LLM Takeover</Head>
           <span className="ml-auto text-[11px] font-semibold">
-            {!s.takeover ? <span className="text-slate-500">⚪ 未啟用</span> : s.online ? <span className="text-emerald-400">🟢 在線</span> : <span className="text-red-400">🔴 離線(用 fallback)</span>}
+            {!s.takeover ? <span className="text-slate-500">⚪ Disabled</span> : s.online ? <span className="text-emerald-400">🟢 Online</span> : <span className="text-red-400">🔴 Offline (using fallback)</span>}
           </span>
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-200">
           <input type="checkbox" checked={s.takeover} onChange={(e) => s.setTakeover(e.target.checked)} className="accent-violet-500" />
-          開啟後,只要後端在線,所有任務 / 對話 / 戰鬥 / 活動 / 世界生成都即時由本地模型驅動
+          When on, as long as the backend is online, all quests / dialogue / battles / activities / world generation are driven live by the local model
         </label>
-        <p className="text-[10px] leading-relaxed text-slate-500">本地 Qwen 較慢 → 對話會先顯示「…」再出現生成內容;帶任務/門鎖等機制的對話會保留原樣不被取代;後端離線時自動退回既有 fallback/靜態。</p>
+        <p className="text-[10px] leading-relaxed text-slate-500">The local Qwen is slow → dialogue shows "…" first, then the generated content; dialogues carrying mechanics (quests/door locks) are kept as-is and never replaced; when the backend is offline it falls back to existing fallback/static content.</p>
       </div>
 
       <div className="space-y-1.5">
         <Head>Autonomous world generation</Head>
         <label className="flex items-center gap-2 text-xs text-slate-300">
           <input type="checkbox" checked={s.autoGenerate} onChange={(e) => s.setAutoGenerate(e.target.checked)} className="accent-violet-500" />
-          自動生成下一個區域(每 N 秒)
+          Auto-generate the next area (every N seconds)
         </label>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-          <label className="flex items-center gap-1">間隔(秒) <input type="number" min={30} value={s.intervalSec} onChange={(e) => s.setIntervalSec(parseInt(e.target.value, 10) || 180)} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
-          <label className="flex items-center gap-1">妖怪上限 <input type="number" min={0} max={20} value={s.yokaiLimit} onChange={(e) => s.setYokaiLimit(parseInt(e.target.value, 10) || 0)} className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
-          <label className="flex items-center gap-1"><input type="checkbox" checked={s.populateYokai} onChange={(e) => s.setPopulateYokai(e.target.checked)} className="accent-violet-500" /> 生成原生妖怪</label>
+          <label className="flex items-center gap-1">Interval (s) <input type="number" min={30} value={s.intervalSec} onChange={(e) => s.setIntervalSec(parseInt(e.target.value, 10) || 180)} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+          <label className="flex items-center gap-1">Yokai limit <input type="number" min={0} max={20} value={s.yokaiLimit} onChange={(e) => s.setYokaiLimit(parseInt(e.target.value, 10) || 0)} className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={s.populateYokai} onChange={(e) => s.setPopulateYokai(e.target.checked)} className="accent-violet-500" /> Generate native yokai</label>
         </div>
-        <Btn tone="emerald" disabled={busy} onClick={generateNow}>{busy ? '生成中…' : '⚙ 立即生成下一區域'}</Btn>
+        <Btn tone="emerald" disabled={busy} onClick={generateNow}>{busy ? 'Generating…' : '⚙ Generate next area now'}</Btn>
         {genMsg && <p className="rounded bg-slate-900/60 px-2 py-1 text-[11px] text-slate-300">{genMsg}</p>}
       </div>
 
@@ -377,20 +377,20 @@ const AmbientMiniGamesSection = () => {
       <Head>Ambient mini-games (auto-trigger)</Head>
       <label className="flex items-center gap-2 text-xs text-slate-300">
         <input type="checkbox" checked={a.enabled} onChange={(e) => a.setEnabled(e.target.checked)} className="accent-violet-500" />
-        遊玩中自動隨機觸發小遊戲(顯示開始提示,可接受/取消)
+        Randomly trigger mini-games during play (shows a start prompt; accept/cancel)
       </label>
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-        <label className="flex items-center gap-1">檢查間隔(秒) <input type="number" min={10} value={a.checkIntervalSec} onChange={(e) => a.setConfig({ checkIntervalSec: parseInt(e.target.value, 10) || 60 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
-        <label className="flex items-center gap-1">最短間隔(秒) <input type="number" min={0} value={a.minGapSec} onChange={(e) => a.setConfig({ minGapSec: parseInt(e.target.value, 10) || 0 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
-        <label className="flex items-center gap-1">機率 <input type="number" min={0} max={1} step={0.05} value={a.spawnChance} onChange={(e) => a.setConfig({ spawnChance: parseFloat(e.target.value) || 0 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+        <label className="flex items-center gap-1">Check interval (s) <input type="number" min={10} value={a.checkIntervalSec} onChange={(e) => a.setConfig({ checkIntervalSec: parseInt(e.target.value, 10) || 60 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+        <label className="flex items-center gap-1">Min gap (s) <input type="number" min={0} value={a.minGapSec} onChange={(e) => a.setConfig({ minGapSec: parseInt(e.target.value, 10) || 0 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
+        <label className="flex items-center gap-1">Chance <input type="number" min={0} max={1} step={0.05} value={a.spawnChance} onChange={(e) => a.setConfig({ spawnChance: parseFloat(e.target.value) || 0 })} className="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-slate-100" /></label>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-        <span className="text-slate-500">可觸發的 trigger 類型:</span>
+        <span className="text-slate-500">Triggerable trigger types:</span>
         {TRIGGER_TYPE_LABELS.map((t) => (
           <label key={t.id} className="flex items-center gap-1"><input type="checkbox" checked={a.ambientTriggerTypes.includes(t.id)} onChange={() => a.toggleTriggerType(t.id)} className="accent-violet-500" />{t.label}</label>
         ))}
       </div>
-      <p className="text-[10px] leading-relaxed text-slate-500">每隔「檢查間隔」擲一次骰;成功則從本區、trigger 類型符合、條件達成且未在冷卻的活動中挑一個開啟。種子/編輯器活動預設為 <code>debug</code> 類型,故預設即可觸發。</p>
+      <p className="text-[10px] leading-relaxed text-slate-500">Rolls once every "check interval"; on success, picks an activity from this area whose trigger type matches, conditions are met, and is off cooldown. Seed/editor activities default to <code>debug</code> type, so they trigger by default.</p>
     </div>
   );
 };

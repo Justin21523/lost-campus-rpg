@@ -34,7 +34,7 @@ const Overview = ({ enc, set }: { enc: EditorEncounter; set: (p: Partial<EditorE
         </select>
       </Field>
       <Field label="recommendedLevel"><input type="number" min={1} value={enc.recommendedLevel} onChange={(e) => set({ recommendedLevel: parseInt(e.target.value, 10) || 1 })} className={inp} /></Field>
-      <Field label="勝利條件 (winCondition)">
+      <Field label="Win condition (winCondition)">
         <select
           value={enc.winCondition?.type ?? 'defeatAll'}
           onChange={(e) => {
@@ -43,13 +43,13 @@ const Overview = ({ enc, set }: { enc: EditorEncounter; set: (p: Partial<EditorE
           }}
           className={inp}
         >
-          <option value="defeatAll">defeatAll(擊敗全部)</option>
-          <option value="surviveTurns">surviveTurns(撐 N 回合)</option>
-          <option value="protectLead">protectLead(護主將)</option>
+          <option value="defeatAll">defeatAll (defeat all)</option>
+          <option value="surviveTurns">surviveTurns (survive N turns)</option>
+          <option value="protectLead">protectLead (protect lead)</option>
         </select>
       </Field>
       {enc.winCondition?.type === 'surviveTurns' && (
-        <Field label="撐住回合數 (turns)"><input type="number" min={1} value={enc.winCondition.turns} onChange={(e) => set({ winCondition: { type: 'surviveTurns', turns: parseInt(e.target.value, 10) || 1 } })} className={inp} /></Field>
+        <Field label="Turns to survive (turns)"><input type="number" min={1} value={enc.winCondition.turns} onChange={(e) => set({ winCondition: { type: 'surviveTurns', turns: parseInt(e.target.value, 10) || 1 } })} className={inp} /></Field>
       )}
       <Field label="triggerId (battle trigger)">
         <select value={enc.triggerId ?? ''} onChange={(e) => set({ triggerId: e.target.value || undefined })} className={inp}>
@@ -94,7 +94,7 @@ export const BattleEncounterEditorPanel = () => {
 
   const testBattle = () => {
     if (!enc) return;
-    if (enc.enemyTeam.length === 0) { setMsg('先在 Team 加敵人。'); return; }
+    if (enc.enemyTeam.length === 0) { setMsg('Add enemies in the Team tab first.'); return; }
     closeHub();
     startEditorEncounter(enc);
   };
@@ -103,7 +103,7 @@ export const BattleEncounterEditorPanel = () => {
     <div className="flex h-full gap-3 text-sm">
       <div className="flex w-44 shrink-0 flex-col">
         <button onClick={() => { const id = addEncounter(areaId); selectEncounter(id); setTab('overview'); }} className="mb-1.5 w-full rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-700/30">+ New encounter</button>
-        <p className="mb-1 text-[10px] text-slate-500">本區 encounters · {areaEncounters.length}</p>
+        <p className="mb-1 text-[10px] text-slate-500">Area encounters · {areaEncounters.length}</p>
         <div className="flex-1 overflow-y-auto pr-1">
           {areaEncounters.map((e) => (
             <button key={e.id} onClick={() => selectEncounter(e.id)} className={`mb-0.5 flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs ${selectedId === e.id ? 'bg-red-600/30 text-red-100' : 'text-slate-300 hover:bg-slate-800'}`}>
@@ -111,12 +111,12 @@ export const BattleEncounterEditorPanel = () => {
               <span className="text-[9px] text-slate-500">{e.enemyTeam.length}🗡</span>
             </button>
           ))}
-          {areaEncounters.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">尚無 encounter。</p>}
+          {areaEncounters.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">No encounters yet.</p>}
         </div>
       </div>
 
       {!enc ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">選一個 encounter,或新增。</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Select an encounter, or add one.</div>
       ) : (
         <div className="flex-1 overflow-y-auto pr-1">
           <div className="mb-2 flex items-center gap-2">
@@ -127,7 +127,7 @@ export const BattleEncounterEditorPanel = () => {
           <div className="mb-2 flex gap-1.5">
             {(['overview', 'team', 'boss', 'dialogue'] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} className={`rounded px-2.5 py-1 text-xs font-semibold ${tab === t ? 'bg-violet-600/30 text-violet-100' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
-                {t === 'overview' ? '總覽' : t === 'team' ? 'Team' : t === 'boss' ? 'Boss 階段' : '對話'}
+                {t === 'overview' ? 'Overview' : t === 'team' ? 'Team' : t === 'boss' ? 'Boss Phases' : 'Dialogue'}
               </button>
             ))}
           </div>

@@ -14,8 +14,8 @@ import { resolveModelAsset, useModelStudioStore } from '../../stores/modelStudio
 // spawn conditions + per-model animation-track mapping.
 
 const BEHAVIOR_LIST: { id: YokaiSpawnBehaviorType; label: string }[] = [
-  { id: 'friendly', label: '🙂 友善' }, { id: 'neutral', label: '😐 中立' }, { id: 'hostile', label: '⚔ 戰鬥' },
-  { id: 'boss', label: '👑 Boss' }, { id: 'companion', label: '🤝 同伴' }, { id: 'questGiver', label: '❗ 任務' },
+  { id: 'friendly', label: '🙂 Friendly' }, { id: 'neutral', label: '😐 Neutral' }, { id: 'hostile', label: '⚔ Battle' },
+  { id: 'boss', label: '👑 Boss' }, { id: 'companion', label: '🤝 Companion' }, { id: 'questGiver', label: '❗ Quest' },
 ];
 const MOTIONS = ['idle', 'walk', 'run', 'attack', 'happy', 'sad', 'sleep', 'special'];
 const SITUATIONS = ['idle', 'walk', 'run', 'attack', 'hurt', 'special', 'happy', 'sad', 'sleep', 'victory', 'defeat'];
@@ -40,14 +40,14 @@ const AnimationMapping = ({ assetId, path }: { assetId: string; path: string }) 
   const removeClip = useModelStudioStore((s) => s.removeClip);
   const clips = resolveModelAsset(assetId)?.clips ?? {};
   void overrides;
-  if (names.length === 0) return <p className="text-[10px] text-slate-500">此模型沒有可用的動畫軌道。</p>;
+  if (names.length === 0) return <p className="text-[10px] text-slate-500">This model has no available animation tracks.</p>;
   return (
     <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
       {SITUATIONS.map((sit) => (
         <label key={sit} className="flex items-center gap-1 text-[10px] text-slate-400">
           <span className="w-10 shrink-0">{sit}</span>
           <select value={clips[sit] ?? ''} onChange={(e) => { const v = e.target.value; if (v === '') removeClip(assetId, sit); else setClip(assetId, sit, parseInt(v, 10)); }} className="flex-1 rounded bg-slate-800 px-1 py-0.5 text-[10px] text-slate-100">
-            <option value="">(隨機)</option>
+            <option value="">(random)</option>
             {names.map((n, i) => <option key={`${n}-${i}`} value={i}>{i}:{n}</option>)}
           </select>
         </label>
@@ -102,23 +102,23 @@ export const SpawnRuleInspectorSection = ({ ruleId }: { ruleId: string }) => {
       </div>
 
       {isCombat ? (
-        <label className="flex items-center gap-1.5 text-[11px] text-slate-400"><span className="w-12 shrink-0">等級</span>
+        <label className="flex items-center gap-1.5 text-[11px] text-slate-400"><span className="w-12 shrink-0">Level</span>
           <input type="number" min={1} max={99} value={rule.level ?? 5} onChange={(e) => u({ level: parseInt(e.target.value, 10) || 1 })} className={`w-16 ${inp}`} />
         </label>
       ) : (
-        <label className="flex items-center gap-1.5 text-[11px] text-slate-400"><span className="w-12 shrink-0">動畫</span>
+        <label className="flex items-center gap-1.5 text-[11px] text-slate-400"><span className="w-12 shrink-0">Anim</span>
           <select value={rule.animation ?? 'idle'} onChange={(e) => u({ animation: e.target.value })} className={`flex-1 ${inp}`}>{MOTIONS.map((m) => <option key={m} value={m}>{m}</option>)}</select>
         </label>
       )}
 
       {/* attributes */}
       {def && (
-        <Collapse title="屬性">
+        <Collapse title="Stats">
           <div className="grid grid-cols-2 gap-1">
-            <label className="col-span-2 flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">名稱</span><input value={def.commonEnglishName} onChange={(e) => setAttr({ commonEnglishName: e.target.value })} className={`flex-1 ${inp}`} /></label>
-            <label className="flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">稀有</span><select value={def.rarityTier} onChange={(e) => setAttr({ rarityTier: e.target.value as YokaiRarityTier })} className={`flex-1 ${inp}`}>{RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
-            <label className="flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">部族</span><select value={mTribe(def.tribeByGame)} onChange={(e) => setAttr({ tribeMainline: e.target.value as YokaiTribe })} className={`flex-1 ${inp}`}>{TRIBES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
-            <label className="flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">階級</span><select value={mRank(def.rankByGame)} onChange={(e) => setAttr({ rankMainline: e.target.value as YokaiRankByGame })} className={`flex-1 ${inp}`}>{RANKS.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
+            <label className="col-span-2 flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">Name</span><input value={def.commonEnglishName} onChange={(e) => setAttr({ commonEnglishName: e.target.value })} className={`flex-1 ${inp}`} /></label>
+            <label className="flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">Rarity</span><select value={def.rarityTier} onChange={(e) => setAttr({ rarityTier: e.target.value as YokaiRarityTier })} className={`flex-1 ${inp}`}>{RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
+            <label className="flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">Tribe</span><select value={mTribe(def.tribeByGame)} onChange={(e) => setAttr({ tribeMainline: e.target.value as YokaiTribe })} className={`flex-1 ${inp}`}>{TRIBES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+            <label className="flex items-center gap-1 text-[10px] text-slate-400"><span className="w-10 shrink-0">Rank</span><select value={mRank(def.rankByGame)} onChange={(e) => setAttr({ rankMainline: e.target.value as YokaiRankByGame })} className={`flex-1 ${inp}`}>{RANKS.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5">
             {STAT_ORDER.map((k) => (
@@ -133,25 +133,25 @@ export const SpawnRuleInspectorSection = ({ ruleId }: { ruleId: string }) => {
       )}
 
       {/* spawn conditions */}
-      <Collapse title="出現條件">
+      <Collapse title="Spawn conditions">
         <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-400">
-          <label className="flex items-center gap-1"><span className="w-10 shrink-0">類型</span><select value={rule.spawnType} onChange={(e) => u({ spawnType: e.target.value as YokaiSpawnType })} className={`flex-1 ${inp}`}>{SPAWN_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+          <label className="flex items-center gap-1"><span className="w-10 shrink-0">Type</span><select value={rule.spawnType} onChange={(e) => u({ spawnType: e.target.value as YokaiSpawnType })} className={`flex-1 ${inp}`}>{SPAWN_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
           <label className="flex items-center gap-1"><span className="w-10 shrink-0">Lv≥</span><input type="number" min={1} value={rule.minPlayerLevel ?? 1} onChange={(e) => u({ minPlayerLevel: parseInt(e.target.value, 10) || 1 })} className={`flex-1 ${inp}`} /></label>
-          <label className="flex items-center gap-1"><span className="w-10 shrink-0">時間</span><select value={rule.timeCondition} onChange={(e) => u({ timeCondition: e.target.value as YokaiSpawnTimeCondition })} className={`flex-1 ${inp}`}>{TIMES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
-          <label className="flex items-center gap-1"><span className="w-10 shrink-0">天氣</span><select value={rule.weatherCondition} onChange={(e) => u({ weatherCondition: e.target.value as YokaiSpawnWeatherCondition })} className={`flex-1 ${inp}`}>{WEATHERS.map((w) => <option key={w} value={w}>{w}</option>)}</select></label>
-          <label className="col-span-2 flex items-center gap-1"><span className="w-10 shrink-0">任務</span><input value={rule.requiredQuestId ?? ''} onChange={(e) => u({ requiredQuestId: e.target.value || undefined })} placeholder="requiredQuestId" className={`flex-1 ${inp}`} /></label>
-          <label className="col-span-2 flex items-center gap-1"><span className="w-10 shrink-0">旗標</span><input value={rule.requiredWorldFlag ?? ''} onChange={(e) => u({ requiredWorldFlag: e.target.value || undefined })} placeholder="requiredWorldFlag" className={`flex-1 ${inp}`} /></label>
-          <label className="col-span-2 flex items-center gap-1"><span className="w-10 shrink-0">機率</span><input type="range" min={0} max={1} step={0.05} value={rule.spawnChance} onChange={(e) => u({ spawnChance: parseFloat(e.target.value) })} className="flex-1 accent-fuchsia-500" /><span className="w-8 text-right">{Math.round(rule.spawnChance * 100)}%</span></label>
+          <label className="flex items-center gap-1"><span className="w-10 shrink-0">Time</span><select value={rule.timeCondition} onChange={(e) => u({ timeCondition: e.target.value as YokaiSpawnTimeCondition })} className={`flex-1 ${inp}`}>{TIMES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+          <label className="flex items-center gap-1"><span className="w-10 shrink-0">Weather</span><select value={rule.weatherCondition} onChange={(e) => u({ weatherCondition: e.target.value as YokaiSpawnWeatherCondition })} className={`flex-1 ${inp}`}>{WEATHERS.map((w) => <option key={w} value={w}>{w}</option>)}</select></label>
+          <label className="col-span-2 flex items-center gap-1"><span className="w-10 shrink-0">Quest</span><input value={rule.requiredQuestId ?? ''} onChange={(e) => u({ requiredQuestId: e.target.value || undefined })} placeholder="requiredQuestId" className={`flex-1 ${inp}`} /></label>
+          <label className="col-span-2 flex items-center gap-1"><span className="w-10 shrink-0">Flag</span><input value={rule.requiredWorldFlag ?? ''} onChange={(e) => u({ requiredWorldFlag: e.target.value || undefined })} placeholder="requiredWorldFlag" className={`flex-1 ${inp}`} /></label>
+          <label className="col-span-2 flex items-center gap-1"><span className="w-10 shrink-0">Chance</span><input type="range" min={0} max={1} step={0.05} value={rule.spawnChance} onChange={(e) => u({ spawnChance: parseFloat(e.target.value) })} className="flex-1 accent-fuchsia-500" /><span className="w-8 text-right">{Math.round(rule.spawnChance * 100)}%</span></label>
         </div>
       </Collapse>
 
       {/* animation track mapping (per model) */}
-      <Collapse title="動畫軌道對應">
+      <Collapse title="Animation track mapping">
         {modelReady && asset ? (
-          <Suspense fallback={<p className="text-[10px] text-slate-500">載入動畫…</p>}>
+          <Suspense fallback={<p className="text-[10px] text-slate-500">Loading animations…</p>}>
             <AnimationMapping assetId={profile!.modelAssetId!} path={asset.path} />
           </Suspense>
-        ) : <p className="text-[10px] text-slate-500">模型未就緒(stub)。</p>}
+        ) : <p className="text-[10px] text-slate-500">Model not ready (stub).</p>}
       </Collapse>
     </div>
   );

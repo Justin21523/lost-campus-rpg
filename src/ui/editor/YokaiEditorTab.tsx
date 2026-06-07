@@ -26,7 +26,7 @@ const AnimationMapping = ({ assetId, path }: { assetId: string; path: string }) 
   const removeClip = useModelStudioStore((s) => s.removeClip);
   const clips = resolveModelAsset(assetId)?.clips ?? {};
   void overrides;
-  if (names.length === 0) return <p className="text-[11px] text-slate-500">此模型沒有可用的動畫軌道。</p>;
+  if (names.length === 0) return <p className="text-[11px] text-slate-500">This model has no available animation tracks.</p>;
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-1">
       {SITUATIONS.map((sit) => {
@@ -39,7 +39,7 @@ const AnimationMapping = ({ assetId, path }: { assetId: string; path: string }) 
               onChange={(e) => { const v = e.target.value; if (v === '') removeClip(assetId, sit); else setClip(assetId, sit, parseInt(v, 10)); }}
               className="flex-1 rounded bg-slate-800 px-1 py-0.5 text-[10px] text-slate-100"
             >
-              <option value="">(隨機/未設)</option>
+              <option value="">(random/unset)</option>
               {names.map((n, i) => <option key={`${n}-${i}`} value={i}>{i}: {n}</option>)}
             </select>
           </label>
@@ -127,7 +127,7 @@ export const YokaiEditorTab = () => {
   const testBattle = () => {
     closeHub();
     const ok = startEncounterBattle(selectedId);
-    if (!ok) setMsg('無法開始(可能正在戰鬥中)。');
+    if (!ok) setMsg('Cannot start (a battle may be in progress).');
   };
 
   return (
@@ -135,13 +135,13 @@ export const YokaiEditorTab = () => {
       {/* left: yokai list */}
       <div className="flex w-52 shrink-0 flex-col">
         <button
-          onClick={() => { const id = createCustomYokai(); setSelectedId(id); setMsg('已新增自訂妖怪,可編輯所有屬性。'); }}
+          onClick={() => { const id = createCustomYokai(); setSelectedId(id); setMsg('Custom yokai added — you can edit all its stats.'); }}
           className="mb-1.5 rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-700/30"
-        >➕ 新增妖怪</button>
+        >➕ New Yokai</button>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="搜尋妖怪…"
+          placeholder="Search yokai…"
           className="mb-2 rounded bg-slate-800 px-2 py-1.5 text-xs text-slate-100 border border-slate-700"
         />
         <div className="flex-1 overflow-y-auto pr-1">
@@ -153,32 +153,32 @@ export const YokaiEditorTab = () => {
                 onClick={() => setSelectedId(y.id)}
                 className={`mb-0.5 flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs ${selectedId === y.id ? 'bg-violet-600/30 text-violet-100' : 'text-slate-300 hover:bg-slate-800'}`}
               >
-                <span className="truncate">{y.chineseNameTW || y.commonEnglishName}</span>
+                <span className="truncate">{y.commonEnglishName || y.chineseNameTW}</span>
                 {edited && <span className="ml-1 text-[9px] text-amber-400">●</span>}
               </button>
             );
           })}
-          {list.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">無符合的妖怪。</p>}
+          {list.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">No matching yokai.</p>}
         </div>
       </div>
 
       {/* right: editor */}
       {!def ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">選一隻妖怪開始編輯。</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Select a yokai to start editing.</div>
       ) : (
         <div className="flex-1 space-y-4 overflow-y-auto pr-1 text-sm">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-violet-100">{def.chineseNameTW || def.commonEnglishName}</h3>
+              <h3 className="text-base font-bold text-violet-100">{def.commonEnglishName || def.chineseNameTW}</h3>
               <p className="text-[11px] text-slate-500">{def.id}</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={testBattle} className="rounded-md border border-red-700/50 bg-red-700/20 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-700/30">⚔ 測試對戰</button>
+              <button onClick={testBattle} className="rounded-md border border-red-700/50 bg-red-700/20 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-700/30">⚔ Test Battle</button>
               {isCustom && (
                 <button
                   onClick={() => { useGeneratedYokaiStore.getState().removeYokai(selectedId); setSelectedId(YOKAI_DEFINITIONS[0]?.id ?? ''); }}
                   className="rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-                >🗑 刪除</button>
+                >🗑 Delete</button>
               )}
             </div>
           </div>
@@ -186,31 +186,31 @@ export const YokaiEditorTab = () => {
 
           {/* identity */}
           <section className="grid grid-cols-2 gap-3">
-            <Field label="常用英文名 (commonEnglishName)">
+            <Field label="Common English name (commonEnglishName)">
               <input
                 value={def.commonEnglishName}
                 onChange={(e) => setOverride(selectedId, { commonEnglishName: e.target.value })}
                 className={sel}
               />
             </Field>
-            <Field label="稀有度 (rarityTier)">
+            <Field label="Rarity (rarityTier)">
               <select value={def.rarityTier} onChange={(e) => setOverride(selectedId, { rarityTier: e.target.value as YokaiRarityTier })} className={sel}>
                 {RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </Field>
-            <Field label="部族 (tribe · mainline)">
+            <Field label="Tribe (tribe · mainline)">
               <select value={mainlineTribe(def.tribeByGame)} onChange={(e) => setOverride(selectedId, { tribeMainline: e.target.value as YokaiTribe })} className={sel}>
                 {TRIBES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </Field>
-            <Field label="階級 (rank · mainline)">
+            <Field label="Rank (rank · mainline)">
               <select value={mainlineRank(def.rankByGame)} onChange={(e) => setOverride(selectedId, { rankMainline: e.target.value as YokaiRankByGame })} className={sel}>
                 {RANKS.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </Field>
-            <Field label="屬性 (element)">
+            <Field label="Element (element)">
               <select value={def.element ?? ''} onChange={(e) => setOverride(selectedId, { element: (e.target.value || undefined) as YokaiElement | undefined })} className={sel}>
-                <option value="">(由部族推導)</option>
+                <option value="">(derived from tribe)</option>
                 {ELEMENTS.map((el) => <option key={el} value={el}>{el}</option>)}
               </select>
             </Field>
@@ -218,27 +218,27 @@ export const YokaiEditorTab = () => {
 
           {/* Phase 98 — evolution chain */}
           <section>
-            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">進化 (evolution)</h4>
+            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Evolution (evolution)</h4>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="進化成 (toYokaiId)">
+              <Field label="Evolves into (toYokaiId)">
                 <select
                   value={def.evolution?.toYokaiId ?? ''}
                   onChange={(e) => setOverride(selectedId, { evolution: e.target.value ? { ...def.evolution, toYokaiId: e.target.value } : undefined })}
                   className={sel}
                 >
-                  <option value="">(無)</option>
-                  {YOKAI_DEFINITIONS.filter((y) => y.id !== selectedId).map((y) => <option key={y.id} value={y.id}>{y.chineseNameTW || y.commonEnglishName}</option>)}
+                  <option value="">(none)</option>
+                  {YOKAI_DEFINITIONS.filter((y) => y.id !== selectedId).map((y) => <option key={y.id} value={y.id}>{y.commonEnglishName || y.chineseNameTW}</option>)}
                 </select>
               </Field>
               {def.evolution?.toYokaiId && (
                 <>
-                  <Field label="最低等級 (minLevel)">
+                  <Field label="Min level (minLevel)">
                     <input type="number" min={1} value={def.evolution.minLevel ?? 1} onChange={(e) => setOverride(selectedId, { evolution: { ...def.evolution!, minLevel: parseInt(e.target.value, 10) || 1 } })} className={`w-20 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100 border border-slate-700`} />
                   </Field>
-                  <Field label="最低友好度 (minFriendship)">
+                  <Field label="Min friendship (minFriendship)">
                     <input type="number" min={0} value={def.evolution.minFriendship ?? 0} onChange={(e) => setOverride(selectedId, { evolution: { ...def.evolution!, minFriendship: parseInt(e.target.value, 10) || 0 } })} className={`w-20 rounded bg-slate-800 px-2 py-1 text-xs text-slate-100 border border-slate-700`} />
                   </Field>
-                  <Field label="需要道具 (itemId)">
+                  <Field label="Required item (itemId)">
                     <input value={def.evolution.itemId ?? ''} onChange={(e) => setOverride(selectedId, { evolution: { ...def.evolution!, itemId: e.target.value || undefined } })} placeholder="item_..." className={sel} />
                   </Field>
                 </>
@@ -248,7 +248,7 @@ export const YokaiEditorTab = () => {
 
           {/* roles */}
           <section>
-            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">角色 (roles)</h4>
+            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Roles (roles)</h4>
             <div className="flex flex-wrap gap-1">
               {ROLES.map((r) => {
                 const on = def.roles.includes(r);
@@ -265,7 +265,7 @@ export const YokaiEditorTab = () => {
 
           {/* base stats + Lv1/Lv50 preview */}
           <section>
-            <h4 className="mb-2 text-[10px] font-bold uppercase tracking-wider text-violet-300">基礎屬性 (baseStats) · 右側為 Lv1 / Lv50 推算</h4>
+            <h4 className="mb-2 text-[10px] font-bold uppercase tracking-wider text-violet-300">Base stats (baseStats) · Lv1 / Lv50 estimates at right</h4>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               {STAT_ORDER.map((k) => (
                 <div key={k} className="flex items-center gap-2">
@@ -287,12 +287,12 @@ export const YokaiEditorTab = () => {
 
           {/* growth + model profile */}
           <section className="grid grid-cols-2 gap-3">
-            <Field label="成長曲線 (growthProfileId)">
+            <Field label="Growth curve (growthProfileId)">
               <select value={def.growthProfileId} onChange={(e) => setOverride(selectedId, { growthProfileId: e.target.value })} className={sel}>
                 {YOKAI_GROWTH_PROFILES.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
             </Field>
-            <Field label="模型 (modelProfileId)">
+            <Field label="Model (modelProfileId)">
               <select value={def.modelProfileId} onChange={(e) => setOverride(selectedId, { modelProfileId: e.target.value })} className={sel}>
                 {YOKAI_MODEL_PROFILES.map((m) => <option key={m.id} value={m.id}>{m.placeholderLabel}</option>)}
               </select>
@@ -306,13 +306,13 @@ export const YokaiEditorTab = () => {
             const ready = profile?.modelStatus === 'ready' && !!asset;
             return (
               <section>
-                <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">動畫對應(各情況 → 軌道)· 此模型</h4>
+                <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Animation mapping (situation → track) · this model</h4>
                 {ready && asset ? (
-                  <Suspense fallback={<p className="text-[11px] text-slate-500">載入模型動畫…</p>}>
+                  <Suspense fallback={<p className="text-[11px] text-slate-500">Loading model animations…</p>}>
                     <AnimationMapping assetId={profile!.modelAssetId!} path={asset.path} />
                   </Suspense>
                 ) : (
-                  <p className="text-[11px] text-slate-500">此模型尚未就緒(stub),改 modelProfileId 為有 GLB 的模型即可對應動畫。</p>
+                  <p className="text-[11px] text-slate-500">This model is not ready (stub); set modelProfileId to a model with a GLB to map animations.</p>
                 )}
               </section>
             );
@@ -320,7 +320,7 @@ export const YokaiEditorTab = () => {
 
           {/* skills */}
           <section>
-            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">技能 (skillIds)</h4>
+            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Skills (skillIds)</h4>
             <div className="flex flex-wrap gap-1">
               {YOKAI_SKILL_DEFINITIONS.map((s) => {
                 const on = def.skillIds.includes(s.id);
@@ -338,7 +338,7 @@ export const YokaiEditorTab = () => {
 
           {/* passives */}
           <section>
-            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">被動 (passiveAbilityIds)</h4>
+            <h4 className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Passives (passiveAbilityIds)</h4>
             <div className="flex flex-wrap gap-1">
               {YOKAI_PASSIVE_ABILITIES.map((p) => {
                 const on = def.passiveAbilityIds.includes(p.id);
@@ -360,10 +360,10 @@ export const YokaiEditorTab = () => {
               onClick={() => resetYokai(selectedId)}
               disabled={!ov}
               className="rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
-            >↶ 重設此妖怪</button>
-            <button onClick={() => resetAll()} className="rounded-md border border-amber-700/50 bg-amber-700/15 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-700/25">↺ 重設全部</button>
-            <button onClick={saveToFile} className="rounded-md border border-violet-600/50 bg-violet-600/25 px-3 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-600/35">💾 烘焙存檔 (下載 yokaiEditOverrides.ts)</button>
-            {ov && <span className="text-[10px] text-amber-400">● 此妖怪有未烘焙的編輯(已自動存到 localStorage)</span>}
+            >↶ Reset this yokai</button>
+            <button onClick={() => resetAll()} className="rounded-md border border-amber-700/50 bg-amber-700/15 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-700/25">↺ Reset all</button>
+            <button onClick={saveToFile} className="rounded-md border border-violet-600/50 bg-violet-600/25 px-3 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-600/35">💾 Bake & save (download yokaiEditOverrides.ts)</button>
+            {ov && <span className="text-[10px] text-amber-400">● This yokai has unbaked edits (auto-saved to localStorage)</span>}
           </section>
         </div>
       )}

@@ -129,7 +129,7 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
         activeYokaiIds,
         tone,
         maxLines,
-        language: 'zh-TW',
+        language: 'en',
       });
       setDraftResult(result);
     } catch (e) {
@@ -178,7 +178,7 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
     if (isEditorNpc && !profile?.dialogueTreeId) {
       useEditorNpcStore.getState().updateNpc(speakerId, { dialogueTreeId: targetTreeId });
     }
-    setAppliedPermanent(profile?.dialogueTreeId ? selectedSpeaker.name : `${selectedSpeaker.name}(該 NPC 原本無對話,已安裝樹但需在 NPC 編輯器指派)`);
+    setAppliedPermanent(profile?.dialogueTreeId ? selectedSpeaker.name : `${selectedSpeaker.name} (this NPC had no dialogue; the tree was installed but must be assigned in the NPC editor)`);
   };
 
   const handleDiscard = () => {
@@ -325,16 +325,16 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
             {selectedSpeaker.type === 'npc' && (
               appliedPermanent ? (
                 <span className="flex items-center gap-1 rounded-md bg-violet-950/40 px-3 py-1.5 text-xs font-semibold text-violet-300 border border-violet-700/40">
-                  <CheckCircle className="h-3.5 w-3.5" /> 已永久套用到 {appliedPermanent}
+                  <CheckCircle className="h-3.5 w-3.5" /> Permanently applied to {appliedPermanent}
                 </span>
               ) : (
                 <button
                   onClick={handleApplyToNpc}
                   className="flex items-center gap-1 rounded-md bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-600"
-                  title="永久取代該 NPC 的對話(可存檔、可在 NPC 編輯器再編)"
+                  title="Permanently replace this NPC's dialogue (saved; editable in the NPC editor)"
                 >
                   <CheckCircle className="h-3.5 w-3.5" />
-                  套用到 NPC（永久）
+                  Apply to NPC (permanent)
                 </button>
               )
             )}
@@ -342,10 +342,10 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
               <button
                 onClick={handleApply}
                 className="flex items-center gap-1 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
-                title="只在此刻播放一次(不存檔)"
+                title="Play once now (not saved)"
               >
                 <CheckCircle className="h-3.5 w-3.5" />
-                預覽一次(暫時)
+                Preview once (temporary)
               </button>
             ) : (
               <span className="flex items-center gap-1 rounded-md bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-400 border border-emerald-700/40">

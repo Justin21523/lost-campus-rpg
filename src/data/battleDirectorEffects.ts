@@ -24,18 +24,18 @@ export const DIRECTOR_EVENT_EFFECTS: Record<AllowedSuggestionType, DirectorEvent
     kind: 'bossCharge',
     magnitude: 30,
     turns: 0,
-    logText: '（系統）首領蓄力，必殺能量上升！',
+    logText: '(System) The boss gathers power — special energy rises!',
   },
   enemyBecomesCautious: {
     kind: 'enemyDefenseUp',
     magnitude: 0.3,
     turns: 2,
-    logText: '（系統）敵方轉為謹慎，防禦提升。',
+    logText: '(System) The enemy turns cautious — defense up.',
   },
   allyEncouragesPlayer: {
     kind: 'allyAttackUp',
     magnitude: 0.25,
     turns: 2,
-    logText: '（系統）隊友的鼓舞讓我方攻擊提升！',
+    logText: "(System) An ally s cheer raises your attack!",
   },
 };

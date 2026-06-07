@@ -54,7 +54,7 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="truncate text-sm font-bold text-sky-100">{t.triggerType}</h3>
-        <button onClick={() => removeTrigger(t.id)} className="rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 移除</button>
+        <button onClick={() => removeTrigger(t.id)} className="rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 Remove</button>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -70,7 +70,7 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         {isGate && (
           <Field label="targetAreaId">
             <select value={t.targetAreaId ?? ''} onChange={(e) => set({ targetAreaId: e.target.value || undefined })} className={inp}>
-              <option value="">(選擇區域)</option>
+              <option value="">(choose area)</option>
               {areas.map((a) => <option key={a.id} value={a.id}>{a.id}</option>)}
             </select>
           </Field>
@@ -78,7 +78,7 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         {isCombat && (<>
           <Field label="encounterId (yokai)">
             <select value={t.encounterId ?? ''} onChange={(e) => set({ encounterId: e.target.value || undefined })} className={inp}>
-              <option value="">(選擇)</option>
+              <option value="">(choose)</option>
               {YOKAI_DEFINITIONS.map((y) => <option key={y.id} value={y.id}>{y.commonEnglishName}</option>)}
             </select>
           </Field>
@@ -87,7 +87,7 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         {t.triggerType === 'activityTrigger' && (
           <Field label="activityId">
             <select value={t.activityId ?? ''} onChange={(e) => set({ activityId: e.target.value || undefined })} className={inp}>
-              <option value="">(選擇)</option>
+              <option value="">(choose)</option>
               {Object.values(ACTIVITY_DEFINITIONS).map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
             </select>
           </Field>
@@ -100,7 +100,7 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         {t.triggerType === 'hiddenYokaiTrigger' && (
           <Field label="yokaiId">
             <select value={t.yokaiId ?? ''} onChange={(e) => set({ yokaiId: e.target.value || undefined })} className={inp}>
-              <option value="">(選擇)</option>
+              <option value="">(choose)</option>
               {YOKAI_DEFINITIONS.map((y) => <option key={y.id} value={y.id}>{y.commonEnglishName}</option>)}
             </select>
           </Field>
@@ -119,14 +119,14 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         <Field label="requiredWorldFlag"><input value={t.requiredWorldFlag ?? ''} onChange={(e) => set({ requiredWorldFlag: e.target.value || undefined })} className={inp} /></Field>
         <Field label="cooldownSeconds"><input type="number" min={0} value={t.cooldownSeconds ?? 0} onChange={(e) => set({ cooldownSeconds: parseInt(e.target.value, 10) || 0 })} className={inp} /></Field>
         <label className="col-span-2 flex items-center gap-1.5 text-xs text-slate-400">
-          <input type="checkbox" checked={!!t.onceOnly} onChange={(e) => set({ onceOnly: e.target.checked })} className="accent-sky-500" /> onceOnly(只觸發一次)
+          <input type="checkbox" checked={!!t.onceOnly} onChange={(e) => set({ onceOnly: e.target.checked })} className="accent-sky-500" /> onceOnly (fires once)
         </label>
       </div>
 
       {/* position + size */}
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <div className="mb-0.5 flex items-center gap-1"><span className={lbl}>position</span><button onClick={() => moveToFocus(t.id)} title="移到相機焦點" className="rounded px-1 text-[10px] text-slate-400 hover:bg-slate-800">📍</button></div>
+          <div className="mb-0.5 flex items-center gap-1"><span className={lbl}>position</span><button onClick={() => moveToFocus(t.id)} title="Move to camera focus" className="rounded px-1 text-[10px] text-slate-400 hover:bg-slate-800">📍</button></div>
           <div className="flex gap-1">
             {(['x', 'y', 'z'] as const).map((axis, i) => (
               <input key={axis} type="number" step={0.5} value={t.position[i]} onChange={(e) => { const p = [...t.position] as [number, number, number]; p[i] = parseFloat(e.target.value) || 0; set({ position: p }); }} className={inp} />
@@ -144,7 +144,7 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
       </div>
 
       <div className="flex items-center gap-2 rounded bg-slate-900/60 px-2 py-1.5 text-[11px]">
-        <span className={ev.active ? 'text-emerald-300' : 'text-amber-300'}>{ev.active ? '✓ 可觸發' : `✗ ${ev.reasons.join(', ')}`}</span>
+        <span className={ev.active ? 'text-emerald-300' : 'text-amber-300'}>{ev.active ? '✓ Can fire' : `✗ ${ev.reasons.join(', ')}`}</span>
         <button onClick={runTest} className="ml-auto rounded border border-violet-600/50 bg-violet-600/25 px-2 py-1 font-semibold text-violet-100 hover:bg-violet-600/35">▶ {testLabel}</button>
       </div>
       {msg && <p className="rounded bg-slate-900/60 px-2 py-1 text-[11px] text-slate-300">{msg}</p>}

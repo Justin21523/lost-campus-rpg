@@ -7,16 +7,16 @@ import type { DirectorFrequency, DirectorTone } from '../../stores/battleDirecto
 // deterministic battle.
 
 const TONES: { value: DirectorTone; label: string }[] = [
-  { value: 'heroic', label: '熱血' },
-  { value: 'dramatic', label: '戲劇' },
-  { value: 'comedic', label: '詼諧' },
-  { value: 'tense', label: '緊張' },
+  { value: 'heroic', label: 'Heroic' },
+  { value: 'dramatic', label: 'Dramatic' },
+  { value: 'comedic', label: 'Comedic' },
+  { value: 'tense', label: 'Tense' },
 ];
 
 const FREQS: { value: DirectorFrequency; label: string }[] = [
-  { value: 'low', label: '低' },
-  { value: 'normal', label: '中' },
-  { value: 'high', label: '高' },
+  { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Mid' },
+  { value: 'high', label: 'High' },
 ];
 
 function Toggle({ label, hint, on, onToggle }: { label: string; hint: string; on: boolean; onToggle: () => void }) {
@@ -94,41 +94,41 @@ export function BattleSettingsPanel({ onClose }: { onClose: () => void }) {
     <div className="pointer-events-auto absolute inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
       <div className="w-full max-w-sm rounded-2xl border-2 border-indigo-300/40 bg-slate-900 p-5 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-lg font-black text-indigo-100">⚙ 戰鬥導演設定</h3>
+          <h3 className="text-lg font-black text-indigo-100">⚙ Battle Director Settings</h3>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg bg-slate-700 px-3 py-1 text-sm font-bold text-white hover:bg-slate-600"
           >
-            關閉
+            Close
           </button>
         </div>
 
         <div className="space-y-2">
           <Toggle
-            label="戰鬥導演"
-            hint="關閉後完全沒有台詞與系統效果"
+            label="Battle Director"
+            hint="When off, no lines or system effects at all"
             on={active}
             onToggle={() => setActive(!active)}
           />
           <Toggle
-            label="使用 LLM"
-            hint="關閉則只用內建備援台詞"
+            label="Use LLM"
+            hint="When off, only built-in fallback lines are used"
             on={enabled}
             onToggle={() => setEnabled(!enabled)}
           />
           <Toggle
-            label="套用事件效果"
-            hint="允許白名單事件觸發系統定義的數值（仍由系統決定）"
+            label="Apply event effects"
+            hint="Allow whitelisted events to trigger system-defined values (still system-decided)"
             on={allowEvents}
             onToggle={() => setAllowEvents(!allowEvents)}
           />
-          <SegRow label="語氣" options={TONES} value={tone} onPick={setTone} disabled={!active} />
-          <SegRow label="敵方意圖頻率" options={FREQS} value={frequency} onPick={setFrequency} disabled={!active} />
+          <SegRow label="Tone" options={TONES} value={tone} onPick={setTone} disabled={!active} />
+          <SegRow label="Enemy intent frequency" options={FREQS} value={frequency} onPick={setFrequency} disabled={!active} />
         </div>
 
         <p className="mt-3 text-[0.65rem] leading-relaxed text-slate-400">
-          導演只產生台詞與白名單建議；所有數值與勝負皆由系統決定，LLM 無法直接修改 HP、獎勵或存檔。
+          The director only produces lines and whitelisted suggestions; all values and outcomes are system-decided. The LLM cannot directly change HP, rewards, or saves.
         </p>
       </div>
     </div>

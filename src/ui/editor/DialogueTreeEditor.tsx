@@ -64,7 +64,7 @@ const MechEditor = ({ label, types, fields, value, onChange }: {
 export const DialogueTreeEditor = ({ treeId }: { treeId: string }) => {
   const tree = useEditorNpcStore((s) => s.dialogueTrees[treeId]);
   const upsert = useEditorNpcStore((s) => s.upsertDialogueTree);
-  if (!tree) return <p className="text-xs text-slate-500">找不到對話樹。</p>;
+  if (!tree) return <p className="text-xs text-slate-500">Dialogue tree not found.</p>;
 
   const nodeIds = Object.keys(tree.nodes);
   const save = (next: DialogueTree) => upsert(next);
@@ -103,7 +103,7 @@ export const DialogueTreeEditor = ({ treeId }: { treeId: string }) => {
 
   const NodeTarget = ({ value, onChange }: { value: string | null | undefined; onChange: (v: string | null) => void }) => (
     <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} className={inp}>
-      <option value="">(結束)</option>
+      <option value="">(end)</option>
       {nodeIds.map((nid) => <option key={nid} value={nid}>{nid}</option>)}
     </select>
   );
@@ -123,7 +123,7 @@ export const DialogueTreeEditor = ({ treeId }: { treeId: string }) => {
               <div className="flex items-center gap-1.5 text-[10px]">
                 <span className="font-mono text-slate-500">{nid}</span>
                 {isRoot ? <span className="rounded bg-amber-600/30 px-1 text-amber-200">root</span>
-                  : <button onClick={() => save({ ...tree, rootNodeId: nid })} className="rounded px-1 text-slate-400 hover:bg-slate-800">設為 root</button>}
+                  : <button onClick={() => save({ ...tree, rootNodeId: nid })} className="rounded px-1 text-slate-400 hover:bg-slate-800">Set as root</button>}
                 <button onClick={() => deleteNode(nid)} disabled={nodeIds.length <= 1} className="ml-auto rounded px-1 text-red-300 hover:bg-red-700/30 disabled:opacity-30">🗑</button>
               </div>
               <div className="flex gap-1.5">

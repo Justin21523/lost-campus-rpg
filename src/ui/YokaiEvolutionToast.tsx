@@ -19,7 +19,7 @@ export const YokaiEvolutionToast = () => {
   }, [current, dismiss]);
 
   if (!current) return null;
-  const nameOf = (id: string) => getYokaiDefinition(id)?.chineseNameTW || getYokaiDefinition(id)?.commonEnglishName || id;
+  const nameOf = (id: string) => getYokaiDefinition(id)?.commonEnglishName || getYokaiDefinition(id)?.chineseNameTW || id;
 
   return (
     <div className="pointer-events-none absolute right-4 top-36 z-[70] flex flex-col items-end gap-2">
@@ -29,7 +29,7 @@ export const YokaiEvolutionToast = () => {
             <Sparkles className="h-5 w-5 text-violet-300" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-black text-violet-200">進化!</div>
+            <div className="text-sm font-black text-violet-200">Evolved!</div>
             <div className="truncate text-xs text-slate-300">{nameOf(current.fromYokaiId)} → <b className="text-violet-100">{nameOf(current.toYokaiId)}</b></div>
           </div>
         </div>

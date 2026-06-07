@@ -10,9 +10,9 @@ export interface QuestBoardPlacement {
 }
 
 export const QUEST_BOARDS: QuestBoardPlacement[] = [
-  { id: 'board_central_courtyard', areaId: 'area_central_courtyard', position: [-6, 0, 4], label: '任務板' },
-  { id: 'board_school_entrance', areaId: 'area_school_entrance', position: [6, 0, -4], label: '任務板' },
-  { id: 'board_shopping_street', areaId: 'area_shopping_street', position: [0, 0, 6], label: '任務板' },
+  { id: 'board_central_courtyard', areaId: 'area_central_courtyard', position: [-6, 0, 4], label: 'Quest Board' },
+  { id: 'board_school_entrance', areaId: 'area_school_entrance', position: [6, 0, -4], label: 'Quest Board' },
+  { id: 'board_shopping_street', areaId: 'area_shopping_street', position: [0, 0, 6], label: 'Quest Board' },
 ];
 
 export function getQuestBoardsForArea(areaId: string): QuestBoardPlacement[] {

@@ -94,9 +94,9 @@ export const StatsPanel = ({ isOpen, onClose }: StatsPanelProps) => {
                     >
                       <div>
                         <span className="text-gray-200 text-sm font-semibold">
-                          {yokai.chineseNameTW}
+                          {yokai.officialEnglishName}
                         </span>
-                        <span className="text-gray-500 text-xs ml-2">{yokai.officialEnglishName}</span>
+                        <span className="text-gray-500 text-xs ml-2">{yokai.chineseNameTW}</span>
                       </div>
                       <div className="text-right">
                         <span className={`text-sm font-mono ${FRIENDSHIP_COLORS[fl]}`}>

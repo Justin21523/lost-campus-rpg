@@ -36,8 +36,8 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const exportSelected = () => {
     if (!selectedId || !selected) return;
     const json = exportSlotJson(selectedId);
-    if (!json) { flash('此槽沒有資料。'); return; }
-    const safeName = selected.name.replace(/[^\w一-龥-]+/g, '_');
+    if (!json) { flash('This slot is empty.'); return; }
+    const safeName = selected.name.replace(/[^\w-]+/g, '_');
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -45,7 +45,7 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     a.download = `lost-yokai-save_${safeName}_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    flash('已匯出存檔檔案。');
+    flash('Save file exported.');
   };
 
   // Import a save JSON file → a new slot.
@@ -53,8 +53,8 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     const reader = new FileReader();
     reader.onload = () => {
       const id = importSaveJson(String(reader.result ?? ''), file.name.replace(/\.json$/i, ''));
-      if (id) { setSelectedId(id); flash('已匯入為新存檔槽。'); }
-      else flash('匯入失敗:檔案無效或版本不相容。');
+      if (id) { setSelectedId(id); flash('Imported as a new slot.'); }
+      else flash('Import failed: invalid file or incompatible version.');
     };
     reader.readAsText(file);
   };
@@ -63,48 +63,48 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     <div className="pointer-events-auto absolute inset-0 z-[82] flex items-center justify-center bg-black/60 px-4">
       <div className="w-full max-w-md rounded-2xl border border-blue-700/50 bg-slate-950/97 p-5 text-slate-200 shadow-2xl">
         <div className="mb-3 flex items-center">
-          <h3 className="flex-1 text-base font-bold text-blue-100">💾 存檔 / 讀檔</h3>
+          <h3 className="flex-1 text-base font-bold text-blue-100">💾 Save / Load</h3>
           <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
         </div>
 
-        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400">存檔紀錄</label>
+        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400">Save Slots</label>
         <select
           value={selectedId ?? ''}
           onChange={(e) => setSelectedId(e.target.value || null)}
           className="mb-2 w-full rounded bg-slate-800 px-2 py-2 text-sm text-slate-100"
         >
-          {slots.length === 0 && <option value="">(尚無存檔)</option>}
+          {slots.length === 0 && <option value="">(no saves yet)</option>}
           {slots.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} · Lv{s.level} · 第{s.chapter + 1}章 · {fmt(s.savedAt)}{s.id === activeSlotId ? ' ◀目前' : ''}
+              {s.name} · Lv{s.level} · Ch.{s.chapter + 1} · {fmt(s.savedAt)}{s.id === activeSlotId ? ' ◀ current' : ''}
             </option>
           ))}
         </select>
 
         {selected && (
-          <p className="mb-3 text-[11px] text-slate-500">{areaName(selected.areaId)} · 儲存於 {fmt(selected.savedAt)}</p>
+          <p className="mb-3 text-[11px] text-slate-500">{areaName(selected.areaId)} · saved {fmt(selected.savedAt)}</p>
         )}
 
         <div className="grid grid-cols-2 gap-2">
           <button
-            onClick={() => { const id = saveToSlot(); setSelectedId(id); flash('已存到新槽。'); }}
+            onClick={() => { const id = saveToSlot(); setSelectedId(id); flash('Saved to a new slot.'); }}
             className="rounded-md border border-emerald-700/50 bg-emerald-700/25 px-3 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/35"
-          >➕ 存到新槽</button>
+          >➕ Save to new slot</button>
           <button
-            onClick={() => { if (selectedId) { saveToSlot(selectedId); flash('已覆寫此槽。'); } }}
+            onClick={() => { if (selectedId) { saveToSlot(selectedId); flash('Slot overwritten.'); } }}
             disabled={!selectedId}
             className="rounded-md border border-blue-700/50 bg-blue-700/25 px-3 py-2 text-sm font-semibold text-blue-100 hover:bg-blue-700/35 disabled:opacity-40"
-          >💾 覆寫此槽</button>
+          >💾 Overwrite slot</button>
           <button
-            onClick={() => { if (selectedId && loadSlot(selectedId)) { flash('已載入。'); onClose(); } else flash('載入失敗。'); }}
+            onClick={() => { if (selectedId && loadSlot(selectedId)) { flash('Loaded.'); onClose(); } else flash('Load failed.'); }}
             disabled={!selectedId}
             className="rounded-md border border-amber-700/50 bg-amber-700/20 px-3 py-2 text-sm font-semibold text-amber-100 hover:bg-amber-700/30 disabled:opacity-40"
-          >📂 載入此槽</button>
+          >📂 Load slot</button>
           <button
-            onClick={() => { if (selectedId) { deleteSlot(selectedId); setSelectedId(null); flash('已刪除。'); } }}
+            onClick={() => { if (selectedId) { deleteSlot(selectedId); setSelectedId(null); flash('Deleted.'); } }}
             disabled={!selectedId}
             className="rounded-md border border-red-700/50 bg-red-700/20 px-3 py-2 text-sm font-semibold text-red-100 hover:bg-red-700/30 disabled:opacity-40"
-          >🗑️ 刪除此槽</button>
+          >🗑️ Delete slot</button>
         </div>
 
         <div className="mt-2 flex gap-2">
@@ -112,11 +112,11 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
             onClick={exportSelected}
             disabled={!selectedId}
             className="flex-1 rounded-md border border-slate-600 bg-slate-800/70 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
-          >⬇ 匯出存檔檔案</button>
+          >⬇ Export save file</button>
           <button
             onClick={() => fileRef.current?.click()}
             className="flex-1 rounded-md border border-slate-600 bg-slate-800/70 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700"
-          >⬆ 匯入存檔檔案</button>
+          >⬆ Import save file</button>
           <input
             ref={fileRef}
             type="file"
@@ -127,7 +127,7 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
         </div>
 
         {msg && <p className="mt-3 rounded bg-slate-900/70 px-2 py-1 text-center text-[12px] text-emerald-200">{msg}</p>}
-        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">「存到新槽」每次建立一筆新紀錄;載入某槽後自動存檔會更新該槽。「匯出」下載 JSON 檔(可放進專案保存),「匯入」讀檔成新槽(自動驗證 + 版本升級)。</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">"Save to new slot" creates a fresh record each time; after loading a slot, autosave updates that slot. "Export" downloads a JSON file (keep it in the project), "Import" reads a file into a new slot (auto-validated + version-migrated).</p>
       </div>
     </div>
   );

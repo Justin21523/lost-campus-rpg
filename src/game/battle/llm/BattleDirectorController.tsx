@@ -61,7 +61,7 @@ export function BattleDirectorController() {
     if (!hasBoss || state !== 'playerTurn' || turnNumber <= 1 || !Number.isFinite(interval)) return;
     if (lastIntentRound.current !== turnNumber && (turnNumber - 1) % interval === 0) {
       lastIntentRound.current = turnNumber;
-      void runDirector('enemyIntent', { speaker: '戰場', tone: 'enemy intent' });
+      void runDirector('enemyIntent', { speaker: 'Battlefield', tone: 'enemy intent' });
     }
   }, [turnNumber, state, participants]);
 

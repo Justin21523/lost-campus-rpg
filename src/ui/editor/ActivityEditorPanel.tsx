@@ -62,7 +62,7 @@ export const ActivityEditorPanel = () => {
     if (!ea) return;
     const id = useEditorTriggerStore.getState().addTrigger(ea.def.zoneId, 'activityTrigger');
     useEditorTriggerStore.getState().updateTrigger(id, { activityId: ea.def.id, interactionLabel: ea.def.title });
-    setMsg('已放置 activityTrigger(可到 ⚡ Triggers 調位置/條件)。');
+    setMsg('Placed activityTrigger (adjust position/conditions in ⚡ Triggers).');
   };
 
   return (
@@ -74,7 +74,7 @@ export const ActivityEditorPanel = () => {
           </select>
           <button onClick={() => { const id = addActivity(areaId, type); selectActivity(id); setTab('overview'); }} className="rounded border border-emerald-700/50 bg-emerald-700/20 px-2 py-1 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-700/30">+ New</button>
         </div>
-        <p className="mb-1 text-[10px] text-slate-500">本區活動 · {areaActivities.length}</p>
+        <p className="mb-1 text-[10px] text-slate-500">Area activities · {areaActivities.length}</p>
         <div className="flex-1 overflow-y-auto pr-1">
           {areaActivities.map((a) => (
             <button key={a.def.id} onClick={() => selectActivity(a.def.id)} className={`mb-0.5 flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs ${selectedId === a.def.id ? 'bg-teal-600/30 text-teal-100' : 'text-slate-300 hover:bg-slate-800'}`}>
@@ -82,25 +82,25 @@ export const ActivityEditorPanel = () => {
               <span className="text-[9px] text-slate-500">{a.def.activityType}</span>
             </button>
           ))}
-          {areaActivities.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">尚無活動。</p>}
+          {areaActivities.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">No activities yet.</p>}
         </div>
       </div>
 
       {!ea ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">選一個活動,或 + New 建立。</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Select an activity, or + New to create one.</div>
       ) : (
         <div className="flex-1 overflow-y-auto pr-1">
           <div className="mb-2 flex items-center gap-2">
             <h3 className="flex-1 truncate text-base font-bold text-teal-100">{ea.def.title}</h3>
             <button onClick={testActivity} className="rounded border border-teal-700/50 bg-teal-700/20 px-2.5 py-1 text-xs font-semibold text-teal-100 hover:bg-teal-700/30">▶ Test</button>
-            <button onClick={placeTrigger} className="rounded border border-amber-700/50 bg-amber-700/15 px-2 py-1 text-xs text-amber-100 hover:bg-amber-700/25" title="放置 activityTrigger 連結此活動">⚡ Trigger</button>
+            <button onClick={placeTrigger} className="rounded border border-amber-700/50 bg-amber-700/15 px-2 py-1 text-xs text-amber-100 hover:bg-amber-700/25" title="Place an activityTrigger linked to this activity">⚡ Trigger</button>
             <button onClick={() => { removeActivity(ea.def.id); }} className="rounded border border-slate-600 bg-slate-800/70 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700">🗑</button>
           </div>
           {msg && <p className="mb-2 rounded bg-slate-900/60 px-2 py-1 text-[11px] text-slate-300">{msg}</p>}
           <div className="mb-2 flex gap-1.5">
             {(['overview', 'arena', 'objectives'] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} className={`rounded px-2.5 py-1 text-xs font-semibold ${tab === t ? 'bg-violet-600/30 text-violet-100' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
-                {t === 'overview' ? '總覽' : t === 'arena' ? 'Arena' : 'Objectives'}
+                {t === 'overview' ? 'Overview' : t === 'arena' ? 'Arena' : 'Objectives'}
               </button>
             ))}
           </div>

@@ -12,21 +12,21 @@ export function evaluateTrigger(t: EditorTrigger): { active: boolean; reasons: s
   const store = useEditorTriggerStore.getState();
 
   if (t.requiredQuestId && useQuestStore.getState().getQuestById(t.requiredQuestId)?.status !== 'Completed') {
-    reasons.push(`需完成任務 ${t.requiredQuestId}`);
+    reasons.push(`Requires completing quest ${t.requiredQuestId}`);
   }
   if (t.requiredItemId && !useInventoryStore.getState().hasItem(t.requiredItemId)) {
-    reasons.push(`需道具 ${t.requiredItemId}`);
+    reasons.push(`Requires item ${t.requiredItemId}`);
   }
   if (t.requiredWorldFlag && !useFlagStore.getState().hasFlag(t.requiredWorldFlag)) {
-    reasons.push(`需旗標 ${t.requiredWorldFlag}`);
+    reasons.push(`Requires flag ${t.requiredWorldFlag}`);
   }
   if (t.onceOnly && store.firedOnce[t.id]) {
-    reasons.push('已觸發過 (onceOnly)');
+    reasons.push('Already fired (onceOnly)');
   }
   if (t.cooldownSeconds && t.cooldownSeconds > 0) {
     const last = store.lastFiredAt[t.id];
     if (last !== undefined && Date.now() - last < t.cooldownSeconds * 1000) {
-      reasons.push(`冷卻中 (${t.cooldownSeconds}s)`);
+      reasons.push(`On cooldown (${t.cooldownSeconds}s)`);
     }
   }
 

@@ -13,7 +13,7 @@ export const QuestBoardInteractable = ({ board }: { board: QuestBoardPlacement }
     <Interactable
       id={board.id}
       type="questBoard"
-      label={board.label ? `查看${board.label}` : 'View Quest Board'}
+      label={board.label ? `View ${board.label}` : 'View Quest Board'}
       position={board.position}
       isSolid
       colliderArgs={[0.9, 1, 0.4]}

@@ -27,9 +27,9 @@ const ConfigFields = ({ obj, onChange }: { obj: Record<string, unknown>; onChang
           if (val.every((x) => typeof x === 'string')) return (
             <label key={k} className="col-span-2 flex items-center gap-1 text-[10px] text-slate-400"><span className="w-20 shrink-0 truncate">{k}</span><input value={(val as string[]).join(', ')} onChange={(e) => set(k, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} className={`flex-1 ${inp}`} /></label>
           );
-          return <div key={k} className="col-span-2 text-[10px] text-slate-500">{k}: {val.length} 點(世界 gizmo 編輯)</div>;
+          return <div key={k} className="col-span-2 text-[10px] text-slate-500">{k}: {val.length} point(s) (edit via world gizmo)</div>;
         }
-        if (isVec3(val)) return <div key={k} className="col-span-2 text-[10px] text-slate-500">{k}: 世界 gizmo 編輯</div>;
+        if (isVec3(val)) return <div key={k} className="col-span-2 text-[10px] text-slate-500">{k}: edit via world gizmo</div>;
         if (val && typeof val === 'object') {
           // spawnArea {center,radius}: radius editable here, center via gizmo
           return (
@@ -87,7 +87,7 @@ export const ActivityArenaEditor = ({ ea, onChange }: { ea: EditorActivity; onCh
       </section>
 
       <section>
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">空間點(選取 → 世界 gizmo 拖)</div>
+        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Spatial points (select → drag with world gizmo)</div>
         {groups.map((g) => (
           <div key={g.field} className="mb-1 rounded bg-slate-900/50 p-1.5">
             <div className="flex items-center gap-1">
@@ -108,7 +108,7 @@ export const ActivityArenaEditor = ({ ea, onChange }: { ea: EditorActivity; onCh
 
       {config && configKey && (
         <section>
-          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">{configKey} (全欄位)</div>
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">{configKey} (all fields)</div>
           <ConfigFields obj={config} onChange={(o) => onChange({ [configKey]: o } as Partial<EditorActivity>)} />
         </section>
       )}

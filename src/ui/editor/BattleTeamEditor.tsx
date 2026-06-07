@@ -14,7 +14,7 @@ export const BattleTeamEditor = ({ enc, onChange }: { enc: EditorEncounter; onCh
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] text-slate-400">敵方妖怪 · {enc.enemyTeam.length}</span>
+        <span className="text-[11px] text-slate-400">Enemy yokai · {enc.enemyTeam.length}</span>
         <button onClick={addSlot} className="rounded border border-emerald-700/50 bg-emerald-700/20 px-2 py-0.5 text-[11px] text-emerald-100 hover:bg-emerald-700/30">+ Enemy</button>
       </div>
       {enc.enemyTeam.map((s, i) => (
@@ -38,7 +38,7 @@ export const BattleTeamEditor = ({ enc, onChange }: { enc: EditorEncounter; onCh
           </div>
         </div>
       ))}
-      {enc.enemyTeam.length === 0 && <p className="text-[11px] text-slate-500">尚無敵人,按 + Enemy。</p>}
+      {enc.enemyTeam.length === 0 && <p className="text-[11px] text-slate-500">No enemies yet — press + Enemy.</p>}
     </div>
   );
 };

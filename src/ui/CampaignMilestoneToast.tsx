@@ -17,7 +17,7 @@ export const CampaignMilestoneToast = () => {
   if (!title) return null;
   return (
     <div className="pointer-events-none absolute left-1/2 top-16 z-[85] -translate-x-1/2 rounded-xl border border-amber-300/50 bg-slate-950/95 px-5 py-2 text-center shadow-2xl">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-amber-400">章節達成</div>
+      <div className="text-[10px] font-bold uppercase tracking-widest text-amber-400">Chapter Complete</div>
       <div className="text-sm font-black text-amber-100">{title} ✓</div>
     </div>
   );

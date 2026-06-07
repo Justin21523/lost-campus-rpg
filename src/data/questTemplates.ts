@@ -203,7 +203,7 @@ export function buildTemplateChain(ctx: QuestTemplateContext): Quest[] {
   const b = buildTemplateQuest(ctx);
   if (!b) return [a];
   b.prerequisiteQuestIds = [a.id];
-  b.title = `${b.title}（續）`;
+  b.title = `${b.title} (cont.)`;
   return [a, b];
 }
 

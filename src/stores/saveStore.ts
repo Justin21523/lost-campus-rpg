@@ -69,7 +69,7 @@ function ensureMigrated(): SaveSlotMeta[] {
       try {
         const d = JSON.parse(legacy) as SaveData;
         localStorage.setItem(slotKey(AUTOSAVE_ID), legacy);
-        slots = [metaFromData(AUTOSAVE_ID, '自動存檔', d)];
+        slots = [metaFromData(AUTOSAVE_ID, 'Autosave', d)];
         writeIndex(slots);
       } catch { /* ignore malformed legacy */ }
     }
@@ -155,7 +155,7 @@ export const useSaveStore = create<SaveState>((set, get) => ({
     try {
       localStorage.setItem(slotKey(slotId), JSON.stringify(saveData));
       const existing = get().slots.find((s) => s.id === slotId);
-      const slotName = name ?? existing?.name ?? (slotId === AUTOSAVE_ID ? '自動存檔' : `存檔 ${get().slots.length + 1}`);
+      const slotName = name ?? existing?.name ?? (slotId === AUTOSAVE_ID ? 'Autosave' : `Save ${get().slots.length + 1}`);
       const slots = upsertSlot(get().slots, metaFromData(slotId, slotName, saveData));
       writeIndex(slots);
       set({ lastSaved: saveData.lastSavedAt, activeSlotId: slotId, slots });
@@ -330,7 +330,7 @@ export const useSaveStore = create<SaveState>((set, get) => ({
     const data = validateSaveData(parsed);
     if (!data) return null;
     const id = `slot_${Date.now().toString(36)}`;
-    const slotName = name ?? `匯入 ${new Date().toLocaleDateString()}`;
+    const slotName = name ?? `Import ${new Date().toLocaleDateString()}`;
     try {
       localStorage.setItem(slotKey(id), JSON.stringify(data));
       const slots = upsertSlot(get().slots, metaFromData(id, slotName, data));

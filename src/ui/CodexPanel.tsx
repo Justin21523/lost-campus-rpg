@@ -86,8 +86,8 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
                 >
                   {unlocked ? (
                     <>
-                      <div className="font-bold text-yellow-200">{yokai.chineseNameTW}</div>
-                      <div className="text-xs text-gray-400">{yokai.officialEnglishName}</div>
+                      <div className="font-bold text-yellow-200">{yokai.officialEnglishName}</div>
+                      <div className="text-xs text-gray-400">{yokai.chineseNameTW}</div>
                     </>
                   ) : (
                     <>
@@ -109,7 +109,7 @@ export const CodexPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () =
                     <YokaiStubSwatch yokaiId={selectedYokai.id} size={52} />
                     <div>
                     <h3 className="text-3xl font-bold text-white mb-1">
-                      {selectedYokai.chineseNameTW}
+                      {selectedYokai.officialEnglishName}
                     </h3>
                     <p className="text-xl text-yellow-400">
                       {selectedYokai.japaneseName}{' '}

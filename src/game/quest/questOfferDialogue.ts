@@ -18,14 +18,14 @@ export function buildQuestOfferTree(quest: Quest, npcName: string, flavorLines?:
     offer: {
       id: 'offer',
       speaker: npcName,
-      text: `「${quest.title}」— ${quest.description}${objectiveLine ? `（${objectiveLine}）` : ''}`,
+      text: `"${quest.title}" — ${quest.description}${objectiveLine ? ` (${objectiveLine})` : ''}`,
       choices: [
-        { id: 'accept', text: '我接下這個任務', nextNodeId: 'accepted', effect: { type: 'startQuest', questId: quest.id } },
-        { id: 'decline', text: '之後再說', nextNodeId: 'declined' },
+        { id: 'accept', text: "I will take this quest", nextNodeId: 'accepted', effect: { type: 'startQuest', questId: quest.id } },
+        { id: 'decline', text: 'Maybe later', nextNodeId: 'declined' },
       ],
     },
-    accepted: { id: 'accepted', speaker: npcName, text: '太好了,就拜託你了!', nextNodeId: null },
-    declined: { id: 'declined', speaker: npcName, text: '好的,有空再回來找我吧。', nextNodeId: null },
+    accepted: { id: 'accepted', speaker: npcName, text: 'Wonderful — I am counting on you!', nextNodeId: null },
+    declined: { id: 'declined', speaker: npcName, text: 'No problem, come find me when you have time.', nextNodeId: null },
   };
 
   // Prepend LLM flavor lines that chain into the offer node.
@@ -56,14 +56,14 @@ function buildTurnInTree(quest: Quest, npcName: string, flavorLines?: string[]):
     turnin: {
       id: 'turnin',
       speaker: npcName,
-      text: `關於「${quest.title}」— 你完成了嗎?`,
+      text: `About "${quest.title}" — have you finished it?`,
       choices: [
-        { id: 'report', text: '回報任務(領取獎勵)', nextNodeId: 'thanks', effect: { type: 'completeQuest', questId: quest.id } },
-        { id: 'later', text: '還沒,等等', nextNodeId: 'wait' },
+        { id: 'report', text: 'Turn in the quest (claim reward)', nextNodeId: 'thanks', effect: { type: 'completeQuest', questId: quest.id } },
+        { id: 'later', text: 'Not yet', nextNodeId: 'wait' },
       ],
     },
-    thanks: { id: 'thanks', speaker: npcName, text: '做得好,這是你的獎勵!', nextNodeId: null },
-    wait: { id: 'wait', speaker: npcName, text: '完成後再來找我吧。', nextNodeId: null },
+    thanks: { id: 'thanks', speaker: npcName, text: 'Well done — here is your reward!', nextNodeId: null },
+    wait: { id: 'wait', speaker: npcName, text: 'Come back once it is done.', nextNodeId: null },
   };
   const lines = (flavorLines ?? []).filter((l) => l && l.trim());
   let rootNodeId = 'turnin';
@@ -87,7 +87,7 @@ export function openQuestTurnIn(quest: Quest, npcName: string): void {
     try {
       const res = await generateDialogue({
         speakerName: npcName, speakerType: 'npc', speakerRole: 'Quest Giver',
-        tone: `pleased the player finished: ${quest.title}`, maxLines: 2, language: 'zh-TW',
+        tone: `pleased the player finished: ${quest.title}`, maxLines: 2, language: 'en',
         contextHint: `${quest.title} — ${quest.description}`,
       });
       startTree(buildTurnInTree(quest, npcName, res.lines));
@@ -110,7 +110,7 @@ export function openQuestOffer(quest: Quest, npcName: string): void {
     try {
       const res = await generateDialogue({
         speakerName: npcName, speakerType: 'npc', speakerRole: 'Quest Giver',
-        tone: `offering a quest: ${quest.title}`, maxLines: 2, language: 'zh-TW',
+        tone: `offering a quest: ${quest.title}`, maxLines: 2, language: 'en',
         contextHint: `${quest.title} — ${quest.description}`,
       });
       startTree(buildQuestOfferTree(quest, npcName, res.lines));

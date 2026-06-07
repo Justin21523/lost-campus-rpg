@@ -2,12 +2,12 @@ import type { EditorBattleDialogue, EditorEncounter } from '../../types/editorEn
 
 // Phase 92 — edit the six battle-dialogue line groups (one line per row).
 const GROUPS: { key: keyof EditorBattleDialogue; label: string }[] = [
-  { key: 'battleStart', label: '開戰 (battleStart)' },
-  { key: 'lowHp', label: '被攻擊 (lowHp)' },
-  { key: 'useSpecial', label: '攻擊/必殺 (useSpecial)' },
-  { key: 'bossPhaseChange', label: 'Boss 階段轉換 (bossPhaseChange)' },
-  { key: 'victory', label: '玩家勝利 (victory)' },
-  { key: 'defeat', label: '敵方倒下 (defeat)' },
+  { key: 'battleStart', label: 'Battle start (battleStart)' },
+  { key: 'lowHp', label: 'Took damage (lowHp)' },
+  { key: 'useSpecial', label: 'Attack/Special (useSpecial)' },
+  { key: 'bossPhaseChange', label: 'Boss phase change (bossPhaseChange)' },
+  { key: 'victory', label: 'Player victory (victory)' },
+  { key: 'defeat', label: 'Enemy defeated (defeat)' },
 ];
 
 const toLines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
@@ -26,12 +26,12 @@ export const BattleDialogueEditor = ({ enc, onChange }: { enc: EditorEncounter; 
           <textarea
             value={(d[g.key] ?? []).join('\n')}
             onChange={(e) => setGroup(g.key, e.target.value)}
-            placeholder="一行一句"
+            placeholder="One line per row"
             className="h-14 w-full rounded bg-slate-800 px-2 py-1 text-[11px] text-slate-100"
           />
         </label>
       ))}
-      <p className="text-[10px] text-slate-500">每行一句;戰鬥中隨機挑一句顯示。</p>
+      <p className="text-[10px] text-slate-500">One line per row; a random one is shown during battle.</p>
     </div>
   );
 };

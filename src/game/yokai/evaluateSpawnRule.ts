@@ -25,12 +25,12 @@ export function evaluateSpawnRule(rule: EditorYokaiSpawnRule): { active: boolean
   const { timeOfDay, weather } = useWorldClockStore.getState();
 
   const reasons: string[] = [];
-  if ((rule.minPlayerLevel ?? 1) > level) reasons.push(`需要等級 ${rule.minPlayerLevel}`);
-  if (rule.requiredQuestId && quests[rule.requiredQuestId]?.status === 'NotStarted') reasons.push(`需任務 ${rule.requiredQuestId}`);
-  if (rule.requiredWorldFlag && flags[rule.requiredWorldFlag] !== true) reasons.push(`需旗標 ${rule.requiredWorldFlag}`);
-  if (rule.timeCondition !== 'any' && rule.timeCondition !== timeOfDay) reasons.push(`需時段 ${rule.timeCondition}`);
-  if (rule.weatherCondition !== 'any' && rule.weatherCondition !== weather) reasons.push(`需天氣 ${rule.weatherCondition}`);
-  if (reasons.length === 0 && stableChance(rule.id) > rule.spawnChance) reasons.push(`機率未中 (${Math.round(rule.spawnChance * 100)}%)`);
+  if ((rule.minPlayerLevel ?? 1) > level) reasons.push(`Requires level ${rule.minPlayerLevel}`);
+  if (rule.requiredQuestId && quests[rule.requiredQuestId]?.status === 'NotStarted') reasons.push(`Requires quest ${rule.requiredQuestId}`);
+  if (rule.requiredWorldFlag && flags[rule.requiredWorldFlag] !== true) reasons.push(`Requires flag ${rule.requiredWorldFlag}`);
+  if (rule.timeCondition !== 'any' && rule.timeCondition !== timeOfDay) reasons.push(`Requires time ${rule.timeCondition}`);
+  if (rule.weatherCondition !== 'any' && rule.weatherCondition !== weather) reasons.push(`Requires weather ${rule.weatherCondition}`);
+  if (reasons.length === 0 && stableChance(rule.id) > rule.spawnChance) reasons.push(`Chance missed (${Math.round(rule.spawnChance * 100)}%)`);
 
   return { active: reasons.length === 0, reasons };
 }

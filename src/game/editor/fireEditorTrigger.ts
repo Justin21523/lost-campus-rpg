@@ -33,7 +33,7 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
     case 'travelGate':
     case 'zoneGate': {
       const area = SEED_AREAS.find((a) => a.id === t.targetAreaId) ?? getGeneratedAreas().find((a) => a.id === t.targetAreaId);
-      if (!area) return { ok: false, message: `找不到區域 ${t.targetAreaId}` };
+      if (!area) return { ok: false, message: `Area not found: ${t.targetAreaId}` };
       useTransitionStore.getState().trigger();
       usePlayerStore.getState().travelToArea(area.id, area.spawnPoint);
       useWorldStore.getState().discoverArea(area.id);
@@ -57,7 +57,7 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
       // Phase 92: prefer a linked multi-enemy editor encounter, else single-enemy (Phase 91).
       const enc = getEditorEncounterByTrigger(t.id) ?? getEditorEncounter(t.encounterId);
       if (enc) { startEditorEncounter(enc); message = 'encounter'; break; }
-      if (!t.encounterId) return { ok: false, message: '缺 encounterId / encounter' };
+      if (!t.encounterId) return { ok: false, message: 'Missing encounterId / encounter' };
       startEncounterBattle(t.encounterId, { level: t.level });
       message = 'battle';
       break;
@@ -65,13 +65,13 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
     case 'bossGate': {
       const enc = getEditorEncounterByTrigger(t.id) ?? getEditorEncounter(t.encounterId);
       if (enc) { startEditorEncounter(enc); message = 'encounter'; break; }
-      if (!t.encounterId) return { ok: false, message: '缺 encounterId / encounter' };
+      if (!t.encounterId) return { ok: false, message: 'Missing encounterId / encounter' };
       startPlacedBossBattle(t.encounterId, t.level);
       message = 'boss battle';
       break;
     }
     case 'activityTrigger': {
-      if (!t.activityId) return { ok: false, message: '缺 activityId' };
+      if (!t.activityId) return { ok: false, message: 'Missing activityId' };
       useActivityStore.getState().startActivity(t.activityId);
       message = 'activity';
       break;
@@ -83,7 +83,7 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
       break;
     }
     case 'hiddenYokaiTrigger': {
-      if (!t.yokaiId) return { ok: false, message: '缺 yokaiId' };
+      if (!t.yokaiId) return { ok: false, message: 'Missing yokaiId' };
       useCodexStore.getState().unlockYokai(t.yokaiId);
       message = 'yokai discovered';
       break;

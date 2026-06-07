@@ -28,15 +28,15 @@ export const CampaignEndingOverlay = () => {
         <div className="text-4xl font-black text-amber-200">{MAIN_CAMPAIGN.endingTitle}</div>
         <p className="mx-auto mt-4 max-w-md whitespace-pre-line text-sm leading-relaxed text-slate-200">{MAIN_CAMPAIGN.endingText}</p>
         <div className="mt-6 flex justify-center gap-6 text-sm">
-          <div><div className="text-2xl font-black text-amber-300">Lv {level}</div><div className="text-[11px] text-slate-400">研究者等級</div></div>
-          <div><div className="text-2xl font-black text-emerald-300">{recruited}</div><div className="text-[11px] text-slate-400">收服妖怪</div></div>
-          <div><div className="text-2xl font-black text-sky-300">{completedQuests}</div><div className="text-[11px] text-slate-400">完成任務</div></div>
+          <div><div className="text-2xl font-black text-amber-300">Lv {level}</div><div className="text-[11px] text-slate-400">Researcher Level</div></div>
+          <div><div className="text-2xl font-black text-emerald-300">{recruited}</div><div className="text-[11px] text-slate-400">Yokai Recruited</div></div>
+          <div><div className="text-2xl font-black text-sky-300">{completedQuests}</div><div className="text-[11px] text-slate-400">Quests Done</div></div>
         </div>
         <button
           onClick={dismissEnding}
           className="mt-7 rounded-xl bg-amber-500 px-6 py-2 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-amber-400"
         >
-          繼續冒險
+          Keep Adventuring
         </button>
       </div>
     </div>

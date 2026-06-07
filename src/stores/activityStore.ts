@@ -121,9 +121,9 @@ function buildParticipants(def: ActivityDefinition, starts: Vec3[], playerYokaiI
 // Phase 98 — the three activity types that share the generic timed-score simulation.
 const SIMPLE_ACTIVITY_TYPES = new Set<ActivityDefinition['activityType']>(['puzzleSprint', 'dispatchChallenge', 'bossPreparation']);
 const SIMPLE_LABEL: Record<string, string> = {
-  puzzleSprint: '解謎連點 — 連點累積進度',
-  dispatchChallenge: '指令節奏 — 連點累積進度',
-  bossPreparation: '備戰練習 — 連點累積進度',
+  puzzleSprint: 'Puzzle Sprint — tap to build progress',
+  dispatchChallenge: 'Command Rhythm — tap to build progress',
+  bossPreparation: 'Battle Prep — tap to build progress',
 };
 function createSimpleState(def: ActivityDefinition): SimpleActivityState {
   const durationMs = Math.max(5, def.durationSeconds) * 1000;

@@ -15,7 +15,7 @@ export const BossPhaseEditor = ({ enc, onChange }: { enc: EditorEncounter; onCha
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] text-slate-400">Boss 階段(Phase 1 為 1.0,以下為額外階段)· {phases.length}</span>
+        <span className="text-[11px] text-slate-400">Boss phases (Phase 1 is 1.0; below are extra phases) · {phases.length}</span>
         <button onClick={addPhase} className="rounded border border-violet-600/50 bg-violet-600/20 px-2 py-0.5 text-[11px] text-violet-100 hover:bg-violet-600/30">+ Phase</button>
       </div>
       {phases.map((p, i) => (
@@ -25,9 +25,9 @@ export const BossPhaseEditor = ({ enc, onChange }: { enc: EditorEncounter; onCha
             <label className="flex items-center gap-1 text-[10px] text-slate-400">hp≤<input type="number" min={0} max={1} step={0.05} value={p.hpThreshold} onChange={(e) => patchPhase(i, { hpThreshold: parseFloat(e.target.value) || 0 })} className={`w-16 ${inp}`} /></label>
             <button onClick={() => removePhase(i)} className="rounded px-1 text-[11px] text-red-300 hover:bg-red-700/30">✕</button>
           </div>
-          <label className="flex items-center gap-1 text-[10px] text-slate-400">解鎖技能
+          <label className="flex items-center gap-1 text-[10px] text-slate-400">Unlock skill
             <select value="" onChange={(e) => { if (e.target.value) patchPhase(i, { unlockedSkillIds: [...new Set([...p.unlockedSkillIds, e.target.value])] }); }} className={`flex-1 ${inp}`}>
-              <option value="">+ 加技能…</option>
+              <option value="">+ Add skill…</option>
               {YOKAI_SKILL_DEFINITIONS.map((sk) => <option key={sk.id} value={sk.id}>{sk.name}</option>)}
             </select>
           </label>
@@ -38,14 +38,14 @@ export const BossPhaseEditor = ({ enc, onChange }: { enc: EditorEncounter; onCha
               ))}
             </div>
           )}
-          <input value={p.dialogueLine ?? ''} onChange={(e) => patchPhase(i, { dialogueLine: e.target.value || undefined })} placeholder="進入此階段的台詞" className={`w-full ${inp}`} />
+          <input value={p.dialogueLine ?? ''} onChange={(e) => patchPhase(i, { dialogueLine: e.target.value || undefined })} placeholder="Line when entering this phase" className={`w-full ${inp}`} />
           <div className="flex items-center gap-2 text-[10px] text-slate-400">
             <label className="flex items-center gap-1">atk×<input type="number" min={0} step={0.05} value={p.statModifier?.attackMult ?? 1} onChange={(e) => patchPhase(i, { statModifier: { ...p.statModifier, attackMult: parseFloat(e.target.value) || 1 } })} className={`w-14 ${inp}`} /></label>
             <label className="flex items-center gap-1">def×<input type="number" min={0} step={0.05} value={p.statModifier?.defenseMult ?? 1} onChange={(e) => patchPhase(i, { statModifier: { ...p.statModifier, defenseMult: parseFloat(e.target.value) || 1 } })} className={`w-14 ${inp}`} /></label>
           </div>
         </div>
       ))}
-      <p className="text-[10px] text-slate-500">需有一格敵人設為 Boss,階段才會在戰鬥中套用。技能 csv:{csv(phases[0]?.unlockedSkillIds)}</p>
+      <p className="text-[10px] text-slate-500">One enemy slot must be set as Boss for phases to apply in battle. Skill csv:{csv(phases[0]?.unlockedSkillIds)}</p>
     </div>
   );
 };

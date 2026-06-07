@@ -50,7 +50,7 @@ export function buildDialogueTreeFromLines(treeId: string, speaker: string, line
   // Phase 100 — attach an LLM-proposed actionable choice to the final line.
   if (endChoice) {
     const last = `node_${safe.length - 1}`;
-    nodes[last] = { ...nodes[last], nextNodeId: undefined, choices: [endChoice, { id: 'llm_dismiss', text: '(結束)', nextNodeId: null }] };
+    nodes[last] = { ...nodes[last], nextNodeId: undefined, choices: [endChoice, { id: 'llm_dismiss', text: '(end)', nextNodeId: null }] };
   }
   return { id: treeId, rootNodeId: 'node_0', nodes };
 }
@@ -97,7 +97,7 @@ export async function startLlmNpcDialogue(
   try {
     const result = await generateDialogue({
       speakerId: npcId, speakerName: name, speakerType: 'npc', speakerRole: npc?.role ?? 'Villager',
-      tone: 'friendly', maxLines: 3, language: 'zh-TW', ...dialogueContext(),
+      tone: 'friendly', maxLines: 3, language: 'en', ...dialogueContext(),
     });
     const endChoice = validateLlmChoice(result.choice);
     const tree = buildDialogueTreeFromLines(`llm_live_${npcId}_${Date.now().toString(36)}`, result.speakerLabel || name, result.lines, endChoice);

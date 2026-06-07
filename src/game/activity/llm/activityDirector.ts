@@ -21,11 +21,11 @@ import { getYokaiDefinition } from '../../../data/yokaiDefinitions';
 const FALLBACK_SUGGESTION: ValidatedActivityDirectorOutput = {
   suggestedActivityType: 'race',
   startableActivityId: 'activity_debug_courtyard_race',
-  activityTitle: '校園競速',
-  introNarration: '中庭一片開闊，正適合來一場妖怪競速。準備好衝向終點了嗎？',
-  rivalLines: ['別想輕鬆贏過我！', '讓你見識我的速度。'],
-  participantLines: ['一起加油吧！', '交給我就對了！'],
-  resultCommentaryTemplates: ['漂亮的一場，這份默契無人能敵！', '雖然這次落後了，下次一定能贏回來。'],
+  activityTitle: 'Campus Race',
+  introNarration: 'The courtyard is wide open — perfect for a yokai race. Ready to dash for the finish?',
+  rivalLines: ['You will not beat me easily!', 'Let me show you my speed.'],
+  participantLines: ['Let us do our best together!', 'Leave it to me!'],
+  resultCommentaryTemplates: ['A great run — your teamwork is unbeatable!', 'You fell behind this time, but you will win it back next time.'],
   suggestedTags: ['campus', 'race'],
   modelName: 'fallback',
   droppedReasons: [],
@@ -52,7 +52,7 @@ function buildRequest(tone: string, difficulty: string): ActivityDirectorRequest
     allowedActivityTypes: ACTIVITY_DIRECTOR_ALLOWED_TYPES,
     desiredTone: tone,
     difficultyRange: difficulty,
-    language: 'zh-TW',
+    language: 'en',
   };
 }
 
@@ -101,6 +101,6 @@ export function runActivityResultCommentary(outcome: ActivityOutcome): void {
   const positive = outcome === 'win' || outcome === 'draw';
   const line = templates.length > 0
     ? (positive ? templates[0] : (templates[1] ?? templates[0]))
-    : (positive ? '幹得好！這場活動圓滿落幕。' : '可惜了，下次再接再厲吧。');
+    : (positive ? 'Well done! The activity wrapped up perfectly.' : 'Too bad — better luck next time.');
   useActivityDirectorStore.getState().setResultCommentary(line);
 }

@@ -47,31 +47,31 @@ export const NPCEditorPanel = () => {
       {/* left: list + create */}
       <div className="flex w-44 shrink-0 flex-col">
         <NPCPlacementTool onCreated={(id) => { setSelectedId(id); setTab('fields'); }} />
-        <p className="mt-1 mb-1.5 text-[10px] text-slate-500">本區 NPC · {placedHere.length}</p>
+        <p className="mt-1 mb-1.5 text-[10px] text-slate-500">Area NPCs · {placedHere.length}</p>
         <div className="flex-1 overflow-y-auto pr-1">
           {placedHere.map((n) => (
             <button key={n.id} onClick={() => setSelectedId(n.id)} className={`mb-0.5 block w-full truncate rounded px-2 py-1 text-left text-xs ${selectedId === n.id ? 'bg-amber-600/30 text-amber-100' : 'text-slate-300 hover:bg-slate-800'}`}>
               {n.displayName}
             </button>
           ))}
-          {placedHere.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">尚無 NPC,按上方建立。</p>}
+          {placedHere.length === 0 && <p className="px-2 py-3 text-xs text-slate-500">No NPCs yet — create one above.</p>}
         </div>
       </div>
 
       {/* right: editor */}
       {!npc ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">選一個 NPC,或建立新的。</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Select an NPC, or create a new one.</div>
       ) : (
         <div className="flex-1 overflow-y-auto pr-1">
           <div className="mb-2 flex items-center gap-2">
             <h3 className="flex-1 truncate text-base font-bold text-amber-100">{npc.displayName}</h3>
-            <button onClick={() => { removeNpc(npc.id); setSelectedId(null); }} className="rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 移除</button>
+            <button onClick={() => { removeNpc(npc.id); setSelectedId(null); }} className="rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 Remove</button>
           </div>
 
           <div className="mb-2 flex gap-1.5">
             {(['fields', 'dialogue', 'preview'] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} className={`rounded px-2.5 py-1 text-xs font-semibold ${tab === t ? 'bg-violet-600/30 text-violet-100' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
-                {t === 'fields' ? '欄位' : t === 'dialogue' ? '對話樹' : 'Preview'}
+                {t === 'fields' ? 'Fields' : t === 'dialogue' ? 'Dialogue Tree' : 'Preview'}
               </button>
             ))}
           </div>
@@ -105,16 +105,16 @@ export const NPCEditorPanel = () => {
                     {treeIds.map((t) => <option key={t.id} value={t.id}>{t.source === 'editor' ? '✎ ' : ''}{t.id}</option>)}
                   </select>
                 </Field>
-                <button onClick={() => { const id = createDialogueTree(npc.displayName); set({ dialogueTreeId: id }); }} className="mt-4 shrink-0 rounded border border-emerald-700/50 bg-emerald-700/20 px-2 py-1 text-xs text-emerald-100 hover:bg-emerald-700/30">+ 新對話樹</button>
+                <button onClick={() => { const id = createDialogueTree(npc.displayName); set({ dialogueTreeId: id }); }} className="mt-4 shrink-0 rounded border border-emerald-700/50 bg-emerald-700/20 px-2 py-1 text-xs text-emerald-100 hover:bg-emerald-700/30">+ New dialogue tree</button>
               </div>
               {npc.dialogueTreeId && treeIsEditor && <DialogueTreeEditor treeId={npc.dialogueTreeId} />}
-              {npc.dialogueTreeId && !treeIsEditor && <p className="text-[11px] text-slate-500">這是 seed 對話樹(唯讀)。用「+ 新對話樹」建立可編輯的。</p>}
-              {!npc.dialogueTreeId && <p className="text-[11px] text-slate-500">尚未指定對話樹。</p>}
+              {npc.dialogueTreeId && !treeIsEditor && <p className="text-[11px] text-slate-500">This is a seed dialogue tree (read-only). Use "+ New dialogue tree" to create an editable one.</p>}
+              {!npc.dialogueTreeId && <p className="text-[11px] text-slate-500">No dialogue tree assigned yet.</p>}
             </div>
           )}
 
           {tab === 'preview' && (
-            npc.dialogueTreeId ? <DialoguePreviewPanel treeId={npc.dialogueTreeId} /> : <p className="text-[11px] text-slate-500">先指定 dialogueTreeId。</p>
+            npc.dialogueTreeId ? <DialoguePreviewPanel treeId={npc.dialogueTreeId} /> : <p className="text-[11px] text-slate-500">Assign a dialogueTreeId first.</p>
           )}
         </div>
       )}

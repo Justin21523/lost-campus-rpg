@@ -36,7 +36,7 @@ export const YokaiSpawnInspector = ({ rule }: { rule: EditorYokaiSpawnRule }) =>
       if (rule.behaviorType === 'boss') startPlacedBossBattle(rule.encounterId || rule.yokaiId, rule.level);
       else startEncounterBattle(rule.encounterId || rule.yokaiId, { level: rule.level });
     } else {
-      setMsg('非戰鬥行為:遊玩時會以 placeholder 出現(走近可互動)。');
+      setMsg('Non-battle behavior: appears as a placeholder in play (walk up to interact).');
     }
   };
 
@@ -44,7 +44,7 @@ export const YokaiSpawnInspector = ({ rule }: { rule: EditorYokaiSpawnRule }) =>
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="truncate text-sm font-bold text-fuchsia-100">{rule.name || rule.yokaiId}</h3>
-        <button onClick={() => removeRule(rule.id)} className="rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 移除</button>
+        <button onClick={() => removeRule(rule.id)} className="rounded border border-red-700/50 bg-red-700/15 px-2 py-1 text-xs text-red-200 hover:bg-red-700/25">🗑 Remove</button>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -79,7 +79,7 @@ export const YokaiSpawnInspector = ({ rule }: { rule: EditorYokaiSpawnRule }) =>
           </select>
         </Field>
         <Field label="maxActiveCount"><input type="number" min={1} value={rule.maxActiveCount} onChange={(e) => set({ maxActiveCount: parseInt(e.target.value, 10) || 1 })} className={inp} /></Field>
-        <Field label="encounterId"><input value={rule.encounterId ?? ''} onChange={(e) => set({ encounterId: e.target.value || undefined })} placeholder="(預設 yokaiId)" className={inp} /></Field>
+        <Field label="encounterId"><input value={rule.encounterId ?? ''} onChange={(e) => set({ encounterId: e.target.value || undefined })} placeholder="(defaults to yokaiId)" className={inp} /></Field>
         <Field label="friendshipProfileId">
           <select value={rule.friendshipProfileId ?? ''} onChange={(e) => set({ friendshipProfileId: e.target.value || undefined })} className={inp}>
             <option value="">(none)</option>
@@ -100,12 +100,12 @@ export const YokaiSpawnInspector = ({ rule }: { rule: EditorYokaiSpawnRule }) =>
             <input type="number" step={0.5} value={rule.position[i]} onChange={(e) => { const p = [...rule.position] as [number, number, number]; p[i] = parseFloat(e.target.value) || 0; set({ position: p }); }} className={inp} />
           </Field>
         ))}
-        <button onClick={() => moveToFocus(rule.id)} title="移到相機焦點" className="mb-0.5 shrink-0 rounded border border-slate-600 bg-slate-800/70 px-2 py-1 text-xs hover:bg-slate-700">📍</button>
+        <button onClick={() => moveToFocus(rule.id)} title="Move to camera focus" className="mb-0.5 shrink-0 rounded border border-slate-600 bg-slate-800/70 px-2 py-1 text-xs hover:bg-slate-700">📍</button>
       </div>
 
       {/* preview + test */}
       <div className="flex items-center gap-2 rounded bg-slate-900/60 px-2 py-1.5 text-[11px]">
-        <span className={ev.active ? 'text-emerald-300' : 'text-amber-300'}>{ev.active ? '✓ 現在會出現' : `✗ ${ev.reasons.join(', ')}`}</span>
+        <span className={ev.active ? 'text-emerald-300' : 'text-amber-300'}>{ev.active ? '✓ Spawns now' : `✗ ${ev.reasons.join(', ')}`}</span>
         <button onClick={testSpawn} className="ml-auto rounded border border-violet-600/50 bg-violet-600/25 px-2 py-1 font-semibold text-violet-100 hover:bg-violet-600/35">▶ Test spawn</button>
       </div>
       {msg && <p className="rounded bg-slate-900/60 px-2 py-1 text-[11px] text-slate-300">{msg}</p>}

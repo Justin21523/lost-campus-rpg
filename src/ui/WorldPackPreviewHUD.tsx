@@ -112,7 +112,7 @@ export const WorldPackPreviewHUD = () => {
           <LogOut className="h-4 w-4" /> Exit Preview
         </button>
 
-        <p className="text-center text-[9px] text-slate-600">WASD 移動 · 滑鼠拖曳旋轉視角</p>
+        <p className="text-center text-[9px] text-slate-600">WASD to move · drag mouse to rotate view</p>
       </div>
     </div>
   );

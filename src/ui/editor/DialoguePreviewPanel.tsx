@@ -9,7 +9,7 @@ export const DialoguePreviewPanel = ({ treeId }: { treeId: string }) => {
   const tree = getDialogueTree(treeId);
   const startDialogue = useDialogueStore((s) => s.startDialogue);
   const closeHub = useUiStore((s) => s.toggleEditorHub);
-  if (!tree) return <p className="text-xs text-slate-500">找不到對話樹。</p>;
+  if (!tree) return <p className="text-xs text-slate-500">Dialogue tree not found.</p>;
 
   // Linear-ish walkthrough from root: follow nextNodeId; stop at a branch / end / loop.
   const seen = new Set<string>();
@@ -26,7 +26,7 @@ export const DialoguePreviewPanel = ({ treeId }: { treeId: string }) => {
 
   return (
     <div className="space-y-2">
-      <button onClick={play} className="rounded-md border border-violet-600/50 bg-violet-600/25 px-3 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-600/35">▶ 在遊戲中預覽</button>
+      <button onClick={play} className="rounded-md border border-violet-600/50 bg-violet-600/25 px-3 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-600/35">▶ Preview in game</button>
       <div className="space-y-1 rounded bg-slate-900/60 p-2 text-[11px]">
         {flow.map((node) => (
           <div key={node.id}>
@@ -34,12 +34,12 @@ export const DialoguePreviewPanel = ({ treeId }: { treeId: string }) => {
             <span className="text-slate-200">{node.text}</span>
             {node.choices?.length ? (
               <div className="mt-0.5 space-y-0.5 pl-3 text-slate-400">
-                {node.choices.map((c) => <div key={c.id}>↳ {c.text} → {c.nextNodeId ?? '(結束)'}</div>)}
+                {node.choices.map((c) => <div key={c.id}>↳ {c.text} → {c.nextNodeId ?? '(end)'}</div>)}
               </div>
             ) : null}
           </div>
         ))}
-        {flow.length === 0 && <p className="text-slate-500">(空對話樹)</p>}
+        {flow.length === 0 && <p className="text-slate-500">(empty dialogue tree)</p>}
       </div>
     </div>
   );
