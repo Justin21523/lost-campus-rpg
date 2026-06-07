@@ -1,6 +1,8 @@
 import type { SourceReference } from '../types/source';
 import type { YokaiCodexProfile, YokaiDefinition, YokaiStats } from '../types/yokai';
 import { CONTENT_PACK_V1_CODEX_PROFILES, CONTENT_PACK_V1_DEFINITIONS } from './yokaiContentPackV1';
+import { useGeneratedYokaiStore } from '../stores/generatedYokaiStore'; // Phase 57: runtime designed yokai
+import { getYokaiOverride } from '../stores/yokaiEditStore'; // Phase B: in-game yokai editor override layer
 
 // Phase 31 — Yokai core definitions registry (parallel to legacy SEED_YOKAI).
 // 12 seed yokai covering the gameplay archetypes the systems must support.
@@ -45,7 +47,10 @@ export const YOKAI_CODEX_PROFILES: YokaiCodexProfile[] = [
 ];
 
 export function getYokaiCodexProfile(id: string): YokaiCodexProfile | undefined {
-  return YOKAI_CODEX_PROFILES.find((c) => c.id === id);
+  return (
+    YOKAI_CODEX_PROFILES.find((c) => c.id === id) ??
+    useGeneratedYokaiStore.getState().codexProfiles[id]
+  );
 }
 
 export const YOKAI_DEFINITIONS: YokaiDefinition[] = [
@@ -62,6 +67,8 @@ export const YOKAI_DEFINITIONS: YokaiDefinition[] = [
     growthProfileId: 'growth_fast', skillIds: ['skill_strike', 'skill_flame_paws', 'skill_overcharge'],
     passiveAbilityIds: ['passive_boss_breaker'], friendshipProfileId: 'friendship_easy',
     dispatchProfileId: 'dispatch_combat', modelProfileId: 'model_jibanyan', codexProfileId: 'codex_jibanyan',
+    // Phase 98 — sample element + evolution (Jibanyan → Komasan at Lv 8).
+    element: 'fire', evolution: { toYokaiId: 'yokai_komasan_placeholder', minLevel: 8 },
   },
   {
     id: 'yokai_komasan_placeholder',
@@ -222,5 +229,29 @@ export const YOKAI_DEFINITIONS: YokaiDefinition[] = [
 ];
 
 export function getYokaiDefinition(id: string): YokaiDefinition | undefined {
-  return YOKAI_DEFINITIONS.find((y) => y.id === id);
+  const base =
+    YOKAI_DEFINITIONS.find((y) => y.id === id) ??
+    useGeneratedYokaiStore.getState().definitions[id];
+  if (!base) return undefined;
+
+  // Phase B — merge the in-game yokai editor override layer (baked ⊕ live) so every
+  // read point (battle, roster, codex, display) reflects edits without touching seed data.
+  const o = getYokaiOverride(id);
+  if (!o) return base;
+  return {
+    ...base,
+    ...(o.commonEnglishName !== undefined ? { commonEnglishName: o.commonEnglishName } : {}),
+    ...(o.rarityTier ? { rarityTier: o.rarityTier } : {}),
+    ...(o.roles ? { roles: o.roles } : {}),
+    ...(o.skillIds ? { skillIds: o.skillIds } : {}),
+    ...(o.passiveAbilityIds ? { passiveAbilityIds: o.passiveAbilityIds } : {}),
+    ...(o.growthProfileId ? { growthProfileId: o.growthProfileId } : {}),
+    ...(o.modelProfileId ? { modelProfileId: o.modelProfileId } : {}),
+    ...(o.codexProfileId ? { codexProfileId: o.codexProfileId } : {}),
+    ...(o.element ? { element: o.element } : {}),
+    ...(o.evolution ? { evolution: o.evolution } : {}),
+    baseStats: o.baseStats ? { ...base.baseStats, ...o.baseStats } : base.baseStats,
+    tribeByGame: o.tribeMainline ? { ...base.tribeByGame, mainline: o.tribeMainline } : base.tribeByGame,
+    rankByGame: o.rankMainline ? { ...base.rankByGame, mainline: o.rankMainline } : base.rankByGame,
+  };
 }

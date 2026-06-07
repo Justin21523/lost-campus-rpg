@@ -149,16 +149,44 @@ function buildDefinition(spec: StubSpec): YokaiDefinition {
   };
 }
 
+// Phase 85 — newly-added GLB models assigned to themed content-pack yokai.
+const PACK_MODEL_ASSIGNMENTS: Record<string, string> = {
+  erranddove: 'messenger_yokai',
+  ledgerowl: 'scholarly_owl',
+  tideclaw: 'water_snake',
+  anchorbeast: 'water_snake',
+  emberfang: 'fire_lion',
+  blazehorn: 'god_lion',
+  stormfist: 'star_warrior',
+  razortail: 'ninja',
+  jetwisp: 'fast_runner',
+  windvane: 'fast_runner',
+  fogcloak: 'ghost',
+  gloomcap: 'ghost',
+  springnymph: 'freeze_cat',
+  dewlamb: 'freeze_cat',
+  cinderpup: 'red_cat',
+  boulderback: 'ancient_cat',
+  ironshell: 'ancient_cat',
+  cheerpuff: 'soccer_boy',
+  rallyhorn: 'martial_boy_yellow',
+  dreadblade: 'brave_cat',
+  skyrender: 'orange_lion',
+  voidlance: 'white_lion',
+};
+
 function buildModelProfile(spec: StubSpec, index: number): YokaiModelProfile {
   const biome = spec.biomes[0] ?? 'campus';
+  const assignedAsset = PACK_MODEL_ASSIGNMENTS[spec.key];
   return {
     id: `model_${spec.key}_stub`,
     placeholderModelType: SHAPE_CYCLE[index % SHAPE_CYCLE.length],
     placeholderColor: BIOME_COLOR[biome] ?? '#94a3b8',
     placeholderScale: SCALE_BY_RARITY[spec.rarity],
     placeholderLabel: spec.nameEN,
-    modelStatus: 'stub',
-    notes: 'Content pack v1 original prototype stub.',
+    modelStatus: assignedAsset ? 'ready' : 'stub',
+    modelAssetId: assignedAsset,
+    notes: assignedAsset ? 'Content pack v1 — assigned GLB model (Phase 85).' : 'Content pack v1 original prototype stub.',
   };
 }
 

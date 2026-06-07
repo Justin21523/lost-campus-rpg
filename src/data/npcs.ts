@@ -1,4 +1,6 @@
 import type { NPCProfile } from '../types/npc';
+import type { EditorNpc } from '../types/editorNPC';
+import { useEditorNpcStore } from '../stores/editorNpcStore';
 
 export const SEED_NPCS: NPCProfile[] = [
   {
@@ -108,3 +110,25 @@ export const SEED_NPCS: NPCProfile[] = [
     dialogueTreeId: 'dialogue_masked_stranger',
   },
 ];
+
+// Phase 88 — map an Editor-created NPC into the runtime NPCProfile shape.
+export function editorNpcToProfile(n: EditorNpc): NPCProfile {
+  return {
+    id: n.id,
+    name: n.displayName,
+    role: n.role,
+    associatedYokaiId: n.relatedYokaiIds[0] ?? null,
+    dialogueTreeId: n.dialogueTreeId,
+    modelAssetId: n.modelAssetId ?? undefined,
+    modelStatus: n.modelAssetId ? 'ready' : 'stub',
+  };
+}
+
+// Resolve an NPC by id: seed NPCs first, then Editor-created NPCs. Lets the existing
+// interaction + rendering pipeline treat editor NPCs exactly like authored ones.
+export function getNpcProfile(id: string): NPCProfile | undefined {
+  const seed = SEED_NPCS.find((n) => n.id === id);
+  if (seed) return seed;
+  const edited = useEditorNpcStore.getState().addedNpcs.find((n) => n.id === id);
+  return edited ? editorNpcToProfile(edited) : undefined;
+}

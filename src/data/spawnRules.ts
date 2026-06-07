@@ -1,5 +1,6 @@
 import type { YokaiSpawnRuleDef } from '../types/worldContent';
 import { ECOLOGY_SPAWN_RULES } from './encounterEcology';
+import { SEED_YOKAI } from './yokai';
 
 export const YOKAI_SPAWN_RULES: YokaiSpawnRuleDef[] = [
   {
@@ -439,6 +440,54 @@ export const YOKAI_AREA_SPAWN_RULES: Record<string, YokaiSpawnRuleDef[]> = YOKAI
   {} as Record<string, YokaiSpawnRuleDef[]>
 );
 
+// ── Phase 61: ambient yokai everywhere ──────────────────────────────────────
+// Procedurally scatter a few friendly yokai across EVERY area (seed or generated)
+// so the world always has yokai to walk up to, observe and add to the codex —
+// the "explore and meet yokai anywhere" feel. Deterministic per area, so an area
+// always shows the same residents.
+const AMBIENT_SLOTS: [number, number][] = [
+  [7, 6], [-8, 5], [6, -9], [-6, -7], [10, -1], [-2, 9], [3, 7], [-9, -2],
+];
+const AMBIENT_COLORS = ['#a78bfa', '#f472b6', '#34d399', '#fbbf24', '#22d3ee', '#fb923c', '#c084fc'];
+const AMBIENT_YOKAI_IDS = SEED_YOKAI.map((y) => y.id);
+
+function ambientHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function ambientSpawnsForArea(areaId: string): YokaiSpawnRuleDef[] {
+  if (AMBIENT_YOKAI_IDS.length === 0) return [];
+  const base = ambientHash(areaId);
+  const count = 3 + (base % 3); // 3–5 residents per area
+  const out: YokaiSpawnRuleDef[] = [];
+  for (let i = 0; i < count; i++) {
+    const yokaiId = AMBIENT_YOKAI_IDS[(base + i * 7) % AMBIENT_YOKAI_IDS.length];
+    const [sx, sz] = AMBIENT_SLOTS[(base + i) % AMBIENT_SLOTS.length];
+    const jitterX = ((base >> (i + 1)) % 5) - 2;
+    const jitterZ = ((base >> (i + 2)) % 5) - 2;
+    out.push({
+      id: `ambient_${areaId}_${i}`,
+      yokaiId,
+      zoneId: areaId,
+      spawnType: 'visible',
+      name: SEED_YOKAI.find((y) => y.id === yokaiId)?.commonEnglishName ?? yokaiId,
+      position: [sx + jitterX, 0.5, sz + jitterZ],
+      color: AMBIENT_COLORS[(base + i) % AMBIENT_COLORS.length],
+      timeCondition: 'any',
+      weatherCondition: 'any',
+      spawnChance: 1,
+      maxActiveCount: 1,
+      behaviorType: 'friendly',
+    });
+  }
+  return out;
+}
+
 export function getSpawnRulesForArea(areaId: string): YokaiSpawnRuleDef[] {
-  return YOKAI_AREA_SPAWN_RULES[areaId] ?? [];
+  return [...(YOKAI_AREA_SPAWN_RULES[areaId] ?? []), ...ambientSpawnsForArea(areaId)];
 }

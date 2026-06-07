@@ -1,46 +1,221 @@
-// Phase 42/46 — registry of real GLB model assets (served from public/models/).
-// Animation clips are generically named (NlaTrack.*), so each named animation maps
-// to a clip INDEX. The Model Studio (F9) lets a dev fully tune transform + clip map.
+// Phase 42/46/85 — registry of ALL real GLB model assets (served from public/models/).
+// Yokai/character models carry animation clips (name -> clip INDEX); static scene
+// models (decor / props / buildings / ground / kit / scenes / markers) carry no
+// clips. Every asset has a `category` so the Model Studio (F9) can group them and a
+// dev can tune transform/scale per model and save it (localStorage override).
 
 export type Vec3 = [number, number, number];
 
+export type ModelCategory =
+  | 'yokai'
+  | 'decor'
+  | 'props'
+  | 'buildings'
+  | 'ground'
+  | 'kit'
+  | 'scenes'
+  | 'markers';
+
+export const MODEL_CATEGORY_ORDER: ModelCategory[] = [
+  'yokai', 'decor', 'props', 'buildings', 'ground', 'kit', 'scenes', 'markers',
+];
+
 export interface ModelAsset {
   id: string;
-  path: string;                      // URL under public/ (filenames keep their original '+')
+  path: string;                      // URL under public/ (filenames keep their original spaces/'+')
   scale: number;
   position: Vec3;
   rotation: Vec3;                    // radians (x, y, z)
-  clips: Record<string, number>;     // animation name -> clip index (e.g. { idle: 0, walk: 1 })
+  clips: Record<string, number>;     // animation name -> clip index (empty for static scene models)
+  category: ModelCategory;
 }
 
-const M = '/models/';
+const YOKAI_BASE = '/models/yokais/';
 const defaultClips = (): Record<string, number> => ({ idle: 0, walk: 1 });
 
+// Animated yokai/character asset.
 const asset = (id: string, file: string, position: Vec3 = [0, 0, 0]): ModelAsset => ({
-  id,
-  path: `${M}${file}`,
-  scale: 1,
-  position,
-  rotation: [0, 0, 0],
-  clips: defaultClips(),
+  id, path: `${YOKAI_BASE}${file}`, scale: 1, position, rotation: [0, 0, 0], clips: defaultClips(), category: 'yokai',
 });
 
-export const MODEL_ASSETS: Record<string, ModelAsset> = {
-  cat_warrior_purple: asset('cat_warrior_purple', 'black+purple+cat+warrior+3d+model.glb', [0, -1, 0]),
-  cat_warrior: asset('cat_warrior', 'stylized+cat+warrior+3d+model.glb'),
-  cat_fantasy: asset('cat_fantasy', 'fantasy+cat+alike+3d+model.glb'),
-  fire_lion: asset('fire_lion', 'red+fire+lion+3d+model.glb'),
-  lion_captain: asset('lion_captain', 'red+lion+captain+3d+model.glb'),
-  detective_bear: asset('detective_bear', 'purple+detective+bear+3d+model.glb'),
-  armored_knight: asset('armored_knight', 'fantasy+armored+knight+3d+model.glb'),
-  demon_pirate: asset('demon_pirate', 'red+demon+pirate+3d+model.glb'),
-  demon_human: asset('demon_human', 'fantasy+demon+human+character+3d+model.glb'),
-  robot: asset('robot', 'stylized+robot+3d+model.glb'),
-  sakura_man: asset('sakura_man', 'sakura+man+3d+model.glb'),
-  martial_boy: asset('martial_boy', 'martial+art+boy+character+3d+model.glb'),
-  muscle_man: asset('muscle_man', 'muscle+exercise+man+character+3d+model.glb'),
-  sunglasses_boy: asset('sunglasses_boy', 'orange+sunglassess+boy+3d+model.glb'),
-};
+// Static scene asset (no animation clips). Default scale 0.2 — the raw GLBs import
+// far too large for our world, so every non-yokai scene model is shrunk to 0.2×
+// here (yokai/characters via asset() stay 1×). Fine-tune any one in Model Studio (F9).
+const sa = (folder: string, category: ModelCategory, id: string, file: string, scale = 0.2): ModelAsset => ({
+  id, path: `/models/${folder}/${file}`, scale, position: [0, 0, 0], rotation: [0, 0, 0], clips: {}, category,
+});
+
+const YOKAI_ASSETS: ModelAsset[] = [
+  asset('cat_warrior_purple', 'black+purple+cat+warrior+3d+model.glb', [0, -1, 0]),
+  asset('cat_warrior', 'stylized+cat+warrior+3d+model.glb'),
+  asset('cat_fantasy', 'fantasy+cat+alike+3d+model.glb'),
+  asset('fire_lion', 'red+fire+lion+3d+model.glb'),
+  asset('lion_captain', 'red+lion+captain+3d+model.glb'),
+  asset('detective_bear', 'purple+detective+bear+3d+model.glb'),
+  asset('armored_knight', 'fantasy+armored+knight+3d+model.glb'),
+  asset('demon_pirate', 'red+demon+pirate+3d+model.glb'),
+  asset('demon_human', 'fantasy+demon+human+character+3d+model.glb'),
+  asset('robot', 'stylized+robot+3d+model.glb'),
+  asset('sakura_man', 'sakura+man+3d+model.glb'),
+  asset('martial_boy', 'martial+art+boy+character+3d+model.glb'),
+  asset('muscle_man', 'muscle+exercise+man+character+3d+model.glb'),
+  asset('sunglasses_boy', 'orange+sunglassess+boy+3d+model.glb'),
+  // Phase 85 — newly added character models.
+  asset('ancient_cat', 'armored+ancient+cat+3d+model.glb'),
+  asset('brave_cat', 'brave+cat+warrior+3d+model.glb'),
+  asset('red_cat', 'stylized+red+cat+warrior+3d+model.glb'),
+  asset('freeze_cat', 'cold+freeze+cat+3d+model.glb'),
+  asset('ghost', 'cold+japanese+ghost+3d+model.glb'),
+  asset('water_snake', 'giant+water+snake+3d+model.glb'),
+  asset('star_warrior', 'golden+star+warrior+3d+model.glb'),
+  asset('orange_lion', 'hip+hop+orange+lion+3d+model.glb'),
+  asset('white_lion', 'hip+hop+white+lion+3d+model.glb'),
+  asset('god_lion', 'yello+god+lion+3d+model.glb'),
+  asset('ninja', 'japanese+ninja+3d+model.glb'),
+  asset('fast_runner', 'super+fast+runner+3d+model.glb'),
+  asset('soccer_boy', 'advanced+soccer+boy+3d+model.glb'),
+  asset('martial_boy_yellow', 'yello+martial+art+boy+3d+model.glb'),
+  asset('messenger_yokai', 'friendly+messenger+yokai+3d+model.glb'),
+  asset('scholarly_owl', 'scholarly+owl+3d+model.glb'),
+];
+
+const SCENE_ASSETS: ModelAsset[] = [
+  // ── decor/ ──────────────────────────────────────────────────────────────
+  sa('decor', 'decor', 'decor_tree', 'stylized tree 3d model.glb'),
+  sa('decor', 'decor', 'decor_bush', 'round leafy bush 3d model.glb'),
+  sa('decor', 'decor', 'decor_rock', 'rock boulder 3d model.glb'),
+  sa('decor', 'decor', 'decor_stump', 'tree stump 3d model.glb'),
+  sa('decor', 'decor', 'decor_torii', 'torii gate 3d model.glb'),
+  sa('decor', 'decor', 'decor_lantern', 'japanese lantern 3d model.glb'),
+  sa('decor', 'decor', 'decor_fence', 'fence 3d model.glb'),
+  sa('decor', 'decor', 'decor_signpost', 'colorful wooden signpost 3d model.glb'),
+  sa('decor', 'decor', 'decor_house', 'stylized house 3d model.glb'),
+  sa('decor', 'decor', 'decor_shopfront', 'cartoon shop storefront 3d model.glb'),
+  sa('decor', 'decor', 'decor_boat', 'fishing boat 3d model.glb'),
+  sa('decor', 'decor', 'decor_dock', 'wooden dock 3d model.glb'),
+  sa('decor', 'decor', 'decor_footbridge', 'wooden footbridge 3d model.glb'),
+  sa('decor', 'decor', 'decor_mountain', 'stylized mountain 3d model.glb'),
+  sa('decor', 'decor', 'decor_grass', 'stylized grass tufts 3d model.glb'),
+  sa('decor', 'decor', 'decor_flower', 'glowing flower 3d model.glb'),
+  sa('decor', 'decor', 'decor_sand', 'round sand patch 3d model.glb'),
+  sa('decor', 'decor', 'decor_ceiling_light', 'ceiling light panel 3d model.glb'),
+  sa('decor', 'decor', 'decor_highway_sign', 'highway sign 3d model.glb'),
+  sa('decor', 'decor', 'decor_guardrail', 'highway guardrail 3d model.glb'),
+  sa('decor', 'decor', 'decor_road', 'asphalt road 3d model.glb'),
+  sa('decor', 'decor', 'decor_crops', 'stylized crop rows 3d model.glb'),
+  sa('decor', 'decor', 'decor_torus', 'inflatable torus 3d model.glb'),
+
+  // ── props/ ──────────────────────────────────────────────────────────────
+  sa('props', 'props', 'prop_desk', 'stylized desk 3d model.glb'),
+  sa('props', 'props', 'prop_chair', 'wooden school chair 3d model.glb'),
+  sa('props', 'props', 'prop_table', 'wooden table 3d model.glb'),
+  sa('props', 'props', 'prop_bench', 'wooden bench 3d model.glb'),
+  sa('props', 'props', 'prop_bookshelf', 'wooden bookshelf 3d model.glb'),
+  sa('props', 'props', 'prop_cabinet', 'wooden cabinet 3d model.glb'),
+  sa('props', 'props', 'prop_crate', 'wooden crate 3d model.glb'),
+  sa('props', 'props', 'prop_locker', 'school locker 3d model.glb'),
+  sa('props', 'props', 'prop_sofa', 'stylized sofa 3d model.glb'),
+  sa('props', 'props', 'prop_lamp', 'stylized lamp 3d model.glb'),
+  sa('props', 'props', 'prop_plant', 'potted plant 3d model.glb'),
+  sa('props', 'props', 'prop_vending', 'vending machine 3d model.glb'),
+  sa('props', 'props', 'prop_notice_board', 'cork notice board 3d model.glb'),
+  sa('props', 'props', 'prop_chalkboard', 'chalkboard wooden frame 3d model.glb'),
+  sa('props', 'props', 'prop_cafeteria_table', 'cafeteria table 3d model.glb'),
+  sa('props', 'props', 'prop_shelving', 'colorful shelving unit 3d model.glb'),
+  sa('props', 'props', 'prop_signpost', 'standing signpost 3d model.glb'),
+  sa('props', 'props', 'prop_doorway', 'stylized doorway 3d model.glb'),
+  sa('props', 'props', 'prop_rug', 'stylized rug 3d model.glb'),
+  sa('props', 'props', 'prop_window', 'wall window 3d model.glb'),
+  sa('props', 'props', 'prop_safety_railing', 'safety railing 3d model.glb'),
+  sa('props', 'props', 'prop_handrail', 'colorful handrail 3d model.glb'),
+  sa('props', 'props', 'prop_ring_stack', 'colorful ring stack 3d model.glb'),
+  sa('props', 'props', 'prop_tissue_box', 'tissue box 3d model.glb'),
+  sa('props', 'props', 'prop_airport_kiosk', 'airport check-in kiosk 3d model.glb'),
+  sa('props', 'props', 'prop_boxes', 'stacked cardboard boxes 3d model.glb'),
+  sa('props', 'props', 'prop_container', 'shipping container 3d model.glb'),
+
+  // ── buildings/ ──────────────────────────────────────────────────────────
+  sa('buildings', 'buildings', 'bldg_beach_hut', 'beach hut 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_convenience', 'convenience store 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_generic', 'generic building block 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_lighthouse', 'lighthouse 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_airport', 'modern airport terminal 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_office', 'modern office building 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_house', 'stylized cartoon house 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_interior', 'stylized interior 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_interior_room', 'stylized interior room 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_island_mountain', 'stylized island mountain 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_pool', 'swimming pool 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_thatched_hut', 'thatched hut 3d model.glb'),
+  sa('buildings', 'buildings', 'bldg_watchtower', 'watchtower 3d model.glb'),
+
+  // ── ground/ ─────────────────────────────────────────────────────────────
+  // Ground tiles are EXEMPT from the 0.2× shrink: they must stay large enough to
+  // tile the floor (TiledGroundLayer repeats them at GROUND_TILING.tileSize spacing).
+  // Fine-tune these per-tile scales in Model Studio until neighbours meet seamlessly.
+  sa('ground', 'ground', 'ground_grass', 'stylized grass tile 3d model.glb', 1),
+  sa('ground', 'ground', 'ground_cobblestone', 'cobblestone tile 3d model.glb', 1),
+  sa('ground', 'ground', 'ground_sand', 'seamless sand tile 3d model.glb', 1),
+  sa('ground', 'ground', 'ground_shoreline', 'beach shoreline tile 3d model.glb', 1),
+  sa('ground', 'ground', 'ground_block_tiles', 'colorful block tiles 3d model.glb', 1),
+  sa('ground', 'ground', 'ground_tile_texture', 'colorful tile texture 3d model.glb', 1),
+
+  // ── kit/ ────────────────────────────────────────────────────────────────
+  sa('kit', 'kit', 'kit_doorway', 'cartoon doorway 3d model.glb'),
+  sa('kit', 'kit', 'kit_railing', 'colorful railing 3d model.glb'),
+  sa('kit', 'kit', 'kit_square_tiles', 'colorful square tiles 3d model.glb'),
+  sa('kit', 'kit', 'kit_ceiling_panel', 'decorative ceiling panel 3d model.glb'),
+  sa('kit', 'kit', 'kit_staircase', 'staircase 3d model.glb'),
+
+  // ── scenes/ (large set-pieces / backdrops) ──────────────────────────────
+  sa('scenes', 'scenes', 'scene_ancient_forest', 'ancient tree forest 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_bridge_sign', 'bridge and sign 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_city_street', 'city street 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_city_street_lamp', 'city street lamp 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_classroom', 'classroom interior 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_dinosaur', 'dinosaur skeleton 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_fantasy_forest', 'fantasy forest tree scene 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_mine_intersection', 'fantasy mine intersection model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_landscape', 'forest landscape 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_path', 'forest path 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_pond1', 'forest pond1 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_pond_a', 'forest pond 3d model (1).glb'),
+  sa('scenes', 'scenes', 'scene_forest_pond_b', 'forest pond 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_shrine2', 'forest shrine2 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_shrine', 'forest shrine 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_trail', 'forest trail 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_gacha', 'gacha capsule machine 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_main_school', 'main school building 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_mine_tunnel', 'mine tunnel 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_museum', 'museum exhibit 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_narrow_street', 'narrow street scene 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_rooftop_hvac', 'rooftop hvac units 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_school_building', 'school building 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_school_outside', 'school building outside 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_school_hallway', 'school hallway 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_shrine', 'shrine 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_street', 'street scene 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_forest_bridge', 'stylized forest bridge 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_stylized_street', 'stylized street scene 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_torii_gate', 'torii shrine gate 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_train_station', 'train station entrance 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_underground_mine', 'underground mine 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_mine_cart', 'underground mine cart 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_underground_tunnel', 'underground mine tunnel 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_urban_shop', 'urban shop scene 3d model.glb'),
+  sa('scenes', 'scenes', 'scene_urban_street', 'urban street scene 3d model.glb'),
+
+  // ── others/ → interaction markers + a couple of street scenes ───────────
+  sa('others', 'markers', 'marker_encounter', 'flaming sigil 3d model.glb'),
+  sa('others', 'markers', 'marker_boss', 'crystal boss 3d model.glb'),
+  sa('others', 'markers', 'marker_exploration', 'golden discovery totem 3d model.glb'),
+  sa('others', 'markers', 'marker_gate', 'torii portal 3d model.glb'),
+  sa('others', 'scenes', 'scene_japanese_street', 'japanese street 3d model.glb'),
+];
+
+export const MODEL_ASSETS: Record<string, ModelAsset> = Object.fromEntries(
+  [...YOKAI_ASSETS, ...SCENE_ASSETS].map((a) => [a.id, a]),
+);
 
 // The default player avatar is itself a yokai (user's choice).
 export const PLAYER_MODEL_ASSET_ID = 'cat_warrior_purple';

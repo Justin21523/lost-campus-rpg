@@ -1,5 +1,6 @@
 import type { YokaiModelProfile } from '../types/yokaiModel';
 import { CONTENT_PACK_V1_MODEL_PROFILES } from './yokaiContentPackV1';
+import { useGeneratedYokaiStore } from '../stores/generatedYokaiStore'; // Phase 57
 
 // Phase 31 — placeholder/stub visual profiles. All yokai render as primitives
 // for now; futureModelPath/modelStatus are the hooks for self-made models later.
@@ -25,5 +26,8 @@ export const YOKAI_MODEL_PROFILES: YokaiModelProfile[] = [
 ];
 
 export function getYokaiModelProfile(id: string): YokaiModelProfile | undefined {
-  return YOKAI_MODEL_PROFILES.find((m) => m.id === id);
+  return (
+    YOKAI_MODEL_PROFILES.find((m) => m.id === id) ??
+    useGeneratedYokaiStore.getState().modelProfiles[id]
+  );
 }

@@ -19,6 +19,34 @@ export const SEED_ITEMS: Item[] = [
     battleUsable: true,
     effectDescription: 'Restores 30 HP'
   },
+  // [Phase 70] Battle-usable items
+  {
+    id: 'item_small_heal_snack',
+    name: 'Small Heal Snack',
+    type: 'Consumable',
+    description: 'A quick snack that restores HP to one ally in battle.',
+    consumable: true,
+    battleUsable: true,
+    effectDescription: 'Restores 40 HP'
+  },
+  {
+    id: 'item_guard_charm',
+    name: 'Guard Charm',
+    type: 'Consumable',
+    description: 'A protective charm that raises an ally\'s defense for a few turns.',
+    consumable: true,
+    battleUsable: true,
+    effectDescription: 'Defense Up (2 turns)'
+  },
+  {
+    id: 'item_gauge_candy',
+    name: 'Gauge Candy',
+    type: 'Consumable',
+    description: 'A sweet that charges an ally\'s special gauge.',
+    consumable: true,
+    battleUsable: true,
+    effectDescription: '+50 Special Gauge'
+  },
   // [NEW] 任務獎勵物品
   {
     id: 'item_research_notes',
