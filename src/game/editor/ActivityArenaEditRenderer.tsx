@@ -53,6 +53,8 @@ function collectPoints(ea: EditorActivity): PointDesc[] {
   list('enemyGuard', a.enemyGuardPoints);
   a.safeZones.forEach((z, i) => push('safeZone', z.center, i));
   if (a.bossGatePosition) push('bossGate', a.bossGatePosition, 0);
+  // Phase 102 — placed participants (coloured by their slot colour).
+  (ea.participants ?? []).forEach((p, i) => pts.push({ field: 'participant', index: i, pos: p.position, color: p.color ?? ARENA_POINT_COLOR.participant }));
   push('boundsCenter', a.bounds.center, 0);
   return pts;
 }

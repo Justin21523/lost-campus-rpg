@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Vec3 } from '../types/activity';
-import type { ArenaPointField, EditorActivity, SelectedArenaPoint } from '../types/editorActivity';
-import { createDefaultActivity } from '../types/editorActivity';
+import type { ArenaPointField, EditorActivity, SelectedArenaPoint, ActivityParticipantSlot, ActivitySlotRole } from '../types/editorActivity';
+import { createDefaultActivity, ACTIVITY_SLOT_COLOR } from '../types/editorActivity';
 import type { ActivityType } from '../types/activity';
 import { editorSpawn } from './sceneEditStore';
 
@@ -71,6 +71,13 @@ function withPoint(ea: EditorActivity, field: ArenaPointField, index: number, po
     case 'cluePoint': a.arena.cluePoints = arr([...(a.arena.cluePoints ?? [])]); break;
     case 'enemyGuard': a.arena.enemyGuardPoints = arr([...(a.arena.enemyGuardPoints ?? [])]); break;
     case 'bossGate': a.arena.bossGatePosition = op === 'remove' ? undefined : (pos ?? a.arena.bossGatePosition ?? focus()); break;
+    // ── Phase 102: placed participant positions ──
+    case 'participant': {
+      const list = a.participants ?? [];
+      if (op === 'remove') a.participants = list.filter((_, i) => i !== index);
+      else if (pos && list[index]) { list[index] = { ...list[index], position: pos }; a.participants = list; }
+      break;
+    }
     // ── Phase 102: safe zones ({center,size}) ──
     case 'safeZone': {
       const list = [...a.arena.safeZones];
@@ -88,6 +95,7 @@ interface EditorActivityState extends PersistShape {
   selectedActivityId: string | null;
   selectedPoint: SelectedArenaPoint | null;
   addActivity: (zoneId: string, type: ActivityType) => string;
+  addPrebuilt: (ea: EditorActivity) => string; // Phase 102 — add a cloned/imported activity
   updateActivity: (defId: string, patch: Partial<EditorActivity>) => void;
   removeActivity: (defId: string) => void;
   selectActivity: (id: string | null) => void;
@@ -95,6 +103,10 @@ interface EditorActivityState extends PersistShape {
   addArenaPoint: (field: ArenaPointField) => void;
   removeArenaPoint: (field: ArenaPointField, index: number) => void;
   updateArenaPoint: (field: ArenaPointField, index: number, pos: Vec3) => void;
+  // Phase 102 — placeable participant slots.
+  addParticipant: (role: ActivitySlotRole) => void;
+  updateParticipant: (index: number, patch: Partial<ActivityParticipantSlot>) => void;
+  removeParticipant: (index: number) => void;
   importState: (data: unknown) => void;
   reset: () => void;
 }
@@ -106,6 +118,10 @@ export const useEditorActivityStore = create<EditorActivityState>((set, get) => 
 
   addActivity: (zoneId, type) => {
     const ea = createDefaultActivity(zoneId, type);
+    set((s) => ({ activities: [...s.activities, ea], selectedActivityId: ea.def.id, selectedPoint: null }));
+    return ea.def.id;
+  },
+  addPrebuilt: (ea) => {
     set((s) => ({ activities: [...s.activities, ea], selectedActivityId: ea.def.id, selectedPoint: null }));
     return ea.def.id;
   },
@@ -133,6 +149,23 @@ export const useEditorActivityStore = create<EditorActivityState>((set, get) => 
     const id = get().selectedActivityId;
     if (!id) return;
     set((s) => ({ activities: s.activities.map((a) => (a.def.id === id ? withPoint(a, field, index, pos, 'set') : a)) }));
+  },
+
+  addParticipant: (role) => {
+    const id = get().selectedActivityId;
+    if (!id) return;
+    const slot: ActivityParticipantSlot = { id: `slot_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, role, level: 5, color: ACTIVITY_SLOT_COLOR[role], animation: 'idle', position: focus() };
+    set((s) => ({ activities: s.activities.map((a) => (a.def.id === id ? { ...a, participants: [...(a.participants ?? []), slot] } : a)) }));
+  },
+  updateParticipant: (index, patch) => {
+    const id = get().selectedActivityId;
+    if (!id) return;
+    set((s) => ({ activities: s.activities.map((a) => (a.def.id === id ? { ...a, participants: (a.participants ?? []).map((p, i) => (i === index ? { ...p, ...patch } : p)) } : a)) }));
+  },
+  removeParticipant: (index) => {
+    const id = get().selectedActivityId;
+    if (!id) return;
+    set((s) => ({ activities: s.activities.map((a) => (a.def.id === id ? { ...a, participants: (a.participants ?? []).filter((_, i) => i !== index) } : a)), selectedPoint: null }));
   },
 
   importState: (data) => {

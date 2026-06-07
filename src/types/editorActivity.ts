@@ -21,6 +21,28 @@ export interface EditorActivityParticipantRule {
   aiProfileIds?: string[];
 }
 
+// Phase 102 — a fully-configured, individually-placeable participant (player / ally / rival /
+// enemy): position (gizmo-draggable), yokai, level, model + animation + colour override, AI
+// profile, and skills. Editor data — visualised in edit mode and round-tripped via export.
+export type ActivitySlotRole = 'player' | 'ally' | 'rival' | 'enemy';
+export interface ActivityParticipantSlot {
+  id: string;
+  role: ActivitySlotRole;
+  yokaiId?: string;
+  level?: number;
+  modelAssetId?: string;
+  animation?: string;
+  color?: string;
+  aiProfileId?: string;
+  skillIds?: string[];
+  position: import('./activity').Vec3;
+}
+export const ACTIVITY_SLOT_ROLES: ActivitySlotRole[] = ['player', 'ally', 'rival', 'enemy'];
+export const ACTIVITY_SLOT_COLOR: Record<ActivitySlotRole, string> = {
+  player: '#22c55e', ally: '#38bdf8', rival: '#f59e0b', enemy: '#ef4444',
+};
+export const ACTIVITY_ANIMATIONS = ['idle', 'walk', 'run', 'attack', 'cheer'];
+
 // Phase 93 — an Editor-authored activity bundle: definition + arena + (one) type-specific
 // config + objectives + rewards + trigger rule. Resolved at runtime by the merge accessors
 // (getActivityDefinition / getActivityArena / getXxxConfig …). Never writes source files.
@@ -38,6 +60,7 @@ export interface EditorActivity {
   // Phase 102 — editor-only metadata.
   code?: string;
   participantRule?: EditorActivityParticipantRule;
+  participants?: ActivityParticipantSlot[]; // placed, fully-configured participant slots
   desiredTone?: string;            // LLM director tone hint
   allowedCommentaryTypes?: string[]; // LLM commentary kinds the director may use
 }
@@ -49,7 +72,8 @@ export type ArenaPointField =
   // Phase 102 — config-backed race zones + arena-metadata points.
   | 'speedBoost' | 'slowZone' | 'safeZone' | 'eliteSpawn' | 'scoreMarker' | 'repairPoint' | 'guardPoint'
   | 'rareCollectible' | 'trapItem' | 'collectionItem' | 'hintZone' | 'searchRadius' | 'sealPoint'
-  | 'bossGate' | 'cluePoint' | 'enemyGuard';
+  | 'bossGate' | 'cluePoint' | 'enemyGuard'
+  | 'participant'; // Phase 102 — a placed ActivityParticipantSlot position
 export interface SelectedArenaPoint { field: ArenaPointField; index: number; }
 
 // Palette order + friendly labels.
@@ -70,6 +94,7 @@ export const ARENA_POINT_LABEL: Record<ArenaPointField, string> = {
   scoreMarker: 'Score Marker', repairPoint: 'Repair Point', guardPoint: 'Guard Point', rareCollectible: 'Rare Collectible',
   trapItem: 'Trap Item', collectionItem: 'Collectible', hintZone: 'Hint Zone', searchRadius: 'Search Radius',
   sealPoint: 'Seal Point', bossGate: 'Boss Gate', cluePoint: 'Clue Point', enemyGuard: 'Enemy Guard',
+  participant: 'Participant',
 };
 
 export const ARENA_POINT_COLOR: Record<ArenaPointField, string> = {
@@ -80,6 +105,7 @@ export const ARENA_POINT_COLOR: Record<ArenaPointField, string> = {
   scoreMarker: '#fde047', repairPoint: '#22d3ee', guardPoint: '#38bdf8', rareCollectible: '#e879f9',
   trapItem: '#f97316', collectionItem: '#ffffff', hintZone: '#c084fc', searchRadius: '#a78bfa',
   sealPoint: '#a78bfa', bossGate: '#7f1d1d', cluePoint: '#fcd34d', enemyGuard: '#fb7185',
+  participant: '#f0abfc',
 };
 
 // Which placement tools each activity type offers (drives the Arena tool buttons).
