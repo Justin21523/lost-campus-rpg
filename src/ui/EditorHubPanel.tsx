@@ -106,7 +106,7 @@ export const EditorHubPanel = () => {
   const [tab, setTab] = useState<HubTab>('sim');
 
   return (
-    <div className="pointer-events-auto absolute left-1/2 top-1/2 z-[80] flex h-[70vh] w-[44rem] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-violet-700/50 bg-slate-950/97 text-slate-200 shadow-2xl backdrop-blur-sm">
+    <div className="pointer-events-auto absolute left-1/2 top-1/2 z-[80] flex h-[88vh] max-h-[88vh] w-[64rem] max-w-[96vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-violet-700/50 bg-slate-950/97 text-slate-200 shadow-2xl backdrop-blur-sm">
       <div className="flex w-48 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60 p-2">
         <div className="mb-2 px-2 pt-1 text-sm font-bold text-violet-100">⚙ Editor Hub</div>
         {TABS.map((t) => (
@@ -120,8 +120,8 @@ export const EditorHubPanel = () => {
         ))}
         <div className="mt-auto px-1 pt-2 text-[10px] leading-relaxed text-slate-600">Phase A foundation. More tabs land as each system editor ships.</div>
       </div>
-      <div className="relative flex-1 overflow-y-auto p-5">
-        <button onClick={close} aria-label="Close" className="absolute right-3 top-3 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      <div className="relative min-w-0 flex-1 overflow-auto p-4 pr-10">
+        <button onClick={close} aria-label="Close" className="absolute right-3 top-3 z-10 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
         {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestHubPanel /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
       </div>
     </div>
