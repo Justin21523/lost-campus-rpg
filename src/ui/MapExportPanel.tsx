@@ -12,6 +12,7 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [includeEdits, setIncludeEdits] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
@@ -43,13 +44,15 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
 
   const runImport = (text: string) => {
     let parsed: unknown;
-    try { parsed = JSON.parse(text); } catch { flash('❌ Invalid JSON.'); return; }
+    try { parsed = JSON.parse(text); } catch { setImportMsg('❌ Invalid JSON.'); return; }
     let r: ReturnType<typeof applyMapImport>;
-    try { r = applyMapImport(parsed); } catch (e) { flash(`❌ Import error: ${(e as Error).message}`); return; }
-    if (r.error) { flash(`❌ ${r.error}`); return; }
+    try { r = applyMapImport(parsed); } catch (e) { setImportMsg(`❌ Import error: ${(e as Error).message}`); return; }
+    // Surface the full result to the console so it's easy to verify what was applied/skipped.
+    console.info('[MapImport] result:', r);
+    if (r.error) { setImportMsg(`❌ ${r.error}`); return; }
     const created = Object.entries(r.counts).map(([t, n]) => `${n} ${t}`).join(', ') || 'nothing';
-    const skipped = r.skipped.length ? ` · skipped ${r.skipped.length}` : '';
-    if (!r.ok || r.appliedAreas.length === 0) { flash(`Nothing imported${skipped}.`); return; }
+    const skipped = r.skipped.length ? ` · skipped ${r.skipped.length} (${[...new Set(r.skipped.map((s) => s.type))].join('/')})` : '';
+    if (!r.ok || r.appliedAreas.length === 0) { setImportMsg(`Nothing imported${skipped}. Is this a map-export JSON?`); return; }
     // The world only renders the player's CURRENT area, so jump to an applied area if needed —
     // that's what makes the import "immediately update the map".
     const player = usePlayerStore.getState();
@@ -58,9 +61,9 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
       const area = SEED_AREAS.find((a) => a.id === target);
       const sp = area?.spawnPoint ?? { x: 0, y: 1, z: 0 };
       player.travelToArea(target, sp);
-      flash(`✅ Imported ${created}; moved to ${area?.name ?? target}${skipped}.`);
+      setImportMsg(`✅ Imported ${created}; moved to ${area?.name ?? target}${skipped}.`);
     } else {
-      flash(`✅ Imported ${created} into the current area${skipped}.`);
+      setImportMsg(`✅ Imported ${created} into the current area${skipped}.`);
     }
   };
   const onPickFile = (f?: File | null) => {
@@ -108,6 +111,7 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">Import map JSON</p>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
         <button onClick={() => fileRef.current?.click()} className="w-full rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/30">📂 Load map JSON</button>
+        {importMsg && <p className="mt-2 rounded bg-slate-900/80 px-2 py-1 text-center text-[11px] text-emerald-200">{importMsg}</p>}
         <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Applies importable objects (npc / yokai / spawnYokai / trigger / decoration) to the editable layer of each existing area in the file. Authored-only types are reported as skipped. Reversible — clear via the editor Project tab.</p>
       </div>
     </div>
