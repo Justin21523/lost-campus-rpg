@@ -16,6 +16,11 @@ export const ExplorationPointConfigEditor = ({ trigger }: { trigger: EditorTrigg
       <Field label="relatedYokaiIds (,)"><input value={csv(ex.relatedYokaiIds)} onChange={(e) => set({ relatedYokaiIds: parseCsv(e.target.value) })} className={inp} /></Field>
       <Field label="relatedQuestIds (,)"><input value={csv(ex.relatedQuestIds)} onChange={(e) => set({ relatedQuestIds: parseCsv(e.target.value) })} className={inp} /></Field>
       <Field label="possibleEventIds (,)"><input value={csv(ex.possibleEventIds)} onChange={(e) => set({ possibleEventIds: parseCsv(e.target.value) })} className={inp} /></Field>
+      {/* Phase 101 — extra discovery grants */}
+      <Field label="expReward"><input type="number" min={0} value={ex.expReward ?? 0} onChange={(e) => set({ expReward: parseInt(e.target.value, 10) || 0 })} className={inp} /></Field>
+      <Field label="friendshipYokaiId"><input value={ex.friendshipYokaiId ?? ''} onChange={(e) => set({ friendshipYokaiId: e.target.value || undefined })} className={inp} /></Field>
+      <Field label="friendshipAmount"><input type="number" min={0} value={ex.friendshipAmount ?? 0} onChange={(e) => set({ friendshipAmount: parseInt(e.target.value, 10) || 0 })} className={inp} /></Field>
+      <Field label="setWorldFlags (,)"><input value={csv(ex.setWorldFlags)} onChange={(e) => set({ setWorldFlags: parseCsv(e.target.value) })} className={inp} /></Field>
       <Check label="consumeOnUse (fire once then disable)" checked={!!ex.consumeOnUse} onChange={(v) => set({ consumeOnUse: v })} />
     </div>
   );

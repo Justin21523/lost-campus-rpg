@@ -97,17 +97,33 @@ export const TriggerInspector = ({ trigger }: { trigger: EditorTrigger }) => {
         <div className="grid grid-cols-2 gap-2 rounded border border-pink-700/30 bg-pink-950/20 p-2">
           <Field label="itemId"><input value={itemPickupConfig(t).itemId ?? ''} onChange={(e) => set({ itemPickup: { ...itemPickupConfig(t), itemId: e.target.value || undefined } })} className={inp} /></Field>
           <Field label="quantity"><input type="number" min={1} value={itemPickupConfig(t).quantity ?? 1} onChange={(e) => set({ itemPickup: { ...itemPickupConfig(t), quantity: parseInt(e.target.value, 10) || 1 } })} className={inp} /></Field>
+          <Field label="pickupMessage"><input value={itemPickupConfig(t).pickupMessage ?? ''} onChange={(e) => set({ itemPickup: { ...itemPickupConfig(t), pickupMessage: e.target.value || undefined } })} className={`col-span-2 ${inp}`} /></Field>
         </div>
       )}
       {t.triggerType === 'dialogueTrigger' && (
-        <Field label="dialogueId (tree id)"><input value={dialogueConfig(t).dialogueId ?? ''} onChange={(e) => set({ dialogue: { dialogueId: e.target.value || undefined } })} className={inp} /></Field>
+        <div className="grid grid-cols-2 gap-2 rounded border border-sky-700/30 bg-sky-950/20 p-2">
+          <Field label="dialogueId (tree id)"><input value={dialogueConfig(t).dialogueId ?? ''} onChange={(e) => set({ dialogue: { ...dialogueConfig(t), dialogueId: e.target.value || undefined } })} className={inp} /></Field>
+          <Field label="startNodeId"><input value={dialogueConfig(t).startNodeId ?? ''} onChange={(e) => set({ dialogue: { ...dialogueConfig(t), startNodeId: e.target.value || undefined } })} className={inp} /></Field>
+          <Check label="onceOnly" checked={!!dialogueConfig(t).onceOnly} onChange={(v) => set({ dialogue: { ...dialogueConfig(t), onceOnly: v } })} />
+        </div>
       )}
       {t.triggerType === 'restPoint' && (
         <div className="grid grid-cols-2 gap-2 rounded border border-green-700/30 bg-green-950/20 p-2">
           <Field label="healAmount (0..1)"><input type="number" step={0.1} min={0} max={1} value={restPointConfig(t).healAmount ?? 1} onChange={(e) => set({ restPoint: { ...restPointConfig(t), healAmount: parseFloat(e.target.value) || 0 } })} className={inp} /></Field>
           <Field label="message"><input value={restPointConfig(t).message ?? ''} onChange={(e) => set({ restPoint: { ...restPointConfig(t), message: e.target.value } })} className={inp} /></Field>
+          <Check label="saveAfterRest" checked={!!restPointConfig(t).saveAfterRest} onChange={(v) => set({ restPoint: { ...restPointConfig(t), saveAfterRest: v } })} />
+          <Check label="cureStatus" checked={!!restPointConfig(t).cureStatus} onChange={(v) => set({ restPoint: { ...restPointConfig(t), cureStatus: v } })} />
         </div>
       )}
+
+      {/* Common on-fire grants (apply to ANY trigger type when it fires) */}
+      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">On-fire grants (any type)</div>
+      <div className="grid grid-cols-2 gap-2 rounded border border-slate-700/50 bg-slate-900/40 p-2">
+        <Field label="grantItemIds (,)"><input value={csv(t.grantItemIds)} onChange={(e) => set({ grantItemIds: parseCsv(e.target.value) })} className={inp} /></Field>
+        <Field label="grantExp"><input type="number" min={0} value={t.grantExp ?? 0} onChange={(e) => set({ grantExp: parseInt(e.target.value, 10) || 0 })} className={inp} /></Field>
+        <Field label="setWorldFlags (,)"><input value={csv(t.setWorldFlags)} onChange={(e) => set({ setWorldFlags: parseCsv(e.target.value) })} className={inp} /></Field>
+        <Field label="playDialogueId"><input value={t.playDialogueId ?? ''} onChange={(e) => set({ playDialogueId: e.target.value || undefined })} className={inp} /></Field>
+      </div>
 
       {/* Conditions */}
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Conditions</div>

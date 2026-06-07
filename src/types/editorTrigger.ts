@@ -43,6 +43,10 @@ export interface TravelGateConfig {
   unlockWorldFlag?: string;
   showOnMap?: boolean;
   gateStyle?: GateStyle;
+  // Phase 101 — a toll: consume an item to pass (runtime-enforced).
+  costItemId?: string;
+  costQuantity?: number;
+  confirmPrompt?: string;       // shown before travelling (metadata)
 }
 
 export interface ExplorationPointConfig {
@@ -52,6 +56,11 @@ export interface ExplorationPointConfig {
   relatedQuestIds?: string[];
   possibleEventIds?: string[];
   consumeOnUse?: boolean;
+  // Phase 101 — extra grants on discovery (runtime-enforced).
+  expReward?: number;
+  friendshipYokaiId?: string;
+  friendshipAmount?: number;
+  setWorldFlags?: string[];
 }
 
 export interface RandomEventTriggerConfig {
@@ -69,6 +78,8 @@ export interface BattleTriggerConfig {
   recommendedLevel?: number;
   battleIntroDialogueId?: string;
   canRepeat?: boolean;
+  ambush?: boolean;             // Phase 101 — enemy gets the first turn (metadata)
+  victoryWorldFlag?: string;    // Phase 101 — flag to set on victory (metadata)
 }
 
 export interface ActivityTriggerConfig {
@@ -77,12 +88,13 @@ export interface ActivityTriggerConfig {
   activityArenaId?: string;
   recommendedLevel?: number;
   showPreviewBeforeStart?: boolean;
+  rewardItemIds?: string[];     // Phase 101 — bonus items on completion (metadata)
 }
 
 // Simple configs for the new Phase 100 trigger types.
-export interface ItemPickupConfig { itemId?: string; quantity?: number }
-export interface DialogueTriggerConfig { dialogueId?: string }
-export interface RestPointConfig { healAmount?: number; message?: string }
+export interface ItemPickupConfig { itemId?: string; quantity?: number; pickupMessage?: string }
+export interface DialogueTriggerConfig { dialogueId?: string; startNodeId?: string; onceOnly?: boolean }
+export interface RestPointConfig { healAmount?: number; message?: string; saveAfterRest?: boolean; cureStatus?: boolean }
 
 export interface EditorTrigger {
   id: string;
@@ -109,6 +121,14 @@ export interface EditorTrigger {
   requiredPlayerLevel?: number;       // Phase 100
   onceOnly?: boolean;
   cooldownSeconds?: number;
+
+  // Phase 101 — common on-fire grants/effects, applied for ANY trigger type when it fires
+  // (after the type-specific behaviour). Lets any trigger hand out items / exp / flags /
+  // dialogue without bespoke config.
+  grantItemIds?: string[];
+  grantExp?: number;
+  setWorldFlags?: string[];
+  playDialogueId?: string;
 
   // ── Phase 100 nested config (preferred) ──
   travelGate?: TravelGateConfig;

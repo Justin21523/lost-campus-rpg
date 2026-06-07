@@ -42,6 +42,11 @@ export const TravelGateConfigEditor = ({ trigger }: { trigger: EditorTrigger }) 
       </>)}
       <Check label="showOnMap" checked={g.showOnMap !== false} onChange={(v) => set({ showOnMap: v })} />
 
+      {/* Phase 101 — toll: spend an item to pass */}
+      <Field label="costItemId (toll)"><input value={g.costItemId ?? ''} onChange={(e) => set({ costItemId: e.target.value || undefined })} className={inp} /></Field>
+      <Field label="costQuantity"><input type="number" min={1} value={g.costQuantity ?? 1} onChange={(e) => set({ costQuantity: parseInt(e.target.value, 10) || 1 })} className={inp} /></Field>
+      <Field label="confirmPrompt"><input value={g.confirmPrompt ?? ''} onChange={(e) => set({ confirmPrompt: e.target.value || undefined })} className={`col-span-2 ${inp}`} /></Field>
+
       <div className="col-span-2">
         <div className={lbl}>targetPosition (optional — overrides area spawn)</div>
         <div className="flex gap-1">

@@ -16,6 +16,9 @@ import { useQuestStore } from '../../stores/questStore';
 import { useUiStore } from '../../stores/uiStore';
 import { executeEffect } from '../executeEffect';
 import { notifyYokaiQuestProgress } from '../quest/yokaiQuestTracker';
+import { useProgressionStore } from '../../stores/progressionStore';
+import { useFriendshipStore } from '../../stores/friendshipStore';
+import { autoSave } from '../save/autoSave';
 import { startEncounterBattle, startPlacedBossBattle } from '../battle/startEncounterBattle';
 import { startEditorEncounter } from '../battle/startEditorEncounter';
 import { getEditorEncounter, getEditorEncounterByTrigger } from '../../stores/editorEncounterStore';
@@ -45,6 +48,14 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
         const questOk = !g.unlockQuestId || useQuestStore.getState().getQuestById(g.unlockQuestId)?.status === 'Completed';
         if (!(flagOk && questOk)) return { ok: false, message: g.lockedMessage || 'This gate is locked.' };
       }
+      // Phase 101 — toll: must own (and spend) the cost item to pass.
+      if (g.costItemId) {
+        const need = g.costQuantity ?? 1;
+        if (!opts?.test && useInventoryStore.getState().getItemQuantity(g.costItemId) < need) {
+          return { ok: false, message: `Need ${need}× ${g.costItemId} to pass.` };
+        }
+        if (!opts?.test) useInventoryStore.getState().removeItem(g.costItemId, need);
+      }
       const area = SEED_AREAS.find((a) => a.id === g.targetAreaId) ?? getGeneratedAreas().find((a) => a.id === g.targetAreaId);
       if (!area) return { ok: false, message: `Area not found: ${g.targetAreaId}` };
       useTransitionStore.getState().trigger();
@@ -69,6 +80,10 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
       (ex.rewardItemIds ?? []).forEach((itemId) => useInventoryStore.getState().addItem(itemId, 1));
       (ex.relatedYokaiIds ?? []).forEach((yid) => useCodexStore.getState().unlockYokai(yid));
       (ex.possibleEventIds ?? []).forEach((ruleId) => useRandomEventStore.getState().tryTrigger('explorationPoint', { zoneId: t.zoneId, ruleId }));
+      // Phase 101 — extra discovery grants.
+      if (ex.expReward) useProgressionStore.getState().addExp(ex.expReward);
+      if (ex.friendshipYokaiId) useFriendshipStore.getState().addFriendship(ex.friendshipYokaiId, ex.friendshipAmount ?? 10);
+      (ex.setWorldFlags ?? []).forEach((f) => useFlagStore.getState().setFlag(f));
       useDialogueStore.getState().startDialogue('dialogue_exploration_discovery');
       if (ex.consumeOnUse) useEditorTriggerStore.getState().markFired(t.id);
       message = ex.discoveryText ? `explored: ${ex.discoveryText}` : 'explored';
@@ -80,22 +95,23 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
       break;
     }
     case 'restPoint': {
-      const pct = restPointConfig(t).healAmount ?? 1.0;
-      useEncounterStore.getState().healAllMembers(pct);
-      message = restPointConfig(t).message || 'rested';
+      const rp = restPointConfig(t);
+      useEncounterStore.getState().healAllMembers(rp.healAmount ?? 1.0);
+      if (rp.saveAfterRest && !opts?.test) autoSave();
+      message = rp.message || 'rested';
       break;
     }
     case 'itemPickup': {
       const ip = itemPickupConfig(t);
       if (!ip.itemId) return { ok: false, message: 'Missing itemId' };
       useInventoryStore.getState().addItem(ip.itemId, ip.quantity ?? 1);
-      message = `got ${ip.itemId} ×${ip.quantity ?? 1}`;
+      message = ip.pickupMessage || `got ${ip.itemId} ×${ip.quantity ?? 1}`;
       break;
     }
     case 'dialogueTrigger': {
       const dc = dialogueConfig(t);
       if (!dc.dialogueId) return { ok: false, message: 'Missing dialogueId' };
-      useDialogueStore.getState().startDialogue(dc.dialogueId);
+      useDialogueStore.getState().startDialogue(dc.dialogueId, dc.startNodeId);
       message = 'dialogue';
       break;
     }
@@ -151,10 +167,19 @@ export function fireEditorTrigger(t: EditorTrigger | undefined, opts?: { test?: 
     }
   }
 
+  // Phase 101 — common on-fire grants, applied for ANY trigger type after its behaviour.
+  if (!opts?.test) {
+    (t.grantItemIds ?? []).forEach((itemId) => useInventoryStore.getState().addItem(itemId, 1));
+    if (t.grantExp) useProgressionStore.getState().addExp(t.grantExp);
+    (t.setWorldFlags ?? []).forEach((f) => useFlagStore.getState().setFlag(f));
+    if (t.playDialogueId) useDialogueStore.getState().startDialogue(t.playDialogueId);
+  }
+
   if (!opts?.test && (t.onceOnly || (t.cooldownSeconds ?? 0) > 0)) {
     useEditorTriggerStore.getState().markFired(t.id);
   }
   // Any trigger fire may satisfy an editor quest objective (inspect / gate / event / item…).
   notifyYokaiQuestProgress();
+  if (!opts?.test) autoSave();
   return { ok: true, message };
 }
