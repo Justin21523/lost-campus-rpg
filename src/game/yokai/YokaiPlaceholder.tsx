@@ -9,11 +9,13 @@ interface YokaiPlaceholderProps {
   name: string;
   position: [number, number, number];
   color: string;
+  motion?: string;
+  promptVerb?: string; // interaction prompt verb (e.g. 'Observe', 'Talk to')
 }
 
 // Field yokai: observe sensor + discovered state; visuals come from YokaiRenderer
 // (Phase 33 model-replacement pipeline).
-export const YokaiPlaceholder = ({ yokaiId, name, position, color }: YokaiPlaceholderProps) => {
+export const YokaiPlaceholder = ({ yokaiId, name, position, color, motion, promptVerb = 'Observe' }: YokaiPlaceholderProps) => {
   const setTarget = useInteractionStore((state) => state.setTarget);
   const clearTarget = useInteractionStore((state) => state.clearTarget);
   const discovered = useCodexStore((state) => state.unlockedYokaiIds.includes(yokaiId));
@@ -26,7 +28,7 @@ export const YokaiPlaceholder = ({ yokaiId, name, position, color }: YokaiPlaceh
           args={[1.5, 1.5, 1.5]}
           sensor
           onIntersectionEnter={() => {
-            setTarget(yokaiId, 'yokai', `Observe ${name}`);
+            setTarget(yokaiId, 'yokai', `${promptVerb} ${name}`);
             useFriendshipStore.getState().markSeen(yokaiId);
           }}
           onIntersectionExit={() => clearTarget(yokaiId)}
@@ -38,6 +40,7 @@ export const YokaiPlaceholder = ({ yokaiId, name, position, color }: YokaiPlaceh
         colorOverride={color}
         labelOverride={name}
         tags={{ isDiscovered: discovered }}
+        motion={motion}
       />
     </RigidBody>
   );

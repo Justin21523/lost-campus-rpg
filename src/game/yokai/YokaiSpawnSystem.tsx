@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { getSpawnRulesForArea, YOKAI_SPAWN_RULES } from '../../data/spawnRules';
 import { SEED_YOKAI } from '../../data/yokai';
+import { getYokaiDefinition } from '../../data/yokaiDefinitions';
 import { useCodexStore } from '../../stores/codexStore';
 import { useDailyQuestStore } from '../../stores/dailyQuestStore';
 import { useFlagStore } from '../../stores/flagStore';
@@ -16,6 +17,9 @@ import type {
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { YokaiPlaceholder } from './YokaiPlaceholder';
 import { getGeneratedSpawnRulesForArea } from '../generation/runtime/generatedRuntime';
+import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
+import { objKey } from '../edit/sceneEditMerge';
+import { YokaiRenderer } from './YokaiRenderer';
 
 interface YokaiSpawnSystemProps {
   areaId: string;
@@ -39,7 +43,13 @@ function ruleMatchesWeather(rule: YokaiSpawnRuleDef, weather: YokaiSpawnWeatherC
 }
 
 function getRuleYokaiName(rule: YokaiSpawnRuleDef): string {
-  return SEED_YOKAI.find((yokai) => yokai.id === rule.yokaiId)?.commonEnglishName ?? rule.name;
+  // Prefer the seed table, then the runtime registry (so LLM-designed yokai show
+  // their real name instead of the spawn-rule placeholder), then the rule label.
+  return (
+    SEED_YOKAI.find((yokai) => yokai.id === rule.yokaiId)?.commonEnglishName ??
+    getYokaiDefinition(rule.yokaiId)?.commonEnglishName ??
+    rule.name
+  );
 }
 
 export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
@@ -89,22 +99,25 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
         const name = getRuleYokaiName(rule);
         if (rule.behaviorType === 'hostile' || rule.behaviorType === 'boss') {
           return (
-            <EncounterTrigger
+            <EditablePlacement
               key={rule.id}
-              enemyId={rule.yokaiId}
-              position={rule.position}
-              label={`Hostile ${name} [E]`}
+              objKey={objKey(areaId, 'trigger', `spawn_enc_${rule.id}`)}
+              basePosition={rule.position}
+              proxy={<ProxyBox size={[1.4, 1.6, 1.4]} color="#ef4444" />}
+              editVisual={<YokaiRenderer yokaiId={rule.yokaiId} purpose="field" labelOverride={name} />}
+              render={(m) => <EncounterTrigger enemyId={rule.yokaiId} position={m.position} label={`Hostile ${name} [E]`} />}
             />
           );
         }
 
         return (
-          <YokaiPlaceholder
+          <EditablePlacement
             key={rule.id}
-            yokaiId={rule.yokaiId}
-            name={name}
-            position={rule.position}
-            color={rule.color}
+            objKey={objKey(areaId, 'yokai', `spawn_${rule.id}`)}
+            basePosition={rule.position}
+            proxy={<ProxyBox size={[1, 1.6, 1]} color="#e879f9" />}
+            editVisual={<YokaiRenderer yokaiId={rule.yokaiId} purpose="field" colorOverride={rule.color} labelOverride={name} />}
+            render={(m) => <YokaiPlaceholder yokaiId={rule.yokaiId} name={name} position={m.position} color={rule.color} />}
           />
         );
       })}

@@ -18,12 +18,14 @@ const GlbInner = ({ asset, motion }: { asset: ModelAsset; motion: string }) => {
   const ref = useRef<Group>(null);
   const { actions, names } = useAnimations(animations, ref);
 
-  // Phase 46: clip index comes from the asset's clip map; unassigned motions play
-  // a random clip per instance (variety) so every yokai isn't identical.
+  // Phase 46/C: resolve the clip to play. Priority: an exact track name (the Edit-Mode
+  // animation picker stores the model's real clip name) → the asset's clip map → a random
+  // clip per instance (variety) so unset yokai aren't all identical.
   const [randSeed] = useState(() => Math.floor(Math.random() * 1_000_003));
   const count = names.length;
+  const byName = names.indexOf(motion);
   const assigned = asset.clips[motion];
-  const clipIndex = assigned !== undefined ? assigned : (count ? randSeed % count : 0);
+  const clipIndex = byName >= 0 ? byName : assigned !== undefined ? assigned : (count ? randSeed % count : 0);
 
   useEffect(() => {
     const name = names[clipIndex] ?? names[0];

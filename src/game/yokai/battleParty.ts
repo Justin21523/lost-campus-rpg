@@ -6,6 +6,15 @@ import { getYokaiDefinition } from '../../data/yokaiDefinitions';
 import { getYokaiModelProfile } from '../../data/yokaiModelProfiles';
 import { getYokaiSkill } from '../../data/yokaiSkills';
 import { computeStatsAtLevel } from './yokaiInstanceFactory';
+import { BATTLE_SKILL_TYPES } from './battleSkills';
+
+// Phase 62 — battle-usable learned skills (field/utility skills hidden in combat).
+function battleSkillIds(learnedSkillIds: string[]): string[] {
+  return learnedSkillIds.filter((id) => {
+    const sk = getYokaiSkill(id);
+    return !!sk && BATTLE_SKILL_TYPES.has(sk.skillType);
+  });
+}
 
 export const PLAYER_MEMBER_ID = '__player__';
 
@@ -46,10 +55,15 @@ export function buildBattleMembers(): BattleMember[] {
       spirit: stats.spirit,
       speed: stats.speed,
       soul: 0,
+      sp: 20 + Math.round(stats.spirit),
+      maxSp: 20 + Math.round(stats.spirit),
       guarding: false,
       fainted: false,
       color,
       soultimateSkillId: pickSoultimate(inst.learnedSkillIds),
+      learnedSkillIds: battleSkillIds(inst.learnedSkillIds),
+      cooldowns: {},
+      statuses: [],
       roles: def.roles,
       tribe: def.tribeByGame?.['mainline'] ?? undefined,
     });
@@ -70,10 +84,15 @@ export function buildBattleMembers(): BattleMember[] {
       spirit: Math.round(p.attack * 0.8),
       speed: 10,
       soul: 0,
+      sp: 20 + Math.round(p.attack * 0.8),
+      maxSp: 20 + Math.round(p.attack * 0.8),
       guarding: false,
       fainted: false,
       color: '#22d3ee',
       soultimateSkillId: null,
+      learnedSkillIds: [],
+      cooldowns: {},
+      statuses: [],
       roles: [],
     });
   }
