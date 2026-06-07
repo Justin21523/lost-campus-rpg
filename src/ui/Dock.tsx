@@ -43,6 +43,7 @@ const DEV: DockItem[] = [
   { id: 'modelStudio', label: 'Model Studio', icon: <FlaskConical className="h-5 w-5" /> },
   { id: 'spawnDebug', label: 'Spawns', icon: <Bug className="h-5 w-5" /> },
   { id: 'devData', label: 'Dev Data', icon: <Database className="h-5 w-5" /> },
+  { id: 'mapExport', label: 'Map Export', icon: <MapIcon className="h-5 w-5" /> },
 ];
 
 const DockButton = ({ item, active, onClick }: { item: DockItem; active: boolean; onClick: () => void }) => (

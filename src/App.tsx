@@ -12,6 +12,7 @@ import { CampaignEndingOverlay } from './ui/CampaignEndingOverlay';
 import { CampaignMilestoneToast } from './ui/CampaignMilestoneToast';
 import { CampaignController } from './game/campaign/CampaignController';
 import { SaveSlotsPanel } from './ui/SaveLoadHUD';
+import { MapExportPanel } from './ui/MapExportPanel';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -452,6 +453,9 @@ const App: React.FC = () => {
 
       {/* Phase 102: multi-slot save / load */}
       <SaveSlotsPanel isOpen={activePanel === 'saveSlots'} onClose={closePanel} />
+
+      {/* Phase 104: map data export for AI level design */}
+      {isDeveloperToolsEnabled && <MapExportPanel isOpen={activePanel === 'mapExport'} onClose={closePanel} />}
 
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />

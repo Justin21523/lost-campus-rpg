@@ -34,7 +34,8 @@ export type PanelId =
   | 'generatedYokaiReview'
   | 'aiTools'
   | 'activity'
-  | 'saveSlots';
+  | 'saveSlots'
+  | 'mapExport';
 
 interface UiState {
   activePanel: PanelId | null;
