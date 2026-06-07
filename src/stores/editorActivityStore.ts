@@ -54,6 +54,32 @@ function withPoint(ea: EditorActivity, field: ArenaPointField, index: number, po
         else if (pos && a.hideSeekConfig.targets[index]) a.hideSeekConfig.targets[index].position = pos;
       }
       break;
+    // ── Phase 102: race zones (config-backed) ──
+    case 'speedBoost': if (a.raceConfig) a.raceConfig.speedBoostZones = arr([...a.raceConfig.speedBoostZones]); break;
+    case 'slowZone': if (a.raceConfig) a.raceConfig.slowZones = arr([...a.raceConfig.slowZones]); break;
+    // ── Phase 102: arena-metadata Vec3[] points ──
+    case 'eliteSpawn': a.arena.eliteEnemySpawnPoints = arr([...(a.arena.eliteEnemySpawnPoints ?? [])]); break;
+    case 'scoreMarker': a.arena.scoreMarkers = arr([...(a.arena.scoreMarkers ?? [])]); break;
+    case 'repairPoint': a.arena.repairPoints = arr([...(a.arena.repairPoints ?? [])]); break;
+    case 'guardPoint': a.arena.guardPoints = arr([...(a.arena.guardPoints ?? [])]); break;
+    case 'rareCollectible': a.arena.rareCollectiblePoints = arr([...(a.arena.rareCollectiblePoints ?? [])]); break;
+    case 'trapItem': a.arena.trapItemPoints = arr([...(a.arena.trapItemPoints ?? [])]); break;
+    case 'collectionItem': a.arena.collectionItemPositions = arr([...(a.arena.collectionItemPositions ?? [])]); break;
+    case 'hintZone': a.arena.hintZones = arr([...(a.arena.hintZones ?? [])]); break;
+    case 'searchRadius': a.arena.searchRadiusMarkers = arr([...(a.arena.searchRadiusMarkers ?? [])]); break;
+    case 'sealPoint': a.arena.sealPoints = arr([...(a.arena.sealPoints ?? [])]); break;
+    case 'cluePoint': a.arena.cluePoints = arr([...(a.arena.cluePoints ?? [])]); break;
+    case 'enemyGuard': a.arena.enemyGuardPoints = arr([...(a.arena.enemyGuardPoints ?? [])]); break;
+    case 'bossGate': a.arena.bossGatePosition = op === 'remove' ? undefined : (pos ?? a.arena.bossGatePosition ?? focus()); break;
+    // ── Phase 102: safe zones ({center,size}) ──
+    case 'safeZone': {
+      const list = [...a.arena.safeZones];
+      if (op === 'add') list.push({ center: pos ?? focus(), size: { x: 4, y: 3, z: 4 } });
+      else if (op === 'remove') list.splice(index, 1);
+      else if (pos && list[index]) list[index] = { ...list[index], center: pos };
+      a.arena.safeZones = list;
+      break;
+    }
   }
   return a;
 }

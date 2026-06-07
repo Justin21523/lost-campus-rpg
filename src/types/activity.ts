@@ -48,7 +48,8 @@ export type ActivityObjectiveType =
   | 'surviveTime'
   | 'findTarget'
   | 'completeCheckpoints'
-  | 'solvePuzzle';
+  | 'solvePuzzle'
+  | 'scorePoints'; // Phase 102
 
 export type ActivityRewardType =
   | 'item'
@@ -232,6 +233,22 @@ export interface ActivityArenaConfig {
   enemySpawnPoints: Vec3[];
   hazardZones: { center: Vec3; size: Vec3 }[];
   safeZones: { center: Vec3; size: Vec3 }[];
+  // Phase 102 — extra editor-placeable points (all optional → runtime-safe). The live
+  // simulations don't read all of these yet; they are saved as editor data + visualised and
+  // round-trip via project export, ready for future sim wiring.
+  eliteEnemySpawnPoints?: Vec3[];
+  scoreMarkers?: Vec3[];
+  repairPoints?: Vec3[];
+  guardPoints?: Vec3[];
+  rareCollectiblePoints?: Vec3[];
+  trapItemPoints?: Vec3[];
+  collectionItemPositions?: Vec3[];
+  hintZones?: Vec3[];
+  searchRadiusMarkers?: Vec3[];
+  sealPoints?: Vec3[];
+  cluePoints?: Vec3[];
+  enemyGuardPoints?: Vec3[];
+  bossGatePosition?: Vec3;
   debugLabel: string;
 }
 

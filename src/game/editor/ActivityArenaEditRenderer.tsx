@@ -4,11 +4,12 @@ import { Text, TransformControls } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Vec3 } from '../../types/activity';
 import type { ArenaPointField, EditorActivity } from '../../types/editorActivity';
+import { ARENA_POINT_COLOR } from '../../types/editorActivity';
 import { useUiStore } from '../../stores/uiStore';
 import { useEditorActivityStore } from '../../stores/editorActivityStore';
 
-// Phase 93 — visualizes the SELECTED editor activity's arena + config spatial points in the
-// world (edit mode) and lets you drag each one with a gizmo (writes back to the config).
+// Phase 93 / Phase 102 — visualizes the SELECTED editor activity's arena + config spatial points
+// in the world (edit mode) and lets you drag each one with a gizmo (writes back to the config).
 
 const v = (p: Vec3): [number, number, number] => [p.x, p.y, p.z];
 
@@ -17,18 +18,42 @@ interface PointDesc { field: ArenaPointField; index: number; pos: Vec3; color: s
 function collectPoints(ea: EditorActivity): PointDesc[] {
   const a = ea.arena;
   const pts: PointDesc[] = [];
-  a.startPositions.forEach((p, i) => pts.push({ field: 'start', index: i, pos: p, color: '#22c55e' }));
-  if (a.finishLinePosition) pts.push({ field: 'finish', index: 0, pos: a.finishLinePosition, color: '#facc15' });
-  a.checkpointPositions.forEach((p, i) => pts.push({ field: 'checkpoint', index: i, pos: p, color: '#a78bfa' }));
-  a.itemSpawnPoints.forEach((p, i) => pts.push({ field: 'itemSpawn', index: i, pos: p, color: '#fbbf24' }));
-  a.enemySpawnPoints.forEach((p, i) => pts.push({ field: 'enemySpawn', index: i, pos: p, color: '#ef4444' }));
-  ea.raceConfig?.itemBoxPositions.forEach((p, i) => pts.push({ field: 'raceItemBox', index: i, pos: p, color: '#f59e0b' }));
-  ea.rushConfig?.enemySpawnPoints.forEach((p, i) => pts.push({ field: 'rushSpawn', index: i, pos: p, color: '#ef4444' }));
-  if (ea.defenseConfig) pts.push({ field: 'defenseCore', index: 0, pos: ea.defenseConfig.corePosition, color: '#dc2626' });
-  ea.defenseConfig?.spawnPoints.forEach((p, i) => pts.push({ field: 'defenseSpawn', index: i, pos: p, color: '#ef4444' }));
-  if (ea.collectionConfig) pts.push({ field: 'collectionCenter', index: 0, pos: ea.collectionConfig.spawnArea.center, color: '#22d3ee' });
-  ea.hideSeekConfig?.targets.forEach((t, i) => pts.push({ field: 'hideTarget', index: i, pos: t.position, color: '#ec4899' }));
-  pts.push({ field: 'boundsCenter', index: 0, pos: a.bounds.center, color: '#38bdf8' });
+  const push = (field: ArenaPointField, pos: Vec3, index: number) => pts.push({ field, index, pos, color: ARENA_POINT_COLOR[field] });
+  const list = (field: ArenaPointField, arr?: Vec3[]) => (arr ?? []).forEach((p, i) => push(field, p, i));
+
+  a.startPositions.forEach((p, i) => push('start', p, i));
+  if (a.finishLinePosition) push('finish', a.finishLinePosition, 0);
+  a.checkpointPositions.forEach((p, i) => push('checkpoint', p, i));
+  list('itemSpawn', a.itemSpawnPoints);
+  list('enemySpawn', a.enemySpawnPoints);
+  // race config-backed
+  list('raceItemBox', ea.raceConfig?.itemBoxPositions);
+  list('speedBoost', ea.raceConfig?.speedBoostZones);
+  list('slowZone', ea.raceConfig?.slowZones);
+  // enemy rush
+  list('rushSpawn', ea.rushConfig?.enemySpawnPoints);
+  // defense
+  if (ea.defenseConfig) push('defenseCore', ea.defenseConfig.corePosition, 0);
+  list('defenseSpawn', ea.defenseConfig?.spawnPoints);
+  // collection / hide&seek config-backed
+  if (ea.collectionConfig) push('collectionCenter', ea.collectionConfig.spawnArea.center, 0);
+  ea.hideSeekConfig?.targets.forEach((t, i) => push('hideTarget', t.position, i));
+  // Phase 102 arena-metadata points
+  list('eliteSpawn', a.eliteEnemySpawnPoints);
+  list('scoreMarker', a.scoreMarkers);
+  list('repairPoint', a.repairPoints);
+  list('guardPoint', a.guardPoints);
+  list('rareCollectible', a.rareCollectiblePoints);
+  list('trapItem', a.trapItemPoints);
+  list('collectionItem', a.collectionItemPositions);
+  list('hintZone', a.hintZones);
+  list('searchRadius', a.searchRadiusMarkers);
+  list('sealPoint', a.sealPoints);
+  list('cluePoint', a.cluePoints);
+  list('enemyGuard', a.enemyGuardPoints);
+  a.safeZones.forEach((z, i) => push('safeZone', z.center, i));
+  if (a.bossGatePosition) push('bossGate', a.bossGatePosition, 0);
+  push('boundsCenter', a.bounds.center, 0);
   return pts;
 }
 

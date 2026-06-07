@@ -7,6 +7,19 @@ import type { EnemyRushConfig } from './activityEnemyRush';
 import type { DefenseZoneConfig } from './activityDefense';
 import type { CollectionRushConfig } from './activityCollection';
 import type { HideAndSeekConfig } from './activityHideSeek';
+import type { YokaiRole } from './yokai';
+
+// Phase 102 — who can take part in an activity (editor metadata; min/max/roles also mirror
+// into def.minParticipants/maxParticipants/allowedYokaiRoles for the runtime participant build).
+export interface EditorActivityParticipantRule {
+  minPlayerYokai?: number;
+  maxPlayerYokai?: number;
+  npcYokaiIds?: string[];
+  enemyYokaiIds?: string[];
+  allowedRoles?: YokaiRole[];
+  requiredLevel?: number;
+  aiProfileIds?: string[];
+}
 
 // Phase 93 — an Editor-authored activity bundle: definition + arena + (one) type-specific
 // config + objectives + rewards + trigger rule. Resolved at runtime by the merge accessors
@@ -22,13 +35,77 @@ export interface EditorActivity {
   objectives: ActivityObjective[];
   rewards: ActivityReward[];
   triggerRule?: ActivityTriggerRule;
+  // Phase 102 — editor-only metadata.
+  code?: string;
+  participantRule?: EditorActivityParticipantRule;
+  desiredTone?: string;            // LLM director tone hint
+  allowedCommentaryTypes?: string[]; // LLM commentary kinds the director may use
 }
 
 // Which arena/config spatial point is selected (drives the world gizmo + panel highlight).
 export type ArenaPointField =
   | 'start' | 'checkpoint' | 'itemSpawn' | 'enemySpawn' | 'finish' | 'boundsCenter'
-  | 'defenseCore' | 'collectionCenter' | 'raceItemBox' | 'hideTarget' | 'rushSpawn' | 'defenseSpawn';
+  | 'defenseCore' | 'collectionCenter' | 'raceItemBox' | 'hideTarget' | 'rushSpawn' | 'defenseSpawn'
+  // Phase 102 — config-backed race zones + arena-metadata points.
+  | 'speedBoost' | 'slowZone' | 'safeZone' | 'eliteSpawn' | 'scoreMarker' | 'repairPoint' | 'guardPoint'
+  | 'rareCollectible' | 'trapItem' | 'collectionItem' | 'hintZone' | 'searchRadius' | 'sealPoint'
+  | 'bossGate' | 'cluePoint' | 'enemyGuard';
 export interface SelectedArenaPoint { field: ArenaPointField; index: number; }
+
+// Palette order + friendly labels.
+export const ACTIVITY_TYPES: ActivityType[] = [
+  'race', 'itemRace', 'enemyRush', 'defenseZone', 'collectionRush', 'hideAndSeek', 'bossPreparation',
+];
+export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
+  race: 'Race', itemRace: 'Item Race', enemyRush: 'Enemy Rush', defenseZone: 'Defense Zone',
+  collectionRush: 'Collection Rush', hideAndSeek: 'Hide & Seek', puzzleSprint: 'Puzzle Sprint',
+  dispatchChallenge: 'Dispatch Challenge', bossPreparation: 'Boss Preparation',
+};
+
+export const ARENA_POINT_LABEL: Record<ArenaPointField, string> = {
+  start: 'Start', checkpoint: 'Checkpoint', itemSpawn: 'Item Spawn', enemySpawn: 'Enemy Spawn',
+  finish: 'Finish', boundsCenter: 'Bounds Center', defenseCore: 'Defense Core', collectionCenter: 'Collection Center',
+  raceItemBox: 'Item Box', hideTarget: 'Hidden Target', rushSpawn: 'Enemy Spawn', defenseSpawn: 'Wave Spawn',
+  speedBoost: 'Speed Boost', slowZone: 'Slow Zone', safeZone: 'Safe Zone', eliteSpawn: 'Elite Spawn',
+  scoreMarker: 'Score Marker', repairPoint: 'Repair Point', guardPoint: 'Guard Point', rareCollectible: 'Rare Collectible',
+  trapItem: 'Trap Item', collectionItem: 'Collectible', hintZone: 'Hint Zone', searchRadius: 'Search Radius',
+  sealPoint: 'Seal Point', bossGate: 'Boss Gate', cluePoint: 'Clue Point', enemyGuard: 'Enemy Guard',
+};
+
+export const ARENA_POINT_COLOR: Record<ArenaPointField, string> = {
+  start: '#22c55e', finish: '#facc15', checkpoint: '#3b82f6', itemSpawn: '#fbbf24', enemySpawn: '#ef4444',
+  boundsCenter: '#38bdf8', defenseCore: '#f59e0b', collectionCenter: '#ffffff', raceItemBox: '#a855f7',
+  hideTarget: '#94a3b8', rushSpawn: '#ef4444', defenseSpawn: '#ef4444',
+  speedBoost: '#10b981', slowZone: '#6366f1', safeZone: '#34d399', eliteSpawn: '#b91c1c',
+  scoreMarker: '#fde047', repairPoint: '#22d3ee', guardPoint: '#38bdf8', rareCollectible: '#e879f9',
+  trapItem: '#f97316', collectionItem: '#ffffff', hintZone: '#c084fc', searchRadius: '#a78bfa',
+  sealPoint: '#a78bfa', bossGate: '#7f1d1d', cluePoint: '#fcd34d', enemyGuard: '#fb7185',
+};
+
+// Which placement tools each activity type offers (drives the Arena tool buttons).
+export function pointFieldsForType(type: ActivityType): ArenaPointField[] {
+  switch (type) {
+    case 'race': case 'itemRace':
+      return ['start', 'finish', 'checkpoint', 'speedBoost', 'slowZone', 'raceItemBox', 'boundsCenter'];
+    case 'enemyRush':
+      return ['boundsCenter', 'rushSpawn', 'eliteSpawn', 'safeZone', 'scoreMarker'];
+    case 'defenseZone':
+      return ['boundsCenter', 'defenseCore', 'defenseSpawn', 'repairPoint', 'guardPoint'];
+    case 'collectionRush':
+      return ['boundsCenter', 'collectionCenter', 'collectionItem', 'rareCollectible', 'trapItem'];
+    case 'hideAndSeek':
+      return ['boundsCenter', 'hideTarget', 'hintZone', 'searchRadius'];
+    case 'bossPreparation':
+      return ['boundsCenter', 'sealPoint', 'bossGate', 'cluePoint', 'enemyGuard'];
+    default:
+      return ['boundsCenter', 'start'];
+  }
+}
+
+// Whether a point field holds a single Vec3 (vs a list).
+export const SINGLE_POINT_FIELDS: ReadonlySet<ArenaPointField> = new Set<ArenaPointField>([
+  'finish', 'boundsCenter', 'defenseCore', 'collectionCenter', 'bossGate',
+]);
 
 function objectiveTypeFor(type: ActivityType): ActivityObjectiveType {
   switch (type) {
