@@ -555,17 +555,17 @@ const App: React.FC = () => {
 
       {creationFailed && (
         <div className="absolute inset-0 z-[210] flex flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center text-slate-100">
-          <p className="text-xl font-bold">Graphics couldn't start</p>
-          <p className="max-w-md text-sm leading-relaxed text-slate-300">
-            The GPU context failed to create (usually after repeated out-of-memory losses). If this
-            keeps happening, the most reliable fix is to <b>fully close this browser tab and open a
-            new one</b>. Quality is now <b className="text-emerald-300">Low</b>. The button below drops your
-            imported/placed models (the usual memory hog) so the next load is light.
+          <p className="text-xl font-bold">WebGL / GPU is disabled in your browser</p>
+          <p className="max-w-lg text-sm leading-relaxed text-slate-300">
+            The browser is rendering in software — WebGL is off, so the 3D view can't start. Open
+            <b> chrome://gpu</b> to confirm. To fix it:
           </p>
-          <div className="flex gap-2">
-            <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Reload</button>
-            <button onClick={clearEditsAndReload} className="rounded-md border border-amber-600 bg-amber-600/25 px-4 py-1.5 text-sm font-semibold hover:bg-amber-600/40">Clear placements &amp; reload</button>
-          </div>
+          <ul className="max-w-lg space-y-1 text-left text-[13px] text-slate-300">
+            <li>1. <b>Settings → System →</b> turn ON “Use graphics acceleration when available”, then <b>Relaunch</b>.</li>
+            <li>2. <b>chrome://flags →</b> set “Override software rendering list” to <b>Enabled</b>, then Relaunch.</li>
+            <li>3. If you opened this inside VS Code's preview, open <b>http://localhost:3000 in a real Chrome/Edge window</b> instead.</li>
+          </ul>
+          <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Reload after enabling</button>
         </div>
       )}
     </div>
