@@ -11,6 +11,7 @@ import { openQuestOffer } from '../../game/quest/questOfferDialogue';
 import { getNpcProfile, SEED_NPCS } from '../../data/npcs';
 import { useEditorNpcStore } from '../../stores/editorNpcStore';
 import { Field, inp, csv, parseCsv, useQuestIds, useAreaIds } from './triggerEditorShared';
+import { IdSelect, IdMultiPicker } from './idPickers';
 import { QuestObjectiveEditor } from './QuestObjectiveEditor';
 import { QuestRewardEditor } from './QuestRewardEditor';
 import { QuestFlowPreview } from './QuestFlowPreview';
@@ -31,7 +32,9 @@ export const QuestInspector = ({ eq }: { eq: EditorQuest }) => {
   const valid = validateQuestLive(eq);
   const questIds = useQuestIds();
   const areaIds = useAreaIds();
-  const npcIds = [...SEED_NPCS.map((n) => n.id), ...editorNpcs.map((n) => n.id)];
+  const npcOptions = [...SEED_NPCS.map((n) => ({ id: n.id, label: n.name })), ...editorNpcs.map((n) => ({ id: n.id, label: n.displayName }))];
+  const questOptions = questIds.filter((id) => id !== eq.id).map((id) => ({ id, label: id }));
+  const areaOptions = areaIds.map((id) => ({ id, label: id }));
 
   const sync = () => { const n = syncEditorQuests(); setMsg(`✅ Synced ${n} editor quest(s) into the game.`); };
   const test = () => {
@@ -60,9 +63,6 @@ export const QuestInspector = ({ eq }: { eq: EditorQuest }) => {
       )}
 
       {/* identity */}
-      <datalist id="quest-npc-ids">{npcIds.map((id) => <option key={id} value={id} />)}</datalist>
-      <datalist id="quest-quest-ids">{questIds.map((id) => <option key={id} value={id} />)}</datalist>
-      <datalist id="quest-area-ids">{areaIds.map((id) => <option key={id} value={id} />)}</datalist>
       <div className="grid grid-cols-2 gap-2">
         <Field label="title"><input value={eq.title} onChange={(e) => set({ title: e.target.value })} className={inp} /></Field>
         <Field label="code"><input value={eq.code} onChange={(e) => set({ code: e.target.value })} className={inp} /></Field>
@@ -73,8 +73,8 @@ export const QuestInspector = ({ eq }: { eq: EditorQuest }) => {
         </Field>
         <Field label="recommendedLevel"><input type="number" min={1} value={eq.recommendedLevel} onChange={(e) => set({ recommendedLevel: parseInt(e.target.value, 10) || 1 })} className={inp} /></Field>
         <Field label="description"><input value={eq.description} onChange={(e) => set({ description: e.target.value })} className={`col-span-2 ${inp}`} /></Field>
-        <Field label="startingNPCId (giver)"><input list="quest-npc-ids" value={eq.startingNPCId ?? ''} onChange={(e) => set({ startingNPCId: e.target.value || undefined })} className={inp} /></Field>
-        <Field label="prerequisiteQuestIds (,)"><input list="quest-quest-ids" value={csv(eq.prerequisiteQuestIds)} onChange={(e) => set({ prerequisiteQuestIds: parseCsv(e.target.value) })} className={inp} /></Field>
+        <Field label="startingNPCId (giver)"><IdSelect value={eq.startingNPCId} onChange={(v) => set({ startingNPCId: v })} options={npcOptions} placeholder="(no giver — board)" /></Field>
+        <Field label="prerequisiteQuestIds"><IdMultiPicker ids={eq.prerequisiteQuestIds} onChange={(v) => set({ prerequisiteQuestIds: v })} options={questOptions} addLabel="+ add prerequisite…" /></Field>
         <label className="col-span-2 flex items-center gap-3 text-xs text-slate-400">
           <span className="flex items-center gap-1"><input type="checkbox" checked={!!eq.repeatable} onChange={(e) => set({ repeatable: e.target.checked })} className="accent-sky-500" />repeatable</span>
           <span className="flex items-center gap-1"><input type="checkbox" checked={!!eq.daily} onChange={(e) => set({ daily: e.target.checked })} className="accent-sky-500" />daily</span>
@@ -102,10 +102,10 @@ export const QuestInspector = ({ eq }: { eq: EditorQuest }) => {
 
       {/* unlocks / refs */}
       <div className="grid grid-cols-2 gap-2">
-        <Field label="unlocksAreaIds (,)"><input list="quest-area-ids" value={csv(eq.unlocksAreaIds)} onChange={(e) => set({ unlocksAreaIds: parseCsv(e.target.value) })} className={inp} /></Field>
-        <Field label="unlocksQuestIds (,)"><input list="quest-quest-ids" value={csv(eq.unlocksQuestIds)} onChange={(e) => set({ unlocksQuestIds: parseCsv(e.target.value) })} className={inp} /></Field>
-        <Field label="setsWorldFlags (,)"><input value={csv(eq.setsWorldFlags)} onChange={(e) => set({ setsWorldFlags: parseCsv(e.target.value) })} className={inp} /></Field>
-        <Field label="relatedAreaIds (,)"><input list="quest-area-ids" value={csv(eq.relatedAreaIds)} onChange={(e) => set({ relatedAreaIds: parseCsv(e.target.value) })} className={inp} /></Field>
+        <Field label="unlocksAreaIds"><IdMultiPicker ids={eq.unlocksAreaIds} onChange={(v) => set({ unlocksAreaIds: v })} options={areaOptions} addLabel="+ unlock area…" /></Field>
+        <Field label="unlocksQuestIds"><IdMultiPicker ids={eq.unlocksQuestIds} onChange={(v) => set({ unlocksQuestIds: v })} options={questOptions} addLabel="+ unlock quest…" /></Field>
+        <Field label="relatedAreaIds"><IdMultiPicker ids={eq.relatedAreaIds} onChange={(v) => set({ relatedAreaIds: v })} options={areaOptions} addLabel="+ related area…" /></Field>
+        <Field label="setsWorldFlags (,)"><input value={csv(eq.setsWorldFlags)} onChange={(e) => set({ setsWorldFlags: parseCsv(e.target.value) })} className={inp} placeholder="flag ids" /></Field>
         <Field label="tags (,)"><input value={csv(eq.tags)} onChange={(e) => set({ tags: parseCsv(e.target.value) })} className={inp} /></Field>
       </div>
 

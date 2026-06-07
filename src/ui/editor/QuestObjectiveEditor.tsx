@@ -39,7 +39,6 @@ export const QuestObjectiveEditor = ({ questId, obj, index, count }: { questId: 
       default: return [];
     }
   }, [kind, editorNpcs, triggers]);
-  const listId = `objtgt-${obj.id}`;
 
   return (
     <div className="space-y-1 rounded border border-slate-700/60 bg-slate-900/50 p-2">
@@ -60,8 +59,14 @@ export const QuestObjectiveEditor = ({ questId, obj, index, count }: { questId: 
           <input type="number" min={1} value={obj.requiredCount ?? 1} onChange={(e) => set({ requiredCount: parseInt(e.target.value, 10) || 1 })} className={inp} />
         </Field>
         <Field label={`target (${kind})`}>
-          <input list={listId} value={obj.targetId ?? ''} onChange={(e) => set({ targetId: e.target.value || undefined })} className={inp} />
-          {options.length > 0 && <datalist id={listId}>{options.map((o) => <option key={o} value={o} />)}</datalist>}
+          {options.length > 0 ? (
+            <select value={obj.targetId ?? ''} onChange={(e) => set({ targetId: e.target.value || undefined })} className={inp}>
+              <option value="">(choose {kind})</option>
+              {options.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+          ) : (
+            <input value={obj.targetId ?? ''} onChange={(e) => set({ targetId: e.target.value || undefined })} placeholder="target id" className={inp} />
+          )}
         </Field>
         <Field label="description (optional)"><input value={obj.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="(auto)" className={inp} /></Field>
       </div>
