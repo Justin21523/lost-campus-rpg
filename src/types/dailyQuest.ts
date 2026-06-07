@@ -39,4 +39,6 @@ export interface DailyQuestProgress {
 export interface DailyQuestSaveState {
   lastDailyResetDate: string;
   progressByQuestId: Record<string, DailyQuestProgress>;
+  // Phase 95: which pool quests were chosen for the current day (random daily slate).
+  activeDailyIds?: string[];
 }

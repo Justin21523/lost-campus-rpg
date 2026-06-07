@@ -1,4 +1,4 @@
-import type { QuestStatus } from './quest'
+import type { Quest, QuestStatus } from './quest'
 import type { DailyQuestSaveState } from './dailyQuest';
 import type { RandomEventLogEntry, TimeOfDay, WeatherCondition } from './randomEvent';
 import type { YokaiRosterSaveData } from '../stores/yokaiRosterStore';
@@ -7,6 +7,7 @@ import type { YokaiTeamSaveData } from '../stores/yokaiTeamStore';
 import type { DispatchSaveData } from './dispatch';
 import type { BossStrategySaveData } from './boss';
 import type { AnyGeneratedDraft } from './generatedDraft';
+import type { ActivityResult } from './activity';
 
 export interface SaveData {
   saveVersion: number;
@@ -17,6 +18,8 @@ export interface SaveData {
   pickedUpItemIds?: string[];
   questProgress: Record<string, QuestStatus>;
   questObjectiveProgress?: Record<string, Record<string, boolean>>;
+  // Phase 95: full bodies of runtime-generated quests (seed quests rebuild from data).
+  runtimeQuests?: Quest[];
   codexProgress: string[];
   unlockedDoorIds?: string[];
   discoveredAreaIds?: string[];
@@ -40,5 +43,8 @@ export interface SaveData {
   approvedGeneratedWorldPacks?: AnyGeneratedDraft[];
   appliedGeneratedWorldPackIds?: string[];
   generatedContentVersion?: number;
+  // Phase 77: random-activity history (active activity is not persisted).
+  completedActivityIds?: string[];
+  activityHistory?: ActivityResult[];
   lastSavedAt: string;
 }

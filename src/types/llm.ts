@@ -204,6 +204,7 @@ export interface IndoorLevelGenerationRequest {
   size?: string;
   density?: string;
   recommendedLevel?: number;
+  existingWorldSummary?: string;
   contentBudget?: Record<string, number>;
   language?: string;
 }
@@ -232,6 +233,53 @@ export interface OutdoorRegionGenerationRequest {
 export interface OutdoorRegionGenerationResult {
   rawText: string;
   parsedDraft: unknown | null; // OutdoorRegionDraft; cast at call site
+  success: boolean;
+  errorMessage: string | null;
+  llmGenerated: true;
+  metadata: LLMContentMetadata;
+}
+
+// ── Campaign Director (Phase 56) ────────────────────────────────────────────────
+export interface CampaignPlanGenerationRequest {
+  playerLevel: number;
+  progressSummary: string;
+  biomeCoverage: string;
+  contentDensity: string;
+  recruitedYokaiSummary: string;
+  worldSummary: string;
+  language?: string;
+}
+
+export interface CampaignPlanGenerationResult {
+  rawText: string;
+  parsedPlan: unknown | null; // CampaignPlanDraft; cast at call site
+  success: boolean;
+  errorMessage: string | null;
+  llmGenerated: true;
+  metadata: LLMContentMetadata;
+}
+
+// ── Yokai Designer (Phase 57) ────────────────────────────────────────────────────
+export interface YokaiDesignRequest {
+  nameHint: string;
+  biome?: string;
+  recommendedLevel?: number;
+  tribeHint?: string;
+  roleHint?: string;
+  designPrompt?: string;
+  allowedSkillIds?: string[];
+  allowedPassiveIds?: string[];
+  growthProfileIds?: string[];
+  friendshipProfileIds?: string[];
+  dispatchProfileIds?: string[];
+  modelAssetIds?: string[];
+  existingYokaiSummary?: string;
+  language?: string;
+}
+
+export interface YokaiDesignResult {
+  rawText: string;
+  parsedYokai: unknown | null; // GeneratedYokaiDesign; cast at call site
   success: boolean;
   errorMessage: string | null;
   llmGenerated: true;

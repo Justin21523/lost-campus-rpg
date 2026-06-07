@@ -15,6 +15,7 @@ export type BattleVisualEventType =
   | 'None'
   | 'PlayerAttack'
   | 'PlayerSkill'
+  | 'PlayerSoultimate'
   | 'PlayerDefend'
   | 'PlayerItem'
   | 'EnemyAttack'
@@ -59,6 +60,21 @@ export interface BossEncounter {
   phaseThreeHpPercent: number;
 }
 
+// Phase 62 — battle status effects. DoT/debuffs ride the enemy; buffs ride party
+// members. `magnitude` is damage-per-turn (burn/poison/regen), absorb amount
+// (shield), or a percentage like 0.3 for attackUp/defenseUp/defenseDown.
+export type StatusKind =
+  | 'burn' | 'poison'         // damage-over-time (on the enemy)
+  | 'defenseDown' | 'stun'    // debuffs (on the enemy)
+  | 'attackUp' | 'defenseUp' | 'regen' | 'shield'; // buffs (on party members)
+
+export interface StatusEffect {
+  kind: StatusKind;
+  turns: number;       // remaining turns
+  magnitude: number;
+  sourceName?: string;
+}
+
 // Phase 41 — a yokai (or fallback researcher) fighting on the wheel.
 export interface BattleMember {
   instanceId: string;          // roster instance id, or '__player__' for the fallback
@@ -72,10 +88,15 @@ export interface BattleMember {
   spirit: number;
   speed: number;
   soul: number;                // 0..SOUL_MAX; full = Soultimate ready
+  sp: number;                  // Phase 62: skill points (spent on learned skills)
+  maxSp: number;
   guarding: boolean;
   fainted: boolean;
   color: string;               // stub color for the UI
   soultimateSkillId: string | null;
+  learnedSkillIds: string[];   // Phase 62: battle-usable learned skills
+  cooldowns: Record<string, number>; // Phase 62: skillId → turns remaining
+  statuses: StatusEffect[];    // Phase 62: active buffs
   roles: string[];
   tribe?: YokaiTribe;
 }
@@ -96,6 +117,8 @@ export interface BattleState {
   // line is the first BATTLE_FRONT_LINE living members.
   members: BattleMember[];
   enemyName: string;
+  // Phase 62: status effects currently afflicting the enemy (burn/poison/defenseDown/stun).
+  enemyStatuses: StatusEffect[];
   // Damage values from the latest exchange — drives floating damage numbers in the UI.
   lastDamageResult: LastDamageResult | null;
 }
@@ -114,4 +137,13 @@ export interface BattleRewardSummary {
   // Phase 43: a wild yokai befriended you after the battle.
   befriended?: boolean;
   befriendedName?: string;
+  // Phase 59: party members that levelled up from this battle (for the victory screen).
+  levelUps?: BattleLevelUpSummary[];
+}
+
+export interface BattleLevelUpSummary {
+  name: string;
+  fromLevel: number;
+  toLevel: number;
+  learnedSkillNames: string[];
 }

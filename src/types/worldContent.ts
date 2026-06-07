@@ -135,7 +135,9 @@ export interface MapMarkerDef {
 export type YokaiSpawnType = 'visible' | 'hidden' | 'random' | 'quest' | 'boss' | 'event';
 export type YokaiSpawnTimeCondition = 'any' | 'dawn' | 'day' | 'evening' | 'night';
 export type YokaiSpawnWeatherCondition = 'any' | 'clear' | 'rain' | 'fog';
-export type YokaiSpawnBehaviorType = 'friendly' | 'neutral' | 'hostile' | 'boss';
+// Phase 89 — companion/questGiver added for the editor; both render as non-combat
+// placeholders (only hostile/boss start a battle).
+export type YokaiSpawnBehaviorType = 'friendly' | 'neutral' | 'hostile' | 'boss' | 'companion' | 'questGiver';
 
 export interface YokaiSpawnRuleDef {
   id: string;

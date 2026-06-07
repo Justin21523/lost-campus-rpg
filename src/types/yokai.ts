@@ -151,6 +151,18 @@ export interface YokaiDefinition {
   dispatchProfileId: string;
   modelProfileId: string;
   codexProfileId: string;
+  // Phase 98 — optional: precise battle element + evolution chain.
+  element?: YokaiElement;
+  evolution?: YokaiEvolution;
+}
+
+// Phase 98 — battle element (precise; otherwise derived from tribe) + evolution chain.
+export type YokaiElement = 'fire' | 'water' | 'thunder' | 'ice' | 'nature' | 'light' | 'shadow' | 'royal' | 'neutral';
+export interface YokaiEvolution {
+  toYokaiId: string;
+  minLevel?: number;
+  itemId?: string;       // consumed on evolve if present
+  minFriendship?: number;
 }
 
 export type YokaiInstanceStatus = 'idle' | 'inParty' | 'dispatched' | 'resting' | 'injured' | 'locked';

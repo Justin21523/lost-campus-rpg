@@ -14,7 +14,12 @@ export type YokaiQuestConditionType =
   | 'unlockBossWeakness'
   | 'bringCompanionYokai'
   | 'collectFoodForYokai'
-  | 'completeFriendshipQuest';
+  | 'completeFriendshipQuest'
+  // Phase 98 — cross-system conditions (battle / exploration / activity / NPC).
+  | 'defeatYokai'        // defeat N yokai in battle (or a specific enemyId)
+  | 'visitArea'          // discover/reach an area (areaId)
+  | 'completeActivity'   // win N mini-games (optionally of a given activityType)
+  | 'talkToNpc';         // talk to a specific NPC (npcId)
 
 // Flat optional fields keep authoring simple; each type reads the ones it needs.
 export interface YokaiQuestCondition {
@@ -27,8 +32,9 @@ export interface YokaiQuestCondition {
   weaknessId?: string;
   taskId?: string;
   itemId?: string;
-  tag?: string;
+  tag?: string;       // visitArea: areaId · completeActivity: activityType · discoverYokai: biome/tag
   enemyId?: string;
+  npcId?: string;     // talkToNpc
 }
 
 export type QuestYokaiRewardType =
