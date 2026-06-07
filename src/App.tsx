@@ -13,6 +13,8 @@ import { CampaignMilestoneToast } from './ui/CampaignMilestoneToast';
 import { CampaignController } from './game/campaign/CampaignController';
 import { SaveSlotsPanel } from './ui/SaveLoadHUD';
 import { MapExportPanel } from './ui/MapExportPanel';
+import { GraphicsSettingsPanel } from './ui/GraphicsSettingsPanel';
+import { PerfHud, PerfHudProbe } from './ui/PerfHud';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -457,6 +459,10 @@ const App: React.FC = () => {
       {/* Phase 104: map data export for AI level design */}
       {isDeveloperToolsEnabled && <MapExportPanel isOpen={activePanel === 'mapExport'} onClose={closePanel} />}
 
+      {/* Phase 105 (perf): graphics quality panel + FPS/draw-call meter */}
+      <GraphicsSettingsPanel isOpen={activePanel === 'graphics'} onClose={closePanel} />
+      <PerfHud />
+
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />
       {/* Phase 67: new battle-core HUD (drives real encounters) */}
@@ -466,6 +472,7 @@ const App: React.FC = () => {
       {previewActive && <WorldPackPreviewHUD />}
 
       <Canvas shadows camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 20000 }}>
+        <PerfHudProbe />
         {battleActive ? (
           <BattleFieldScene />
         ) : isInEncounter ? (

@@ -35,7 +35,8 @@ export type PanelId =
   | 'aiTools'
   | 'activity'
   | 'saveSlots'
-  | 'mapExport';
+  | 'mapExport'
+  | 'graphics';
 
 interface UiState {
   activePanel: PanelId | null;
