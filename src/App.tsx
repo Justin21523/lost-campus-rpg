@@ -15,6 +15,7 @@ import { CampaignController } from './game/campaign/CampaignController';
 import { SaveSlotsPanel } from './ui/SaveLoadHUD';
 import { MapExportPanel } from './ui/MapExportPanel';
 import { ContentFilesPanel } from './ui/ContentFilesPanel';
+import { DataFolderAutoLoader } from './ui/DataFolderAutoLoader';
 import { GraphicsSettingsPanel } from './ui/GraphicsSettingsPanel';
 import { YokaiPickerPanel } from './ui/YokaiPickerPanel';
 import { PerfHud, PerfHudProbe } from './ui/PerfHud';
@@ -438,6 +439,7 @@ const App: React.FC = () => {
         <ModelStudioPanel isOpen={activePanel === 'modelStudio'} onClose={closePanel} />
       )}
       {isDeveloperToolsEnabled && activePanel === 'contentFiles' && <ContentFilesPanel />}
+      <DataFolderAutoLoader />
       <LevelUpNotification />
       <RandomEventToast />
       <EventLogPanel isOpen={activePanel === 'eventLog'} onClose={closePanel} />

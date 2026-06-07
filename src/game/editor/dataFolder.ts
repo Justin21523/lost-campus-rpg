@@ -90,6 +90,19 @@ export async function saveAllToFolder(): Promise<number> {
   return n;
 }
 
+// Startup auto-load: if a folder was chosen before AND read permission is still granted, load
+// all domain files silently so the game reflects the folder's data on every launch. When
+// permission needs a prompt we skip (the user can press "Load all from folder" with a gesture).
+export async function autoLoadIfPermitted(): Promise<{ applied: string[]; skipped: string[] } | null> {
+  await loadStoredFolder();
+  if (!dirHandle) return null;
+  if (dirHandle.queryPermission) {
+    const p = await dirHandle.queryPermission({ mode: 'read' });
+    if (p !== 'granted') return null;
+  }
+  try { return await loadAllFromFolder(); } catch { return null; }
+}
+
 // Load every domain file present in the chosen folder.
 export async function loadAllFromFolder(): Promise<{ applied: string[]; skipped: string[] }> {
   if (!dirHandle) throw new Error('Pick a data folder first.');
