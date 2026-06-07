@@ -8,6 +8,8 @@ import { getYokaiModelProfile } from '../../data/yokaiModelProfiles';
 import { getNpcProfile } from '../../data/npcs';
 import { getQuestBoardsForArea } from '../../data/questBoards';
 import { YOKAI_SPAWN_RULES } from '../../data/spawnRules';
+import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
+import { SEED_YOKAI } from '../../data/yokai';
 import { useSceneEditStore } from '../../stores/sceneEditStore';
 import { useEditorNpcStore } from '../../stores/editorNpcStore';
 import { useEditorYokaiStore } from '../../stores/editorYokaiStore';
@@ -393,6 +395,92 @@ export function applyMapImport(raw: unknown): MapImportResult {
   saveReg(next);
   result.ok = result.appliedAreas.length > 0 || Object.keys(result.counts).length > 0;
   return result;
+}
+
+// ── Model / asset catalog (Phase 105) ─────────────────────────────────────
+// A standalone, self-describing palette of EVERYTHING that can be placed when designing a map:
+// every model id (characters + scenery), the placeable yokai ids, target areas, object-type codes,
+// and — crucially — the exact JSON shape to OUTPUT so the result re-imports via the Map panel.
+// Intended to be handed to ChatGPT/an LLM as the single reference for level design.
+export function buildModelCatalog(): Record<string, unknown> {
+  const models = Object.values(MODEL_ASSETS).map((m) => ({ id: m.id, category: m.category, path: m.path, animations: Object.keys(m.clips) }));
+  const modelCountsByCategory = models.reduce<Record<string, number>>((acc, m) => { acc[m.category] = (acc[m.category] ?? 0) + 1; return acc; }, {});
+  const sceneAssetIds = [...new Set([
+    ...Object.values(DECOR_MODELS), ...Object.values(PROP_MODELS), ...Object.values(BUILDING_MODELS),
+    ...Object.values(LANDMARK_MODELS), ...Object.values(MARKER_MODELS), ...Object.values(GROUND_MODELS),
+  ])].sort();
+  const yokaiById = new Map<string, string>();
+  YOKAI_DEFINITIONS.forEach((y) => yokaiById.set(y.id, y.commonEnglishName));
+  SEED_YOKAI.forEach((y) => { if (!yokaiById.has(y.id)) yokaiById.set(y.id, y.commonEnglishName); });
+  const yokai = [...yokaiById.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.id.localeCompare(b.id));
+
+  return {
+    kind: 'lost-yokai-model-catalog',
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    readme: [
+      'This file is the complete palette for designing a map in "Lost Yokai: Campus RPG".',
+      'Use the model ids + object types below to author a map, then OUTPUT a JSON object that matches',
+      '"outputFormat" exactly (kind:"lost-yokai-map-export"). That output is loaded via the in-game',
+      'Map panel → "📂 1. Load file" → "✅ 2. Apply import" to build the level.',
+      'Only ids that appear in this catalog are valid. Positions are [x, y, z] world units.',
+    ],
+    coordinateSystem: 'Right-handed, Y up. Ground is y≈0. position = [x, y, z] in metres. A zone is roughly -40..40 on X and Z.',
+
+    totalModels: models.length,
+    modelCountsByCategory,                          // e.g. { yokai: 30, decor: 23, props: 27, ... } — every external GLB is registered & included
+    palette: {
+      characterAndSceneModels: models,            // EVERY external GLB: id + category + path + animation clip names
+      sceneModelsByKind: {                          // logical kind → assetId (use the assetId as a sceneModel "model")
+        decor: DECOR_MODELS, prop: PROP_MODELS, building: BUILDING_MODELS,
+        landmark: LANDMARK_MODELS, marker: MARKER_MODELS, ground: GROUND_MODELS,
+      },
+      placeableSceneAssetIds: sceneAssetIds,        // put one of these in a sceneModel object's "model"/params.assetId
+      placeableYokai: yokai,                        // valid yokaiId values (id) for yokai/spawnYokai/encounter
+    },
+
+    enums: {
+      behaviorTypes: ['friendly', 'neutral', 'hostile', 'boss', 'companion', 'questGiver'],
+      triggerTypes: ['interactionPoint', 'explorationPoint', 'travelGate', 'zoneGate', 'randomEventTrigger', 'activityTrigger', 'battleTrigger', 'bossGate', 'hiddenYokaiTrigger', 'questBoard'],
+      biomes: [...new Set(allAreaMeta().map((a) => a.ambientTheme).filter(Boolean))],
+    },
+    areas: allAreaMeta().map((a) => ({ id: a.id, name: a.name, biome: a.ambientTheme, connectedAreas: a.connectedAreas, recommendedLevel: a.recommendedLevel })),
+
+    // The object "types" you may place, and which field carries the model.
+    objectTypes: {
+      npc: { description: 'Talkable NPC.', model: 'a characterAndSceneModels id (optional)', params: ['name', 'role', 'color', 'dialogueTreeId?'] },
+      yokai: { description: 'A field yokai (observe/interact).', params: ['yokaiId (placeableYokai)', 'name?', 'behaviorType?', 'level?', 'color?'] },
+      spawnYokai: { description: 'A wandering spawn (same as yokai for authoring).', params: ['yokaiId', 'name?', 'behaviorType?', 'spawnChance?', 'color?'] },
+      encounter: { description: 'A hostile battle yokai.', params: ['yokaiId (= enemy)', 'level?'] },
+      bossEncounter: { description: 'A boss battle yokai.', params: ['yokaiId', 'level?'] },
+      gate: { description: 'Travel gate to another area.', params: ['targetAreaId (areas id)', 'label?'] },
+      explorationPoint: { description: 'Investigate point.', params: ['label?', 'discoveryText?'] },
+      restPoint: { description: 'Rest spot.', params: ['label?'] },
+      questBoard: { description: 'Quest board.', params: ['label?'] },
+      randomEvent: { description: 'Proximity random event.', params: ['label?'] },
+      item: { description: 'Pickup marker.', params: ['itemId?'] },
+      sceneModel: { description: 'A GLB scenery set-piece (trees, buildings, props…).', model: 'a placeableSceneAssetIds id', params: ['assetId (placeableSceneAssetIds)', 'rotation?', 'scale?'] },
+      trigger: { description: 'A raw editor trigger.', params: ['triggerType (enums.triggerTypes)', 'interactionLabel?', 'targetAreaId?'] },
+    },
+
+    outputFormat: {
+      note: 'Produce EXACTLY this shape. One entry in "areas" per area you design. Each object needs a unique "code", a "type" from objectTypes, a "position" [x,y,z], optionally "model", and "params".',
+      example: {
+        kind: 'lost-yokai-map-export',
+        version: 1,
+        areas: [{
+          id: 'area_central_courtyard',
+          objects: [
+            { code: 'tree_001', type: 'sceneModel', position: [8, 0, 6], model: 'decor_tree', params: { assetId: 'decor_tree', scale: 1.2 } },
+            { code: 'npc_001', type: 'npc', position: [-4, 0, 2], params: { name: 'Mina', role: 'Researcher', color: '#8ecae6' } },
+            { code: 'yk_001', type: 'yokai', position: [3, 0, -5], params: { yokaiId: 'yokai_noko_placeholder', behaviorType: 'friendly' } },
+            { code: 'enc_001', type: 'encounter', position: [10, 0, -8], params: { yokaiId: 'yokai_gate_lurker_placeholder', level: 4 } },
+            { code: 'gate_001', type: 'gate', position: [0, 0, 18], params: { targetAreaId: 'area_school_entrance', label: 'To School Gate' } },
+          ],
+        }],
+      },
+    },
+  };
 }
 
 // Live counts of editor-layer objects currently in an area — lets the UI confirm an import actually

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { listExportableAreas, buildMapExport, applyMapImport, editorObjectCountsForArea } from '../game/export/mapExport';
+import { listExportableAreas, buildMapExport, applyMapImport, editorObjectCountsForArea, buildModelCatalog } from '../game/export/mapExport';
 import { usePlayerStore } from '../stores/playerStore';
 import { useSceneEditStore } from '../stores/sceneEditStore';
 import { SEED_AREAS } from '../data/areas';
@@ -46,6 +46,16 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     const json = doExport(); if (!json) return;
     try { await navigator.clipboard.writeText(json); flash('Copied JSON to clipboard.'); }
     catch { flash('Clipboard blocked — use Download instead.'); }
+  };
+  const downloadCatalog = () => {
+    const json = JSON.stringify(buildModelCatalog(), null, 2);
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'lost-yokai-models-catalog.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    flash('Catalog downloaded — give it to ChatGPT.');
   };
 
   // Step 1 — load a file and STAGE it (parse + summarise). Nothing is applied yet.
@@ -123,8 +133,9 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
           <button onClick={download} className="flex-1 rounded-md border border-cyan-700/50 bg-cyan-700/25 px-3 py-1.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-700/35">⬇ Export JSON</button>
           <button onClick={copy} className="rounded-md border border-slate-600 bg-slate-800/70 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-700">📋 Copy</button>
         </div>
+        <button onClick={downloadCatalog} className="mt-2 w-full rounded-md border border-amber-600/50 bg-amber-600/20 px-3 py-1.5 text-sm font-semibold text-amber-100 hover:bg-amber-600/30">📋 Export model catalog (for ChatGPT)</button>
         {msg && <p className="mt-2 rounded bg-slate-900/70 px-2 py-1 text-center text-[11px] text-emerald-200">{msg}</p>}
-        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">A legend (object codes + model catalog) plus every selected area's environment and object placements. Feed it to an LLM to design new levels.</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Catalog = every usable model id (characters + scenery), placeable yokai, areas, object types, and the exact output schema. Give it to ChatGPT and ask it to design a map; import the JSON it returns above.</p>
       </div>
 
       <div className="border-t border-slate-800 px-3 py-2">
