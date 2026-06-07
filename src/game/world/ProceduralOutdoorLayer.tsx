@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
+import { useGraphicsSettingsStore } from '../../stores/graphicsSettingsStore';
 import { EditableScenery } from '../edit/EditableScenery';
 import { objKey } from '../edit/sceneEditMerge';
 
@@ -20,7 +21,6 @@ interface ProceduralObject {
 }
 
 const CHUNK_SIZE = 34;
-const CHUNK_RADIUS = 2;
 
 function hashString(value: string): number {
   let hash = 2166136261;
@@ -131,15 +131,18 @@ function chooseObjectType(kind: OutdoorKind, random: () => number): ProceduralOb
   return 'stump';
 }
 
-function createChunkObjects(areaId: string, kind: OutdoorKind, chunkX: number, chunkZ: number): ProceduralObject[] {
+function createChunkObjects(areaId: string, kind: OutdoorKind, chunkX: number, chunkZ: number, density: number): ProceduralObject[] {
   const seed = hashString(`${areaId}:${kind}:${chunkX}:${chunkZ}`);
   const random = seededRandom(seed);
   const palette = getPalette(kind);
-  const objectCount =
+  const baseCount =
     kind === 'forest' ? 18
       : kind === 'water' || kind === 'beach' || kind === 'road' ? 13
         : kind === 'urban' ? 11
           : 15;
+  // Quality-scaled density (Phase 105 perf): fewer scatter objects on Low/Medium. Deterministic
+  // count so chunks stay stable; never below 2 so a zone never looks empty.
+  const objectCount = Math.max(2, Math.round(baseCount * density));
   const objects: ProceduralObject[] = [];
 
   for (let index = 0; index < objectCount; index++) {
@@ -258,18 +261,20 @@ const ProceduralObjectMesh = ({ object }: { object: ProceduralObject }) => {
 
 export const ProceduralOutdoorLayer = ({ areaId, kind }: ProceduralOutdoorLayerProps) => {
   const playerPosition = usePlayerStore((state) => state.position);
+  const density = useGraphicsSettingsStore((s) => s.preset().proceduralDensity);
+  const chunkRadius = useGraphicsSettingsStore((s) => s.preset().proceduralChunkRadius);
   const baseX = Math.floor((playerPosition?.x ?? 0) / CHUNK_SIZE);
   const baseZ = Math.floor((playerPosition?.z ?? 0) / CHUNK_SIZE);
 
   const objects = useMemo(() => {
     const nextObjects: ProceduralObject[] = [];
-    for (let chunkX = baseX - CHUNK_RADIUS; chunkX <= baseX + CHUNK_RADIUS; chunkX++) {
-      for (let chunkZ = baseZ - CHUNK_RADIUS; chunkZ <= baseZ + CHUNK_RADIUS; chunkZ++) {
-        nextObjects.push(...createChunkObjects(areaId, kind, chunkX, chunkZ));
+    for (let chunkX = baseX - chunkRadius; chunkX <= baseX + chunkRadius; chunkX++) {
+      for (let chunkZ = baseZ - chunkRadius; chunkZ <= baseZ + chunkRadius; chunkZ++) {
+        nextObjects.push(...createChunkObjects(areaId, kind, chunkX, chunkZ, density));
       }
     }
     return nextObjects;
-  }, [areaId, baseX, baseZ, kind]);
+  }, [areaId, baseX, baseZ, kind, density, chunkRadius]);
 
   return (
     <group>
