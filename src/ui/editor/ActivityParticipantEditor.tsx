@@ -44,6 +44,10 @@ export const ActivityParticipantEditor = ({ ea, onChange }: { ea: EditorActivity
 
   return (
     <div className="space-y-2 text-xs">
+      <p className="rounded border border-sky-700/30 bg-sky-950/20 px-2 py-1 text-[10px] text-sky-200">
+        💡 Spawn positions are placed &amp; dragged with the gizmo in the <strong>Arena</strong> tab
+        (Start / Enemy Spawn / Wave Spawn points). Participants render as their yokai&apos;s 3D model in play.
+      </p>
       <div className="grid grid-cols-3 gap-2">
         <label className="flex flex-col gap-0.5 text-[10px] text-slate-400">min player yokai<input type="number" min={1} value={r.minPlayerYokai ?? ea.def.minParticipants} onChange={(e) => set({ minPlayerYokai: parseInt(e.target.value, 10) || 1 })} className={inp} /></label>
         <label className="flex flex-col gap-0.5 text-[10px] text-slate-400">max player yokai<input type="number" min={1} value={r.maxPlayerYokai ?? ea.def.maxParticipants} onChange={(e) => set({ maxPlayerYokai: parseInt(e.target.value, 10) || 1 })} className={inp} /></label>
