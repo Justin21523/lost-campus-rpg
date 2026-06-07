@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { listExportableAreas, buildMapExport, applyMapImport, editorObjectCountsForArea, buildModelCatalog } from '../game/export/mapExport';
 import { usePlayerStore } from '../stores/playerStore';
 import { useSceneEditStore } from '../stores/sceneEditStore';
+import { useEditorYokaiStore } from '../stores/editorYokaiStore';
 import { SEED_AREAS } from '../data/areas';
 
 // Phase 104/105 — right-side panel: pick areas, then export a self-describing map JSON (legend +
@@ -101,6 +102,18 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     f.text().then(stageFile).catch(() => setImportMsg('❌ Failed to read file.'));
   };
 
+  // Remove every editor-placed yokai spawn rule in the current area (your own placements held in the
+  // browser). Seed yokai are removed in the source data; this clears the leftover editor ones.
+  const clearAreaYokai = () => {
+    const ey = useEditorYokaiStore.getState();
+    const inArea = ey.rules.filter((r) => r.zoneId === currentAreaId);
+    inArea.forEach((r) => ey.removeRule(r.id));
+    const se = useSceneEditStore.getState();
+    const leftoverYokai = se.addedYokai.filter((y) => y.areaId === currentAreaId);
+    if (leftoverYokai.length) useSceneEditStore.setState({ addedYokai: se.addedYokai.filter((y) => y.areaId !== currentAreaId) });
+    flash(`Cleared ${inArea.length + leftoverYokai.length} editor yokai in this area.`);
+  };
+
   return (
     <div className="pointer-events-auto absolute right-3 top-16 z-[80] flex max-h-[82vh] w-72 flex-col overflow-y-auto rounded-2xl border border-cyan-700/50 bg-slate-950/97 text-slate-200 shadow-2xl">
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2">
@@ -163,6 +176,11 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
             className={`w-full rounded-md border px-3 py-1.5 text-sm font-semibold ${currentWiped ? 'border-amber-600/60 bg-amber-600/20 text-amber-100 hover:bg-amber-600/30' : 'border-red-700/50 bg-red-700/20 text-red-100 hover:bg-red-700/30'}`}
           >{currentWiped ? '↩ Restore original content' : '🧹 Wipe this area (delete all objects)'}</button>
           <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Hides every original object in this area (NPCs, yokai, buildings, decorations…), keeping the floor + your own placed/imported objects. Reversible at any time.</p>
+          <button
+            onClick={clearAreaYokai}
+            className="mt-2 w-full rounded-md border border-fuchsia-700/50 bg-fuchsia-700/20 px-3 py-1.5 text-sm font-semibold text-fuchsia-100 hover:bg-fuchsia-700/30"
+          >👾 Clear all yokai in this area</button>
+          <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Removes your editor-placed yokai spawns in this area (the player is unaffected). Seed yokai for the starting courtyard are already removed in the data. Place new ones via the Yokai Spawn editor.</p>
         </div>
       </div>
     </div>

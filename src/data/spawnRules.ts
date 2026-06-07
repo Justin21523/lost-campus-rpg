@@ -3,20 +3,7 @@ import { ECOLOGY_SPAWN_RULES } from './encounterEcology';
 import { SEED_YOKAI } from './yokai';
 
 export const YOKAI_SPAWN_RULES: YokaiSpawnRuleDef[] = [
-  {
-    id: 'spawn_courtyard_noko_visible',
-    yokaiId: 'yokai_noko_placeholder',
-    zoneId: 'area_central_courtyard',
-    spawnType: 'visible',
-    name: 'Noko',
-    position: [8, 0.5, 3],
-    color: '#a3e635',
-    timeCondition: 'any',
-    weatherCondition: 'any',
-    spawnChance: 1,
-    maxActiveCount: 1,
-    behaviorType: 'friendly',
-  },
+  // area_central_courtyard intentionally has NO default yokai spawn — cleared for custom setup.
   {
     id: 'spawn_school_gate_lurker_hostile',
     yokaiId: 'yokai_gate_lurker_placeholder',

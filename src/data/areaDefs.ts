@@ -63,10 +63,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         onPickupUnlockYokaiId: 'yokai_jibanyan_placeholder',
       },
     ],
-    yokai: [
-      { yokaiId: 'yokai_noko_placeholder',      name: 'Noko',      position: [8,  0.5, 3], color: '#a3e635' },
-      { yokaiId: 'yokai_roughraff_placeholder', name: 'Roughraff', position: [-8, 0.5, 3], color: '#f87171' },
-    ],
+    yokai: [], // cleared — set up your own yokai for the starting courtyard
     doors: [
       {
         doorId: 'door_old_library',
@@ -74,9 +71,7 @@ export const AREA_CONTENT_DEFS: AreaContentDef[] = [
         onUnlockUnlockYokaiId: 'yokai_komasan_placeholder',
       },
     ],
-    encounters: [
-      { enemyId: 'yokai_komasan_placeholder', position: [0, 1, 14], label: 'Hostile Campus Shade [E]' },
-    ],
+    encounters: [], // cleared — no default battle yokai in the starting courtyard
     gates: [
       // ── Enter the campus buildings (Phase 24 large interiors) ──
       { targetAreaId: 'area_classroom_b_floor_1', label: 'Enter Classroom Building A', position: [-22, 2, -12] },
