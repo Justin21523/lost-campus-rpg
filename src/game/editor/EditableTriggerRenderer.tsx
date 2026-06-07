@@ -1,21 +1,27 @@
+import { useEffect } from 'react';
 import { DoubleSide } from 'three';
 import { Text } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
-import type { ThreeEvent } from '@react-three/fiber';
 import type { EditorTrigger, EditorTriggerDisplayMode } from '../../types/editorTrigger';
 import { CONTACT_TRIGGER_TYPES, TRIGGER_COLOR, gateConfig } from '../../types/editorTrigger';
 import { useUiStore } from '../../stores/uiStore';
 import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
 import { useInteractionStore } from '../../stores/interactionStore';
+import { useSceneEditStore, useMergedTransform } from '../../stores/sceneEditStore';
+import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
+import { objKey } from '../edit/sceneEditMerge';
 import { evaluateTrigger } from './evaluateTrigger';
 import { fireEditorTrigger } from './fireEditorTrigger';
 
-// Phase 91 — renders Editor triggers. Edit Mode: selectable visual volumes (box / marker /
-// debug). Normal play: a Rapier sensor per trigger that either fires on contact or, for
-// E-press triggers, sets the interaction target (handled by InteractionHandler).
+// Phase 91 / Phase 101 — renders Editor triggers. Edit Mode: each trigger is a full
+// EditablePlacement, so it can be selected, moved/rotated/scaled with the shared gizmo,
+// and deleted exactly like every other editable object (parity across the editor). Normal
+// play: a Rapier sensor per trigger at the merged (gizmo-adjusted) transform that either
+// fires on contact or sets the interaction target for InteractionHandler.
 
-const TriggerMarker = ({ trigger, selected, displayMode, onSelect }: {
-  trigger: EditorTrigger; selected: boolean; displayMode: EditorTriggerDisplayMode; onSelect: (id: string) => void;
+// Local-origin visual (EditablePlacement's group provides position/rotation/scale).
+const TriggerVisual = ({ trigger, selected, displayMode }: {
+  trigger: EditorTrigger; selected: boolean; displayMode: EditorTriggerDisplayMode;
 }) => {
   const color = trigger.color ?? TRIGGER_COLOR[trigger.triggerType];
   const [sx, sy, sz] = trigger.size;
@@ -23,9 +29,8 @@ const TriggerMarker = ({ trigger, selected, displayMode, onSelect }: {
   const isGate = trigger.triggerType === 'travelGate' || trigger.triggerType === 'zoneGate';
   const gateTarget = isGate ? gateConfig(trigger).targetAreaId : undefined;
   const label = trigger.displayName || trigger.triggerType;
-  const handle = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onSelect(trigger.id); };
   return (
-    <group position={trigger.position} onClick={handle}>
+    <group>
       {displayMode !== 'marker' && (
         <mesh position={[0, sy / 2, 0]}>
           <boxGeometry args={[sx, sy, sz]} />
@@ -48,16 +53,20 @@ const TriggerMarker = ({ trigger, selected, displayMode, onSelect }: {
   );
 };
 
+// Play-mode sensor placed at the merged transform (so gizmo moves/scale apply in play too).
 const TriggerSensor = ({ trigger }: { trigger: EditorTrigger }) => {
   const setTarget = useInteractionStore((s) => s.setTarget);
   const clearTarget = useInteractionStore((s) => s.clearTarget);
+  const key = objKey(trigger.zoneId, 'trigger', trigger.id);
+  const m = useMergedTransform(key, { position: trigger.position, rotation: trigger.rotation, scale: trigger.scale });
   const [sx, sy, sz] = trigger.size;
+  const s = m.scale;
   const isContact = CONTACT_TRIGGER_TYPES.has(trigger.triggerType);
   return (
-    <RigidBody type="fixed" colliders={false} position={trigger.position}>
+    <RigidBody type="fixed" colliders={false} position={m.position} rotation={m.rotation}>
       <CuboidCollider
-        args={[sx / 2, sy / 2, sz / 2]}
-        position={[0, sy / 2, 0]}
+        args={[(sx * s) / 2, (sy * s) / 2, (sz * s) / 2]}
+        position={[0, (sy * s) / 2, 0]}
         sensor
         onIntersectionEnter={() => {
           if (isContact) fireEditorTrigger(trigger);
@@ -75,12 +84,40 @@ export const EditableTriggerRenderer = ({ areaId }: { areaId: string }) => {
   const displayMode = useEditorTriggerStore((s) => s.displayMode);
   const selectedTriggerId = useEditorTriggerStore((s) => s.selectedTriggerId);
   const selectTrigger = useEditorTriggerStore((s) => s.selectTrigger);
+  const removeTrigger = useEditorTriggerStore((s) => s.removeTrigger);
+  const selectedKey = useSceneEditStore((s) => s.selectedKey);
+  const deleted = useSceneEditStore((s) => s.deleted);
   const areaTriggers = triggers.filter((t) => t.zoneId === areaId);
 
+  // Bridge 1: selecting a trigger with the viewport gizmo opens it in the Triggers inspector.
+  useEffect(() => {
+    if (!selectedKey) return;
+    const parts = selectedKey.split('#');
+    if (parts[1] === 'trigger' && triggers.some((t) => t.id === parts[2])) {
+      selectTrigger(parts[2]);
+    }
+  }, [selectedKey, triggers, selectTrigger]);
+
+  // Bridge 2: deleting a trigger via the gizmo (sceneEditStore.deleted) removes it for real.
+  useEffect(() => {
+    for (const t of triggers) {
+      if (deleted[objKey(t.zoneId, 'trigger', t.id)]) removeTrigger(t.id);
+    }
+  }, [deleted, triggers, removeTrigger]);
+
   if (editMode) {
-    // Edit mode shows every trigger (incl. disabled / play-hidden) so you can author them.
+    // Edit mode shows every trigger (incl. disabled / play-hidden) as a grabbable placement.
     return <>{areaTriggers.map((t) => (
-      <TriggerMarker key={t.id} trigger={t} selected={selectedTriggerId === t.id} displayMode={displayMode} onSelect={selectTrigger} />
+      <EditablePlacement
+        key={t.id}
+        objKey={objKey(areaId, 'trigger', t.id)}
+        basePosition={t.position}
+        baseRotation={t.rotation}
+        baseScale={t.scale}
+        proxy={<ProxyBox size={t.size} color={t.color ?? TRIGGER_COLOR[t.triggerType]} />}
+        editVisual={<TriggerVisual trigger={t} selected={selectedTriggerId === t.id} displayMode={displayMode} />}
+        render={() => null}
+      />
     ))}</>;
   }
   // Play mode: only enabled + play-visible triggers get a live sensor.
