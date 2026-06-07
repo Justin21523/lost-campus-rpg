@@ -75,6 +75,8 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
 
 export const QUALITY_LEVELS: QualityLevel[] = ['low', 'medium', 'high'];
 export const DEFAULT_QUALITY: QualityLevel = 'medium';
-export const DEFAULT_AUTO_ADAPT = true;
+// Auto-adapt defaults OFF: under a heavy scene the per-frame quality flip-flop added store churn
+// that could contribute to React update-depth overflows. Opt-in from the Graphics panel.
+export const DEFAULT_AUTO_ADAPT = false;
 
 export const getPreset = (q: QualityLevel): QualityPreset => QUALITY_PRESETS[q] ?? QUALITY_PRESETS.medium;

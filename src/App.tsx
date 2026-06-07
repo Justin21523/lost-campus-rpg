@@ -19,6 +19,7 @@ import { PerfHud, PerfHudProbe } from './ui/PerfHud';
 import { RenderTuner, AutoPerformanceMonitor } from './game/render/RenderTuner';
 import { useGraphicsSettingsStore } from './stores/graphicsSettingsStore';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
+import { canCreateWebGL } from './game/render/webglSupport';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -156,6 +157,17 @@ const App: React.FC = () => {
   const antialias = useGraphicsSettingsStore((s) => s.preset().antialias);
   const autoAdapt = useGraphicsSettingsStore((s) => s.auto);
   const [contextLost, setContextLost] = useState(false);
+  // Pre-flight: if the tab can't create a WebGL context (blocked/unavailable), skip mounting the
+  // Canvas so R3F never throws an uncaught error — show a recovery screen + drop to Low instead.
+  const [webglOk] = useState(canCreateWebGL);
+  useEffect(() => { if (!webglOk) useGraphicsSettingsStore.getState().setQuality('low'); }, [webglOk]);
+  // Escape hatch for an OOM loop: drop all editor placements (added GLB set-pieces / imports are the
+  // usual VRAM hog) and reload light.
+  const clearEditsAndReload = () => {
+    try { useSceneEditStore.getState().resetAll(); } catch { /* ignore */ }
+    useGraphicsSettingsStore.getState().setQuality('low');
+    window.location.reload();
+  };
 
   const onCanvasCreated = useCallback((state: RootState) => {
     const canvas = state.gl.domElement;
@@ -497,32 +509,50 @@ const App: React.FC = () => {
         <div className="pointer-events-auto absolute inset-0 z-[200] flex flex-col items-center justify-center gap-3 bg-slate-950/80 text-center text-slate-100">
           <p className="text-lg font-bold">Graphics paused</p>
           <p className="max-w-sm text-sm text-slate-300">The GPU dropped the WebGL context (often from memory pressure). It should recover automatically; if not, reload, and try a lower quality in the Graphics panel.</p>
-          <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Reload</button>
+          <div className="flex gap-2">
+            <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Reload</button>
+            <button onClick={clearEditsAndReload} className="rounded-md border border-amber-600 bg-amber-600/25 px-4 py-1.5 text-sm font-semibold hover:bg-amber-600/40">Clear editor placements &amp; reload</button>
+          </div>
         </div>
       )}
 
-      <CanvasErrorBoundary>
-        <Canvas
-          shadows
-          dpr={[1, maxDpr]}
-          gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
-          camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
-          onCreated={onCanvasCreated}
-        >
-          <PerfHudProbe />
-          <RenderTuner />
-          {autoAdapt && <AutoPerformanceMonitor />}
-          {battleActive ? (
-            <BattleFieldScene />
-          ) : isInEncounter ? (
-            <BattleScene />
-          ) : previewActive ? (
-            <GeneratedWorldPackPreviewScene />
-          ) : (
-            <Scene />
-          )}
-        </Canvas>
-      </CanvasErrorBoundary>
+      {webglOk ? (
+        <CanvasErrorBoundary>
+          <Canvas
+            shadows
+            dpr={[1, maxDpr]}
+            gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
+            camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
+            onCreated={onCanvasCreated}
+          >
+            <PerfHudProbe />
+            <RenderTuner />
+            {autoAdapt && <AutoPerformanceMonitor />}
+            {battleActive ? (
+              <BattleFieldScene />
+            ) : isInEncounter ? (
+              <BattleScene />
+            ) : previewActive ? (
+              <GeneratedWorldPackPreviewScene />
+            ) : (
+              <Scene />
+            )}
+          </Canvas>
+        </CanvasErrorBoundary>
+      ) : (
+        <div className="absolute inset-0 z-[210] flex flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center text-slate-100">
+          <p className="text-xl font-bold">WebGL is blocked in this tab</p>
+          <p className="max-w-md text-sm leading-relaxed text-slate-300">
+            The browser stopped giving this page a GPU context (usually after repeated out-of-memory
+            losses). This can't be recovered inside the tab — <b>fully close this tab and open a new
+            one</b> (or restart the dev server). Quality has been set to <b className="text-emerald-300">Low</b> for the next load.
+          </p>
+          <div className="flex gap-2">
+            <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Try reload anyway</button>
+            <button onClick={clearEditsAndReload} className="rounded-md border border-amber-600 bg-amber-600/25 px-4 py-1.5 text-sm font-semibold hover:bg-amber-600/40">Clear editor placements &amp; reload</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

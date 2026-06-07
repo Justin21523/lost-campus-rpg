@@ -15,7 +15,10 @@ const TIME_ICONS: Record<string, string> = {
 export const MiniMapHUD = () => {
   const [expanded, setExpanded] = useState(false);
   const currentAreaId = usePlayerStore((s) => s.currentAreaId);
-  const { timeOfDay, weather } = useWorldClockStore();
+  // Select only the fields we render (NOT the whole store) so the minimap doesn't re-render every
+  // frame as timeMinutes ticks — that per-frame churn fed the update-depth overflow.
+  const timeOfDay = useWorldClockStore((s) => s.timeOfDay);
+  const weather = useWorldClockStore((s) => s.weather);
   const togglePanel = useUiStore((s) => s.togglePanel);
   const allAreas = useMergedAreas();
 

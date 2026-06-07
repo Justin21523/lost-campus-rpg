@@ -41,13 +41,15 @@ export const AutoPerformanceMonitor = () => {
       onDecline={() => {
         const s = useGraphicsSettingsStore.getState();
         const current = s.autoLevel ?? s.quality;
-        setAutoLevel(step(current, -1));
+        const next = step(current, -1);
+        if (next !== current && next !== s.autoLevel) setAutoLevel(next); // guard: only write on a real change
       }}
       onIncline={() => {
         const s = useGraphicsSettingsStore.getState();
         if (!s.autoLevel) return;
         const raised = step(s.autoLevel, 1);
-        setAutoLevel(QUALITY_LEVELS.indexOf(raised) >= QUALITY_LEVELS.indexOf(s.quality) ? null : raised);
+        const next = QUALITY_LEVELS.indexOf(raised) >= QUALITY_LEVELS.indexOf(s.quality) ? null : raised;
+        if (next !== s.autoLevel) setAutoLevel(next);
       }}
       onFallback={() => setAutoLevel('low')}
     />

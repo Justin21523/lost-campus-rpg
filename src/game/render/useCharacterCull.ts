@@ -15,6 +15,15 @@ function distToPlayer(p: Vec3): number {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
+// Deterministic per-id phase offset in [0, CHECK_INTERVAL). Spreads each gate's check onto a
+// different frame so an area that mounts many characters at once doesn't fire a burst of setState
+// in the same frame (which overflowed React's update depth). Pure (no Math.random in render).
+function idPhase(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) / 4294967296) * CHECK_INTERVAL;
+}
+
 // Returns whether a character at `position` should render its full animated model right now:
 // within the quality preset's cull distance AND among the closest `maxAnimatedCharacters`. The
 // owning component stays mounted (a cheap probe) and only mounts/unmounts the heavy GLB via this
@@ -23,7 +32,7 @@ export function useCharacterCull(id: string, position: Vec3): boolean {
   // Start hidden and let the first tick (≤0.18s) reveal near characters. This avoids a burst of
   // simultaneous GLB clones when an area mounts many characters at once (a crash trigger).
   const [active, setActive] = useState(false);
-  const acc = useRef(0);
+  const acc = useRef(idPhase(id));
 
   useFrame((_, delta) => {
     acc.current += delta;
