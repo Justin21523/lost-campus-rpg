@@ -16,6 +16,15 @@ import type {
   YokaiCodexGenerationResult,
   DispatchReportGenerationResult,
 } from '../types/llm';
+import { YOKAI_DEFINITIONS } from '../data/yokaiDefinitions';
+import { SEED_NPCS } from '../data/npcs';
+import { RANDOM_EVENT_RULES } from '../data/randomEvents';
+
+// Data-backed option lists so the assistant is selection-first (no hand-typed ids).
+const NPC_OPTIONS = SEED_NPCS.map((n) => ({ id: n.id, label: n.name, role: n.role }));
+const YOKAI_OPTIONS = YOKAI_DEFINITIONS.map((y) => ({ id: y.id, label: y.commonEnglishName, tribe: y.tribeByGame?.mainline ?? 'Unknown' }));
+const EVENT_OPTIONS = RANDOM_EVENT_RULES.map((e) => ({ id: e.id, label: (e as { title?: string }).title ?? e.id }));
+const TASK_TYPES = ['investigation', 'recon', 'rescue', 'collection', 'patrol', 'escort', 'delivery'] as const;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -264,22 +273,38 @@ function DispatchPreview({ result }: { result: DispatchReportGenerationResult })
 // ── Form components ───────────────────────────────────────────────────────────
 
 function DialogueForm({
+  speakerKind,
   speakerName, setSpeakerName,
   speakerRole, setSpeakerRole,
   dialogueAreaId, setDialogueAreaId,
   dialogueTone, setDialogueTone,
   maxLines, setMaxLines,
 }: {
+  speakerKind: 'npc' | 'yokai';
   speakerName: string; setSpeakerName: (v: string) => void;
   speakerRole: string; setSpeakerRole: (v: string) => void;
   dialogueAreaId: string; setDialogueAreaId: (v: string) => void;
   dialogueTone: string; setDialogueTone: (v: string) => void;
   maxLines: number; setMaxLines: (v: number) => void;
 }) {
+  const opts = speakerKind === 'yokai' ? YOKAI_OPTIONS : NPC_OPTIONS;
+  const curId = opts.find((o) => o.label === speakerName)?.id ?? '';
   return (
     <div className="grid grid-cols-2 gap-2">
-      <FieldInput label="Speaker Name" value={speakerName} onChange={setSpeakerName} placeholder="e.g. Mina" />
-      <FieldInput label="Speaker Role" value={speakerRole} onChange={setSpeakerRole} placeholder="e.g. researcher" />
+      <div className="col-span-2">
+        <FieldSelect
+          label={speakerKind === 'yokai' ? 'Speaker (Yokai)' : 'Speaker (NPC)'}
+          value={curId}
+          onChange={(id) => {
+            const o = opts.find((x) => x.id === id);
+            if (!o) return;
+            setSpeakerName(o.label);
+            setSpeakerRole(speakerKind === 'yokai' ? 'yokai companion' : ((o as { role?: string }).role ?? 'npc'));
+          }}
+          options={[{ id: '', label: '(choose)' }, ...opts.map((o) => ({ id: o.id, label: o.label }))]}
+        />
+      </div>
+      <div className="col-span-2 text-[10px] text-slate-500">Role: <span className="text-slate-300">{speakerRole || '—'}</span></div>
       <FieldSelect label="Area" value={dialogueAreaId} onChange={setDialogueAreaId} options={CAMPUS_AREAS} />
       <FieldSelect label="Tone" value={dialogueTone} onChange={setDialogueTone}
         options={['neutral', 'friendly', 'serious', 'mysterious', 'urgent']} />
@@ -342,8 +367,14 @@ function EventForm({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <FieldInput label="Event Title" value={eventTitle} onChange={setEventTitle} placeholder="e.g. Mysterious Sound" />
-      <FieldInput label="Event ID" value={eventId} onChange={setEventId} placeholder="e.g. evt_sound_001" />
+      <div className="col-span-2">
+        <FieldSelect label="Event" value={eventId}
+          onChange={(id) => { const e = EVENT_OPTIONS.find((o) => o.id === id); setEventId(id); if (e) setEventTitle(e.label); }}
+          options={[{ id: '', label: '(choose event)' }, ...EVENT_OPTIONS]} />
+      </div>
+      <div className="col-span-2">
+        <FieldInput label="Title (optional override)" value={eventTitle} onChange={setEventTitle} placeholder="auto-filled from the chosen event" />
+      </div>
       <FieldSelect label="Area" value={eventAreaId} onChange={setEventAreaId} options={CAMPUS_AREAS} />
       <FieldSelect label="Tone" value={eventTone} onChange={setEventTone}
         options={['atmospheric', 'eerie', 'mysterious', 'friendly', 'tense']} />
@@ -370,8 +401,12 @@ function CodexForm({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <FieldInput label="Yokai ID" value={yokaiId} onChange={setYokaiId} placeholder="e.g. yokai_jibanyan" />
-      <FieldInput label="Yokai Name" value={yokaiName} onChange={setYokaiName} placeholder="e.g. Jibanyan" />
+      <div className="col-span-2">
+        <FieldSelect label="Yokai" value={yokaiId}
+          onChange={(id) => { const y = YOKAI_OPTIONS.find((o) => o.id === id); setYokaiId(id); if (y) { setYokaiName(y.label); setTribe(y.tribe); } }}
+          options={[{ id: '', label: '(choose a yokai)' }, ...YOKAI_OPTIONS]} />
+      </div>
+      {yokaiName && <div className="col-span-2 text-[10px] text-slate-500">Name: <span className="text-slate-300">{yokaiName}</span></div>}
       <FieldSelect label="Tribe" value={tribe} onChange={setTribe} options={[...YOKAI_TRIBES]} />
       <FieldSelect label="Tone" value={codexTone} onChange={setCodexTone}
         options={['atmospheric', 'whimsical', 'eerie', 'serious']} />
@@ -394,9 +429,11 @@ function DispatchForm({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <FieldInput label="Task Title" value={taskTitle} onChange={setTaskTitle} placeholder="e.g. Library Recon" />
-      <FieldInput label="Task Type" value={taskType} onChange={setTaskType} placeholder="e.g. investigation" />
-      <FieldInput label="Zone Name" value={zoneName} onChange={setZoneName} placeholder="e.g. Old Library" />
+      <div className="col-span-2">
+        <FieldInput label="Task Title (optional)" value={taskTitle} onChange={setTaskTitle} placeholder="e.g. Library Recon" />
+      </div>
+      <FieldSelect label="Task Type" value={taskType} onChange={setTaskType} options={[...TASK_TYPES]} />
+      <FieldSelect label="Zone" value={zoneName} onChange={setZoneName} options={CAMPUS_AREAS.map((a) => a.label)} />
       <label className="flex flex-col gap-0.5">
         <span className="text-[10px] text-slate-400">Tone</span>
         <select value={dispatchTone} onChange={(e) => setDispatchTone(e.target.value)}
@@ -689,6 +726,7 @@ export const LLMContentAssistantPanel = ({ isOpen, onClose }: Props) => {
                 </p>
                 {(activeType === 'npc_dialogue' || activeType === 'yokai_dialogue') && (
                   <DialogueForm
+                    speakerKind={activeType === 'yokai_dialogue' ? 'yokai' : 'npc'}
                     speakerName={speakerName} setSpeakerName={setSpeakerName}
                     speakerRole={speakerRole} setSpeakerRole={setSpeakerRole}
                     dialogueAreaId={dialogueAreaId} setDialogueAreaId={setDialogueAreaId}
