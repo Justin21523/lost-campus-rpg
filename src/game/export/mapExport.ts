@@ -210,6 +210,20 @@ const asVec3 = (p: unknown): Vec3 | null =>
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
+// Track the editor-object ids created by the LAST import per area, so a re-import REPLACES them
+// instead of stacking duplicates on top (which looks like "nothing changed"). Manually-placed
+// (F1) objects are never in this registry, so they're untouched. Persisted so it survives reloads.
+interface ImportRegistry { npc: Record<string, string[]>; yokai: Record<string, string[]>; trigger: Record<string, string[]>; scene: Record<string, string[]>; }
+const IMPORT_REG_KEY = 'lost-yokai-map-import-ids';
+const emptyReg = (): ImportRegistry => ({ npc: {}, yokai: {}, trigger: {}, scene: {} });
+function loadReg(): ImportRegistry {
+  try { const r = JSON.parse(localStorage.getItem(IMPORT_REG_KEY) || ''); return r && typeof r === 'object' ? { ...emptyReg(), ...r } : emptyReg(); }
+  catch { return emptyReg(); }
+}
+function saveReg(r: ImportRegistry): void {
+  try { localStorage.setItem(IMPORT_REG_KEY, JSON.stringify(r)); } catch { /* ignore */ }
+}
+
 export function applyMapImport(raw: unknown): MapImportResult {
   const result: MapImportResult = { ok: false, appliedAreas: [], counts: {}, skipped: [] };
   const file = raw as Partial<MapExportFile> | null;
@@ -222,6 +236,25 @@ export function applyMapImport(raw: unknown): MapImportResult {
   const npcStore = useEditorNpcStore.getState();
   const yokaiStore = useEditorYokaiStore.getState();
   const triggerStore = useEditorTriggerStore.getState();
+
+  // Replace semantics: for every area this file touches, remove the objects a previous import
+  // created there, then re-create from the file — so editing positions in the JSON visibly moves
+  // them rather than spawning a second copy.
+  const reg = loadReg();
+  const next: ImportRegistry = emptyReg();
+  const fileAreaIds = new Set(file.areas.map((a) => a?.id).filter((id): id is string => !!id && known.has(id)));
+  for (const areaId of fileAreaIds) {
+    (reg.npc[areaId] ?? []).forEach((id) => npcStore.removeNpc(id));
+    (reg.yokai[areaId] ?? []).forEach((id) => yokaiStore.removeRule(id));
+    (reg.trigger[areaId] ?? []).forEach((id) => triggerStore.removeTrigger(id));
+    const sceneIds = new Set(reg.scene[areaId] ?? []);
+    if (sceneIds.size) useSceneEditStore.setState((s) => ({ added: s.added.filter((p) => !sceneIds.has(p.id)) }));
+    next.npc[areaId] = []; next.yokai[areaId] = []; next.trigger[areaId] = []; next.scene[areaId] = [];
+  }
+  // Preserve registry entries for areas NOT in this file (their prior imports stay).
+  for (const k of ['npc', 'yokai', 'trigger', 'scene'] as const) {
+    for (const [areaId, ids] of Object.entries(reg[k])) if (!fileAreaIds.has(areaId)) next[k][areaId] = ids;
+  }
 
   for (const area of file.areas) {
     const areaId = area?.id;
@@ -247,6 +280,7 @@ export function applyMapImport(raw: unknown): MapImportResult {
             ...(str(params.interactionLabel) ? { interactionLabel: str(params.interactionLabel)! } : {}),
             ...(str(o.model) ? { modelAssetId: str(o.model)! } : {}),
           });
+          next.npc[areaId].push(id);
           bump('npc'); touched = true;
           break;
         }
@@ -265,6 +299,7 @@ export function applyMapImport(raw: unknown): MapImportResult {
             ...(num(params.spawnChance) !== undefined ? { spawnChance: num(params.spawnChance)! } : {}),
             ...(str(params.color) ? { color: str(params.color)! } : {}),
           });
+          next.yokai[areaId].push(id);
           bump('yokai'); touched = true;
           break;
         }
@@ -281,6 +316,7 @@ export function applyMapImport(raw: unknown): MapImportResult {
             ...(str(params.yokaiId) ? { yokaiId: str(params.yokaiId) } : {}),
             ...(num(params.level) !== undefined ? { level: num(params.level) } : {}),
           });
+          next.trigger[areaId].push(id);
           bump('trigger'); touched = true;
           break;
         }
@@ -290,9 +326,11 @@ export function applyMapImport(raw: unknown): MapImportResult {
           if (!assetId) { result.skipped.push({ area: areaId, type: String(type), reason: 'missing model/assetId' }); break; }
           const rotation = asVec3(params.rotation) ?? [0, 0, 0];
           const scale = num(params.scale) ?? 1;
+          const sid = `imp_${Math.random().toString(36).slice(2, 9)}`;
           useSceneEditStore.setState((s) => ({
-            added: [...s.added, { id: `imp_${Math.random().toString(36).slice(2, 9)}`, areaId, assetId, position: pos ?? [0, 0, 0], rotation, scale }],
+            added: [...s.added, { id: sid, areaId, assetId, position: pos ?? [0, 0, 0], rotation, scale }],
           }));
+          next.scene[areaId].push(sid);
           bump('sceneModel'); touched = true;
           break;
         }
@@ -302,6 +340,7 @@ export function applyMapImport(raw: unknown): MapImportResult {
     }
     if (touched) result.appliedAreas.push(areaId);
   }
+  saveReg(next);
   result.ok = result.appliedAreas.length > 0 || Object.keys(result.counts).length > 0;
   return result;
 }

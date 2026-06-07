@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { listExportableAreas, buildMapExport, applyMapImport } from '../game/export/mapExport';
+import { usePlayerStore } from '../stores/playerStore';
+import { SEED_AREAS } from '../data/areas';
 
 // Phase 104/105 — right-side panel: pick areas, then export a self-describing map JSON (legend +
 // model catalog + per-area object placements) for feeding to an AI to design levels; and import
@@ -42,11 +44,24 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const runImport = (text: string) => {
     let parsed: unknown;
     try { parsed = JSON.parse(text); } catch { flash('❌ Invalid JSON.'); return; }
-    const r = applyMapImport(parsed);
+    let r: ReturnType<typeof applyMapImport>;
+    try { r = applyMapImport(parsed); } catch (e) { flash(`❌ Import error: ${(e as Error).message}`); return; }
     if (r.error) { flash(`❌ ${r.error}`); return; }
     const created = Object.entries(r.counts).map(([t, n]) => `${n} ${t}`).join(', ') || 'nothing';
     const skipped = r.skipped.length ? ` · skipped ${r.skipped.length}` : '';
-    flash(r.ok ? `✅ Imported ${created} into ${r.appliedAreas.length} area(s)${skipped}.` : `Nothing imported${skipped}.`);
+    if (!r.ok || r.appliedAreas.length === 0) { flash(`Nothing imported${skipped}.`); return; }
+    // The world only renders the player's CURRENT area, so jump to an applied area if needed —
+    // that's what makes the import "immediately update the map".
+    const player = usePlayerStore.getState();
+    if (!r.appliedAreas.includes(player.currentAreaId)) {
+      const target = r.appliedAreas[0];
+      const area = SEED_AREAS.find((a) => a.id === target);
+      const sp = area?.spawnPoint ?? { x: 0, y: 1, z: 0 };
+      player.travelToArea(target, sp);
+      flash(`✅ Imported ${created}; moved to ${area?.name ?? target}${skipped}.`);
+    } else {
+      flash(`✅ Imported ${created} into the current area${skipped}.`);
+    }
   };
   const onPickFile = (f?: File | null) => {
     if (!f) return;
