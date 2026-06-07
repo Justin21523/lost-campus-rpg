@@ -37,7 +37,7 @@ import { SceneSetPieceLayer } from './SceneSetPieceLayer';
 import { TiledGroundLayer } from './TiledGroundLayer';
 import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
 import { objKey } from '../edit/sceneEditMerge';
-import { useSceneEditStore, useIsAreaClearActive } from '../../stores/sceneEditStore';
+import { useSceneEditStore, useIsAreaClearActive, useIsAreaFullClearActive } from '../../stores/sceneEditStore';
 import { SceneGlbModel } from './SceneGlbModel';
 import { YokaiRenderer } from '../yokai/YokaiRenderer';
 import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
@@ -74,6 +74,7 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
   const outdoor = getOutdoorZone(def.areaId);
   const hideBackdrop = useSceneEditStore((s) => s.hideBackdrop);
   const cleared = useIsAreaClearActive();
+  const fullCleared = useIsAreaFullClearActive();
 
   function isGateLocked(targetAreaId: string): boolean {
     if (DEBUG_EXPLORATION_ENABLED) return false;
@@ -111,8 +112,8 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
         <>
           {!hideBackdrop && !cleared && <TerrainReliefLayer areaId={def.areaId} kind={outdoorKind} />}
           {!hideBackdrop && !cleared && <OutdoorBackdrop kind={outdoorKind} />}
-          <RegionalSetPieceLayer areaId={def.areaId} kind={outdoorKind} />
-          <ProceduralOutdoorLayer areaId={def.areaId} kind={outdoorKind} />
+          {!fullCleared && <RegionalSetPieceLayer areaId={def.areaId} kind={outdoorKind} />}
+          {!fullCleared && <ProceduralOutdoorLayer areaId={def.areaId} kind={outdoorKind} />}
         </>
       )}
       {debug.showZoneLabels && <ZoneLabel name={areaName} />}
