@@ -22,7 +22,7 @@ export const EditableNPCRenderer = ({ areaId }: { areaId: string }) => {
           proxy={<ProxyBox size={[1, 2, 1]} color={n.color} />}
           editVisual={
             n.modelAssetId
-              ? <Suspense fallback={null}><YokaiGlbModel assetId={n.modelAssetId} motion="idle" /></Suspense>
+              ? <Suspense fallback={null}><YokaiGlbModel assetId={n.modelAssetId} motion={n.animation ?? 'idle'} /></Suspense>
               : (
                 <mesh position={[0, 1, 0]} castShadow>
                   <capsuleGeometry args={[0.5, 1, 4, 8]} />

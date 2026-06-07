@@ -8,4 +8,5 @@ export interface NPCProfile {
   // Set modelStatus to 'ready' and provide modelAssetId to load a GLB instead of the capsule stub.
   modelAssetId?: string;
   modelStatus?: 'stub' | 'ready';
+  animation?: string; // Phase 102 — named GLB animation clip (idle/walk/…)
 }

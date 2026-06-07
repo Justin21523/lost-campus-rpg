@@ -123,6 +123,7 @@ export function editorNpcToProfile(n: EditorNpc): NPCProfile {
     dialogueTreeId: n.dialogueTreeId,
     modelAssetId: n.modelAssetId ?? undefined,
     modelStatus: n.modelAssetId ? 'ready' : 'stub',
+    animation: n.animation,
   };
 }
 

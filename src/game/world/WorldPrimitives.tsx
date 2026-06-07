@@ -200,7 +200,7 @@ export const NpcPlaceholder = ({
   const body = npc.modelStatus === 'ready' && npc.modelAssetId
     ? (
       <Suspense fallback={<mesh castShadow><capsuleGeometry args={[0.5, 1, 4, 8]} /><meshStandardMaterial color={color} /></mesh>}>
-        <YokaiGlbModel assetId={npc.modelAssetId} motion="idle" />
+        <YokaiGlbModel assetId={npc.modelAssetId} motion={npc.animation ?? 'idle'} />
       </Suspense>
     )
     : (

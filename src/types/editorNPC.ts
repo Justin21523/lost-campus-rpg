@@ -90,6 +90,7 @@ export interface EditorNpc {
   behaviorProfileId?: string | null; // Phase 101 — reserved for future behavior wiring
   shopId?: string | null;        // Phase 101 — reserved for the shop/economy phase
   modelAssetId: string | null;   // when set, a GLB replaces the capsule stub
+  animation?: string;            // Phase 102 — named animation clip for the GLB (idle/walk/…)
   interactionLabel: string;      // proximity prompt, e.g. 'Talk to Mina'
   color: string;
   tags: string[];

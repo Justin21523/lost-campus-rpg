@@ -11,6 +11,9 @@ import { editorSpawn } from '../../stores/sceneEditStore';
 import { validateNpcLive } from '../../game/editor/validateNpc';
 import { openQuestOffer } from '../../game/quest/questOfferDialogue';
 import { Field, inp, lbl, csv, parseCsv, useQuestIds } from './triggerEditorShared';
+import { IdMultiPicker } from './idPickers';
+import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
+import { ACTIVITY_ANIMATIONS } from '../../types/editorActivity';
 import { DialogueTreeEditor } from './DialogueTreeEditor';
 import { DialoguePreviewPanel } from './DialoguePreviewPanel';
 
@@ -47,6 +50,8 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
   }, []);
   const CAT_LABEL: Record<string, string> = { yokai: 'Characters', decor: 'Decor', props: 'Props', buildings: 'Buildings', ground: 'Ground', kit: 'Kit', scenes: 'Scenes', markers: 'Markers' };
   const questIds = useQuestIds();
+  const questOptions = questIds.map((id) => ({ id, label: id }));
+  const yokaiOptions = YOKAI_DEFINITIONS.map((y) => ({ id: y.id, label: y.commonEnglishName }));
   const treeIsEditor = !!(npc.dialogueTreeId && dialogueTrees[npc.dialogueTreeId]);
   // listDialogueTreeIds reads the store via getState; recompute when dialogueTrees changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,7 +89,6 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
 
       {tab === 'fields' && (
         <>
-          <datalist id="npc-quest-ids">{questIds.map((id) => <option key={id} value={id} />)}</datalist>
           <div className="grid grid-cols-2 gap-2">
             <Field label="code"><input value={npc.code ?? ''} onChange={(e) => set({ code: e.target.value })} className={inp} /></Field>
             <Field label="displayName"><input value={npc.displayName} onChange={(e) => set({ displayName: e.target.value })} className={inp} /></Field>
@@ -107,6 +111,7 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
                 ))}
               </select>
             </Field>
+            <Field label="animation"><select value={npc.animation ?? 'idle'} onChange={(e) => set({ animation: e.target.value })} className={inp}>{ACTIVITY_ANIMATIONS.map((an) => <option key={an} value={an}>{an}</option>)}</select></Field>
             <Field label="description"><input value={npc.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={`col-span-2 ${inp}`} /></Field>
           </div>
 
@@ -130,10 +135,10 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
           {/* Quest bindings */}
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Quest bindings</div>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="startsQuestIds (,)"><input list="npc-quest-ids" value={csv(npc.startsQuestIds)} onChange={(e) => set({ startsQuestIds: parseCsv(e.target.value) })} className={inp} /></Field>
-            <Field label="completesQuestIds (,)"><input list="npc-quest-ids" value={csv(npc.completesQuestIds)} onChange={(e) => set({ completesQuestIds: parseCsv(e.target.value) })} className={inp} /></Field>
-            <Field label="relatedQuestIds (,)"><input list="npc-quest-ids" value={csv(npc.relatedQuestIds)} onChange={(e) => set({ relatedQuestIds: parseCsv(e.target.value) })} className={inp} /></Field>
-            <Field label="relatedYokaiIds (,)"><input value={csv(npc.relatedYokaiIds)} onChange={(e) => set({ relatedYokaiIds: parseCsv(e.target.value) })} className={inp} /></Field>
+            <Field label="startsQuestIds"><IdMultiPicker ids={npc.startsQuestIds ?? []} onChange={(v) => set({ startsQuestIds: v })} options={questOptions} addLabel="+ starts quest…" /></Field>
+            <Field label="completesQuestIds"><IdMultiPicker ids={npc.completesQuestIds ?? []} onChange={(v) => set({ completesQuestIds: v })} options={questOptions} addLabel="+ completes quest…" /></Field>
+            <Field label="relatedQuestIds"><IdMultiPicker ids={npc.relatedQuestIds} onChange={(v) => set({ relatedQuestIds: v })} options={questOptions} addLabel="+ related quest…" /></Field>
+            <Field label="relatedYokaiIds"><IdMultiPicker ids={npc.relatedYokaiIds} onChange={(v) => set({ relatedYokaiIds: v })} options={yokaiOptions} addLabel="+ related yokai…" /></Field>
           </div>
 
           {/* Extra refs */}
