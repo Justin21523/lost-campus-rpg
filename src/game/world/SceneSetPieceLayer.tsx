@@ -26,11 +26,19 @@ const SetPiece = ({ objKey: key, assetId, base }: { objKey: string; assetId: str
   return <CollidableGlb assetId={assetId} position={m.position} rotation={m.rotation} scale={m.scale} shape={collision ? shapePref : 'none'} />;
 };
 
+// Safety cap: a bloated added/imported scene (hundreds of GLB set-pieces) can exhaust GPU memory
+// ("device memory allocation has failed" → context lost). Render at most this many per area.
+const MAX_ADDED_SETPIECES = 60;
+
 export function SceneSetPieceLayer({ areaId }: { areaId: string }) {
   const liveDeleted = useSceneEditStore((s) => s.deleted);
   const liveAdded = useSceneEditStore((s) => s.added);
   const seed = SCENE_SET_PIECES[areaId] ?? [];
-  const added = addedForArea(areaId, liveAdded);
+  const allAdded = addedForArea(areaId, liveAdded);
+  const added = allAdded.slice(0, MAX_ADDED_SETPIECES);
+  if (allAdded.length > MAX_ADDED_SETPIECES) {
+    console.warn(`[SceneSetPieceLayer] ${areaId}: ${allAdded.length} added set-pieces — rendering only ${MAX_ADDED_SETPIECES} to avoid GPU OOM. Clear some via the editor / Map panel.`);
+  }
   if (seed.length === 0 && added.length === 0) return null;
 
   return (
