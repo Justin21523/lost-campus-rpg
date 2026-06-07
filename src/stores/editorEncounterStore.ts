@@ -4,6 +4,8 @@ import { createDefaultEncounter } from '../types/editorEncounter';
 import { useInventoryStore } from './inventoryStore';
 import { useProgressionStore } from './progressionStore';
 import { useFlagStore } from './flagStore';
+import { editorSpawn, useSceneEditStore } from './sceneEditStore';
+import { objKey } from '../game/edit/sceneEditMerge';
 
 // Phase 92 — Editor battle encounters. Persists to its own localStorage key; read live by
 // startEditorEncounter + the battle runtime accessors (scoped to `activeEncounterId`, set
@@ -44,7 +46,10 @@ export const useEditorEncounterStore = create<EditorEncounterState>((set) => ({
 
   addEncounter: (zoneId) => {
     const id = `enc_${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}`;
-    set((s) => ({ encounters: [...s.encounters, createDefaultEncounter(id, zoneId)], selectedEncounterId: id }));
+    const enc = { ...createDefaultEncounter(id, zoneId), position: [editorSpawn.x, editorSpawn.y, editorSpawn.z] as [number, number, number] };
+    set((s) => ({ encounters: [...s.encounters, enc], selectedEncounterId: id }));
+    // Auto-grab the new encounter's world marker with the transform gizmo.
+    useSceneEditStore.setState({ pendingSelectKey: objKey(zoneId, 'encounter', id) });
     return id;
   },
   updateEncounter: (id, patch) =>

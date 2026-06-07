@@ -41,6 +41,7 @@ export interface EditorEncounter {
   displayName: string;
   encounterType: EditorEncounterType;
   zoneId: string;
+  position?: [number, number, number]; // Phase 101 — world marker, draggable with the gizmo
   triggerId?: string;          // links to a Phase 91 battleTrigger
   recommendedLevel: number;
   enemyTeam: EditorEnemySlot[];
@@ -60,6 +61,7 @@ export function createDefaultEncounter(id: string, zoneId: string): EditorEncoun
     displayName: 'New Encounter',
     encounterType: 'normal',
     zoneId,
+    position: [0, 0, 0],
     recommendedLevel: 5,
     enemyTeam: [],
     relatedQuestIds: [],

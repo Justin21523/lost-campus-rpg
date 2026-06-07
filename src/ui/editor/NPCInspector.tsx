@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { EditorNpc, NpcType } from '../../types/editorNPC';
 import { NPC_TYPES, NPC_TYPE_LABEL, NPC_TYPE_COLOR } from '../../types/editorNPC';
-import { MODEL_ASSETS } from '../../data/yokaiModelAssets';
+import { MODEL_ASSETS, MODEL_CATEGORY_ORDER } from '../../data/yokaiModelAssets';
 import { useEditorNpcStore } from '../../stores/editorNpcStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useDialogueStore } from '../../stores/dialogueStore';
@@ -39,7 +39,13 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
 
   const set = (patch: Partial<EditorNpc>) => updateNpc(npc.id, patch);
   const valid = validateNpcLive(npc);
-  const modelIds = useMemo(() => Object.keys(MODEL_ASSETS), []);
+  // Group catalog models by category so character (yokai) models are easy to pick first.
+  const modelGroups = useMemo(() => {
+    const byCat: Record<string, string[]> = {};
+    for (const [id, a] of Object.entries(MODEL_ASSETS)) (byCat[a.category] ??= []).push(id);
+    return MODEL_CATEGORY_ORDER.filter((c) => byCat[c]?.length).map((c) => ({ cat: c, ids: byCat[c].sort() }));
+  }, []);
+  const CAT_LABEL: Record<string, string> = { yokai: 'Characters', decor: 'Decor', props: 'Props', buildings: 'Buildings', ground: 'Ground', kit: 'Kit', scenes: 'Scenes', markers: 'Markers' };
   const questIds = useQuestIds();
   const treeIsEditor = !!(npc.dialogueTreeId && dialogueTrees[npc.dialogueTreeId]);
   // listDialogueTreeIds reads the store via getState; recompute when dialogueTrees changes.
@@ -91,10 +97,14 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
             <Field label="zoneId (area)"><input value={npc.areaId} disabled className={`${inp} opacity-60`} /></Field>
             <Field label="interactionLabel"><input value={npc.interactionLabel} onChange={(e) => set({ interactionLabel: e.target.value })} className={inp} /></Field>
             <Field label="color"><input type="color" value={npc.color} onChange={(e) => set({ color: e.target.value })} className="h-7 w-full rounded bg-slate-800" /></Field>
-            <Field label="modelAssetId">
+            <Field label="model (3D character — empty = stub)">
               <select value={npc.modelAssetId ?? ''} onChange={(e) => set({ modelAssetId: e.target.value || null })} className={inp}>
                 <option value="">(capsule stub)</option>
-                {modelIds.map((id) => <option key={id} value={id}>{id}</option>)}
+                {modelGroups.map((g) => (
+                  <optgroup key={g.cat} label={CAT_LABEL[g.cat] ?? g.cat}>
+                    {g.ids.map((id) => <option key={id} value={id}>{id}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </Field>
             <Field label="description"><input value={npc.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={`col-span-2 ${inp}`} /></Field>

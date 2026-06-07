@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { EditorTrigger, EditorTriggerDisplayMode, EditorTriggerType } from '../types/editorTrigger';
 import { createDefaultTrigger } from '../types/editorTrigger';
-import { editorSpawn } from './sceneEditStore';
+import { editorSpawn, useSceneEditStore } from './sceneEditStore';
+import { objKey } from '../game/edit/sceneEditMerge';
 
 // Phase 91 — Editor world triggers (gates / exploration / events / activities / battles…).
 // Persisted to its own localStorage key; read live by fireEditorTrigger + the trigger
@@ -54,6 +55,8 @@ export const useEditorTriggerStore = create<EditorTriggerState>((set) => ({
     const id = `etr_${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}`;
     const trigger = createDefaultTrigger(id, zoneId, triggerType, [editorSpawn.x, editorSpawn.y, editorSpawn.z]);
     set((s) => ({ triggers: [...s.triggers, trigger], selectedTriggerId: id }));
+    // Auto-grab with the transform gizmo the moment it mounts (parity with addNpc / addYokai).
+    useSceneEditStore.setState({ pendingSelectKey: objKey(zoneId, 'trigger', id) });
     return id;
   },
 

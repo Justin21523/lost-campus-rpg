@@ -3,6 +3,13 @@ import type { NpcType } from '../../types/editorNPC';
 import { NPC_TYPES, NPC_TYPE_COLOR, NPC_TYPE_LABEL } from '../../types/editorNPC';
 import { useEditorNpcStore } from '../../stores/editorNpcStore';
 import { usePlayerStore } from '../../stores/playerStore';
+import { MODEL_ASSETS } from '../../data/yokaiModelAssets';
+
+// A sensible humanoid default so new NPCs render as a real 3D character, not a capsule stub.
+const DEFAULT_NPC_MODEL =
+  ['sakura_man', 'martial_boy', 'sunglasses_boy', 'ninja'].find((id) => MODEL_ASSETS[id])
+  ?? Object.entries(MODEL_ASSETS).find(([, a]) => a.category === 'yokai')?.[0]
+  ?? null;
 
 // Phase 101 — color-coded palette of NPC archetypes. Pick a type, then "Create NPC here"
 // places one at the camera focus in the current area and stamps the chosen type + color.
@@ -14,7 +21,7 @@ export const NPCPalettePanel = ({ onCreated }: { onCreated?: (id: string) => voi
 
   const create = () => {
     const id = addNpc(areaId);
-    updateNpc(id, { npcType: type, color: NPC_TYPE_COLOR[type] });
+    updateNpc(id, { npcType: type, color: NPC_TYPE_COLOR[type], modelAssetId: DEFAULT_NPC_MODEL });
     onCreated?.(id);
   };
 
