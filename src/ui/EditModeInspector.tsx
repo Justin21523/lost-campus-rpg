@@ -87,7 +87,8 @@ export const EditModeInspector = () => {
   }, []);
 
   const [, kind, idx] = selectedKey ? selectedKey.split('#') : ['', '', ''];
-  const canDuplicate = !!selectedAssetId; // set-pieces & ground tiles (anything GLB-backed)
+  const extraHasAsset = useSceneEditStore((s) => s.extraSelected.some((e) => !!e.assetId));
+  const canDuplicate = !!selectedAssetId || extraHasAsset; // set-pieces & ground tiles (anything GLB-backed)
   const posRange = 60;
 
   return (

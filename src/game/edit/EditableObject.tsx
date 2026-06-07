@@ -28,8 +28,9 @@ export function EditableObject({ objKey, base, assetId, children }: EditableObje
     (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
       if (!groupRef.current) return;
-      // Shift-click adds/removes from the batch selection; plain click replaces it.
-      if (e.nativeEvent.shiftKey) toggleSelect(objKey, groupRef.current);
+      // Shift- or Ctrl/Cmd-click adds/removes from the batch selection; plain click replaces it.
+      const e2 = e.nativeEvent;
+      if (e2.shiftKey || e2.ctrlKey || e2.metaKey) toggleSelect(objKey, groupRef.current, assetId ?? null);
       else select(objKey, groupRef.current, assetId ?? null);
     },
     [objKey, select, toggleSelect, assetId],

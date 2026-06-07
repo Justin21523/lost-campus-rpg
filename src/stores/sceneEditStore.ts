@@ -58,9 +58,9 @@ interface SceneEditState extends PersistShape {
   selectedKey: string | null;
   selectedObject: Object3D | null;
   selectedAssetId: string | null;     // set-piece assetId (for duplicate)
-  // Phase 101 — additional (shift-clicked) selections for batch transform / delete. The
-  // primary stays selectedKey/selectedObject; the gizmo applies its drag delta to all.
-  extraSelected: { key: string; object: Object3D }[];
+  // Phase 101 — additional (shift-clicked) selections for batch transform / delete / duplicate.
+  // The primary stays selectedKey/selectedObject; the gizmo applies its drag delta to all.
+  extraSelected: { key: string; object: Object3D; assetId: string | null }[];
   pendingSelectKey: string | null;    // a just-created piece to auto-select when it mounts
   mode: GizmoMode;
   history: PersistShape[];            // undo stack (session only, not persisted)
@@ -82,7 +82,7 @@ interface SceneEditState extends PersistShape {
   setAreaFullCleared: (areaId: string, on: boolean) => void;
   setOverride: (key: string, patch: EditOverride) => void;
   select: (key: string, object: Object3D, assetId?: string | null) => void;
-  toggleSelect: (key: string, object: Object3D) => void; // Phase 101 — shift-click multi-select
+  toggleSelect: (key: string, object: Object3D, assetId?: string | null) => void; // Phase 101 — shift-click multi-select
   clearExtra: () => void;
   clearSelection: () => void;
   clearPendingSelect: () => void;
@@ -203,11 +203,11 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
 
   // Shift-click: toggle a placement in/out of the batch selection. Becomes the primary if
   // nothing is selected yet; otherwise joins (or leaves) the extra set.
-  toggleSelect: (key, object) => set((s) => {
+  toggleSelect: (key, object, assetId = null) => set((s) => {
     if (s.selectedKey === key) return s;
     if (s.extraSelected.some((e) => e.key === key)) return { extraSelected: s.extraSelected.filter((e) => e.key !== key) };
-    if (!s.selectedKey) return { selectedKey: key, selectedObject: object };
-    return { extraSelected: [...s.extraSelected, { key, object }] };
+    if (!s.selectedKey) return { selectedKey: key, selectedObject: object, selectedAssetId: assetId };
+    return { extraSelected: [...s.extraSelected, { key, object, assetId }] };
   }),
   clearExtra: () => set({ extraSelected: [] }),
 
@@ -246,26 +246,38 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   },
 
   // Duplicate (any GLB-backed object — set-pieces & ground tiles): clone the selected
-  // piece offset by a few units and queue it to auto-select once it mounts. The copy is
-  // rendered as an "added" set-piece (a plain GLB at a position).
+  // piece(s) offset by a few units. With a batch selection, every selected GLB-backed
+  // object is duplicated together. Copies render as "added" set-pieces; the last is
+  // queued to auto-select once it mounts.
   duplicateSelected: () => {
     const s = get();
-    const key = s.selectedKey;
-    const obj = s.selectedObject;
-    const assetId = s.selectedAssetId;
-    if (!key || !obj || !assetId) return; // needs an assetId (set-piece or ground tile)
+    // Build the set of duplicable targets (primary + extras that have an assetId).
+    const targets: { key: string; object: Object3D; assetId: string }[] = [];
+    if (s.selectedKey && s.selectedObject && s.selectedAssetId) {
+      targets.push({ key: s.selectedKey, object: s.selectedObject, assetId: s.selectedAssetId });
+    }
+    for (const e of s.extraSelected) {
+      if (e.assetId && e.object) targets.push({ key: e.key, object: e.object, assetId: e.assetId });
+    }
+    if (targets.length === 0) return; // nothing GLB-backed to duplicate
     get().pushHistory(true);
-    const areaId = key.split('#')[0];
-    const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
-    const piece: AddedPiece = {
-      id,
-      areaId,
-      assetId,
-      position: [obj.position.x + 2, obj.position.y, obj.position.z + 2],
-      rotation: [obj.rotation.x, obj.rotation.y, obj.rotation.z],
-      scale: obj.scale.x,
-    };
-    set({ added: [...s.added, piece], pendingSelectKey: objKey(areaId, 'setpiece', `added_${id}`) });
+    const stamp = Date.now().toString(36);
+    const pieces: AddedPiece[] = [];
+    let lastKey: string | null = null;
+    targets.forEach((t, i) => {
+      const areaId = t.key.split('#')[0];
+      const id = `${stamp}_${Math.floor(Math.random() * 1e6)}_${i}`;
+      pieces.push({
+        id,
+        areaId,
+        assetId: t.assetId,
+        position: [t.object.position.x + 2, t.object.position.y, t.object.position.z + 2],
+        rotation: [t.object.rotation.x, t.object.rotation.y, t.object.rotation.z],
+        scale: t.object.scale.x,
+      });
+      lastKey = objKey(areaId, 'setpiece', `added_${id}`);
+    });
+    set({ added: [...s.added, ...pieces], pendingSelectKey: lastKey });
   },
 
   // Spawn `count` copies of a catalog model at the camera focus point (small offsets),
