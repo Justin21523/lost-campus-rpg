@@ -3,6 +3,8 @@ import { Text } from '@react-three/drei';
 import type { EditorYokaiSpawnRule, EditorSpawnDisplayMode } from '../../types/editorYokai';
 import type { YokaiSpawnBehaviorType } from '../../types/worldContent';
 import { useEditorYokaiStore } from '../../stores/editorYokaiStore';
+import { useUiStore } from '../../stores/uiStore';
+import { CullGate } from '../render/CullGate';
 import { getYokaiDefinition } from '../../data/yokaiDefinitions';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -52,11 +54,13 @@ const EditVisual = ({ rule, displayMode }: { rule: EditorYokaiSpawnRule; display
 export const EditableYokaiSpawnRenderer = ({ areaId }: { areaId: string }) => {
   const rules = useEditorYokaiStore((s) => s.rules);
   const displayMode = useEditorYokaiStore((s) => s.displayMode);
+  const editMode = useUiStore((s) => s.editMode);
   const areaRules = rules.filter((r) => r.zoneId === areaId);
 
   return (
     <>
-      {areaRules.map((rule) => (
+      {areaRules.map((rule) => {
+        const placement = (
         <EditablePlacement
           key={rule.id}
           objKey={objKey(areaId, 'yokai', rule.id)}
@@ -90,7 +94,12 @@ export const EditableYokaiSpawnRenderer = ({ areaId }: { areaId: string }) => {
             return <group position={m.position} rotation={m.rotation} scale={m.scale}>{inner}</group>;
           }}
         />
-      ))}
+        );
+        // In play, distance-cull + budget-gate spawns; in edit mode keep them all visible/selectable.
+        return editMode ? placement : (
+          <CullGate key={rule.id} id={`eyk_${rule.id}`} position={rule.position}>{placement}</CullGate>
+        );
+      })}
     </>
   );
 };

@@ -9,6 +9,8 @@ import { useProgressionStore } from '../../stores/progressionStore';
 import { useQuestStore } from '../../stores/questStore';
 import { useYokaiSpawnStore } from '../../stores/yokaiSpawnStore';
 import { useWorldClockStore } from '../../stores/worldClockStore';
+import { useUiStore } from '../../stores/uiStore';
+import { CullGate } from '../render/CullGate';
 import type {
   YokaiSpawnRuleDef,
   YokaiSpawnTimeCondition,
@@ -61,6 +63,7 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
   const unlockYokai = useCodexStore((state) => state.unlockYokai);
   const timeOfDay = useWorldClockStore((state) => state.timeOfDay);
   const weather = useWorldClockStore((state) => state.weather);
+  const editMode = useUiStore((state) => state.editMode);
 
   // Phase 52: merge in spawn rules from any applied generated pack for this area.
   const areaRules = useMemo(
@@ -97,20 +100,16 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
     <>
       {renderableRules.map((rule) => {
         const name = getRuleYokaiName(rule);
-        if (rule.behaviorType === 'hostile' || rule.behaviorType === 'boss') {
-          return (
-            <EditablePlacement
-              key={rule.id}
-              objKey={objKey(areaId, 'trigger', `spawn_enc_${rule.id}`)}
-              basePosition={rule.position}
-              proxy={<ProxyBox size={[1.4, 1.6, 1.4]} color="#ef4444" />}
-              editVisual={<YokaiRenderer yokaiId={rule.yokaiId} purpose="field" labelOverride={name} />}
-              render={(m) => <EncounterTrigger enemyId={rule.yokaiId} position={m.position} label={`Hostile ${name} [E]`} />}
-            />
-          );
-        }
-
-        return (
+        const placement = (rule.behaviorType === 'hostile' || rule.behaviorType === 'boss') ? (
+          <EditablePlacement
+            key={rule.id}
+            objKey={objKey(areaId, 'trigger', `spawn_enc_${rule.id}`)}
+            basePosition={rule.position}
+            proxy={<ProxyBox size={[1.4, 1.6, 1.4]} color="#ef4444" />}
+            editVisual={<YokaiRenderer yokaiId={rule.yokaiId} purpose="field" labelOverride={name} />}
+            render={(m) => <EncounterTrigger enemyId={rule.yokaiId} position={m.position} label={`Hostile ${name} [E]`} />}
+          />
+        ) : (
           <EditablePlacement
             key={rule.id}
             objKey={objKey(areaId, 'yokai', `spawn_${rule.id}`)}
@@ -119,6 +118,11 @@ export const YokaiSpawnSystem = ({ areaId }: YokaiSpawnSystemProps) => {
             editVisual={<YokaiRenderer yokaiId={rule.yokaiId} purpose="field" colorOverride={rule.color} labelOverride={name} />}
             render={(m) => <YokaiPlaceholder yokaiId={rule.yokaiId} name={name} position={m.position} color={rule.color} />}
           />
+        );
+        // In play, distance-cull + budget-gate each spawn so far-away yokai don't load their GLB
+        // (the main "too many characters" cost). Edit mode shows them all.
+        return editMode ? placement : (
+          <CullGate key={rule.id} id={`spawn_${rule.id}`} position={rule.position}>{placement}</CullGate>
         );
       })}
     </>

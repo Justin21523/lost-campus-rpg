@@ -7,6 +7,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { useSceneEditStore, isKeyDeleted } from '../../stores/sceneEditStore';
 import { objKey } from '../edit/sceneEditMerge';
 import { EditableScenery } from '../edit/EditableScenery';
+import { CullGate } from '../render/CullGate';
 
 const StubPasserby = ({ color, shape }: { color: string; shape: NonNullable<PasserbyDef['stubShape']> }) => (
   <mesh castShadow>
@@ -112,10 +113,21 @@ const WanderingNpc = ({ areaId, def }: { areaId: string; def: PasserbyDef }) => 
   );
 };
 
-export const PasserbyRenderer = ({ areaId, passersby }: { areaId: string; passersby: PasserbyDef[] }) => (
-  <>
-    {passersby.map((def) => (
-      <WanderingNpc key={def.id} areaId={areaId} def={def} />
-    ))}
-  </>
-);
+export const PasserbyRenderer = ({ areaId, passersby }: { areaId: string; passersby: PasserbyDef[] }) => {
+  // In play, distance-cull ambient passersby (they're pure atmosphere). In edit mode keep them all
+  // visible/selectable.
+  const editMode = useUiStore((s) => s.editMode);
+  return (
+    <>
+      {passersby.map((def) =>
+        editMode ? (
+          <WanderingNpc key={def.id} areaId={areaId} def={def} />
+        ) : (
+          <CullGate key={def.id} id={`passerby_${areaId}_${def.id}`} position={def.waypoints[0]}>
+            <WanderingNpc areaId={areaId} def={def} />
+          </CullGate>
+        ),
+      )}
+    </>
+  );
+};
