@@ -54,15 +54,18 @@ export function SceneSetPieceLayer({ areaId }: { areaId: string }) {
     if (acc.current < 0.25) return;
     acc.current = 0;
     const all = addedForArea(areaId, useSceneEditStore.getState().added);
-    if (all.length <= maxSetPieces) {
-      setNearAdded((prev) => (sameIds(prev, all) ? prev : all));
-      return;
-    }
     const p = usePlayerStore.getState().position;
     const px = p?.x ?? 0, pz = p?.z ?? 0;
-    const next = [...all]
-      .sort((a, b) => ((a.position[0] - px) ** 2 + (a.position[2] - pz) ** 2) - ((b.position[0] - px) ** 2 + (b.position[2] - pz) ** 2))
-      .slice(0, maxSetPieces);
+    // Render pieces within the cull radius (kept beyond the fog so they fade in/out via fog rather
+    // than popping), then keep at most maxSetPieces nearest as a GPU-memory safety cap.
+    const radius = useGraphicsSettingsStore.getState().preset().characterCullDistance;
+    const r2 = radius * radius;
+    const inRange = all.filter((a) => (a.position[0] - px) ** 2 + (a.position[2] - pz) ** 2 <= r2);
+    const next = inRange.length <= maxSetPieces
+      ? inRange
+      : [...inRange]
+          .sort((a, b) => ((a.position[0] - px) ** 2 + (a.position[2] - pz) ** 2) - ((b.position[0] - px) ** 2 + (b.position[2] - pz) ** 2))
+          .slice(0, maxSetPieces);
     setNearAdded((prev) => (sameIds(prev, next) ? prev : next));
   });
 

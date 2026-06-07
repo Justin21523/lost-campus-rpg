@@ -19,8 +19,8 @@ export interface WorldAmbience {
 export const TIME_PRESET: Record<TimeOfDay, WorldAmbience> = {
   dawn: {
     skyColor: '#bcd0e0',
-    fogNear: 38,
-    fogFar: 120,
+    fogNear: 55,
+    fogFar: 175,
     sunPosition: [80, 12, 40],
     turbidity: 9,
     rayleigh: 2.4,
@@ -30,8 +30,8 @@ export const TIME_PRESET: Record<TimeOfDay, WorldAmbience> = {
   },
   day: {
     skyColor: '#9cc9f5',
-    fogNear: 45,
-    fogFar: 130,
+    fogNear: 65,
+    fogFar: 185,
     sunPosition: [80, 45, 40],
     turbidity: 7,
     rayleigh: 1.8,
@@ -41,8 +41,8 @@ export const TIME_PRESET: Record<TimeOfDay, WorldAmbience> = {
   },
   evening: {
     skyColor: '#e89a63',
-    fogNear: 35,
-    fogFar: 115,
+    fogNear: 50,
+    fogFar: 165,
     sunPosition: [80, 6, 40],
     turbidity: 10,
     rayleigh: 3,
@@ -54,8 +54,8 @@ export const TIME_PRESET: Record<TimeOfDay, WorldAmbience> = {
     // Phase 47: genuinely dark night — lamps/point lights (NightLights) supply
     // the lit-night feel rather than leftover ambient sunlight.
     skyColor: '#05060f',
-    fogNear: 20,
-    fogFar: 80,
+    fogNear: 30,
+    fogFar: 130,
     sunPosition: [80, -6, 40],
     turbidity: 12,
     rayleigh: 0.4,
