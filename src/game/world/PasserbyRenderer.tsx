@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
 import type { PasserbyDef } from '../../types/areaDef';
 import { useUiStore } from '../../stores/uiStore';
-import { useSceneEditStore, isKeyDeleted } from '../../stores/sceneEditStore';
+import { useSceneEditStore, isKeyDeleted, useIsAreaClearActive } from '../../stores/sceneEditStore';
 import { objKey } from '../edit/sceneEditMerge';
 import { EditableScenery } from '../edit/EditableScenery';
 import { CullGate } from '../render/CullGate';
@@ -117,6 +117,9 @@ export const PasserbyRenderer = ({ areaId, passersby }: { areaId: string; passer
   // In play, distance-cull ambient passersby (they're pure atmosphere). In edit mode keep them all
   // visible/selectable.
   const editMode = useUiStore((s) => s.editMode);
+  const cleared = useIsAreaClearActive();
+  // Authored passersby are seed content — hidden when the area is cleared/wiped (e.g. before import).
+  if (cleared && !editMode) return null;
   return (
     <>
       {passersby.map((def) =>

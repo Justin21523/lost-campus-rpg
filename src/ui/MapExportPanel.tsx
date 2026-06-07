@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { listExportableAreas, buildMapExport, applyMapImport } from '../game/export/mapExport';
 import { usePlayerStore } from '../stores/playerStore';
+import { useSceneEditStore } from '../stores/sceneEditStore';
 import { SEED_AREAS } from '../data/areas';
 
 // Phase 104/105 — right-side panel: pick areas, then export a self-describing map JSON (legend +
@@ -11,9 +12,13 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const areas = useMemo(() => listExportableAreas(), []);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [includeEdits, setIncludeEdits] = useState(true);
+  const [replaceOnImport, setReplaceOnImport] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const currentAreaId = usePlayerStore((s) => s.currentAreaId);
+  const setAreaFullCleared = useSceneEditStore((s) => s.setAreaFullCleared);
+  const currentWiped = useSceneEditStore((s) => !!s.fullClearedAreas[currentAreaId]);
 
   if (!isOpen) return null;
 
@@ -53,6 +58,9 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     const created = Object.entries(r.counts).map(([t, n]) => `${n} ${t}`).join(', ') || 'nothing';
     const skipped = r.skipped.length ? ` · skipped ${r.skipped.length} (${[...new Set(r.skipped.map((s) => s.type))].join('/')})` : '';
     if (!r.ok || r.appliedAreas.length === 0) { setImportMsg(`Nothing imported${skipped}. Is this a map-export JSON?`); return; }
+    // Replace mode: wipe each target area's authored seed content so the imported map fully
+    // overrides it (the editor/imported objects are always kept).
+    if (replaceOnImport) r.appliedAreas.forEach((a) => setAreaFullCleared(a, true));
     // The world only renders the player's CURRENT area, so jump to an applied area if needed —
     // that's what makes the import "immediately update the map".
     const player = usePlayerStore.getState();
@@ -109,10 +117,23 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
 
       <div className="border-t border-slate-800 px-3 py-2">
         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">Import map JSON</p>
+        <label className="mb-2 flex items-center gap-2 text-[11px] text-slate-300">
+          <input type="checkbox" checked={replaceOnImport} onChange={(e) => setReplaceOnImport(e.target.checked)} className="accent-cyan-500" />
+          Replace mode — wipe the area's original content first
+        </label>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
         <button onClick={() => fileRef.current?.click()} className="w-full rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/30">📂 Load map JSON</button>
         {importMsg && <p className="mt-2 rounded bg-slate-900/80 px-2 py-1 text-center text-[11px] text-emerald-200">{importMsg}</p>}
-        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Applies importable objects (npc / yokai / spawnYokai / trigger / decoration) to the editable layer of each existing area in the file. Authored-only types are reported as skipped. Reversible — clear via the editor Project tab.</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Applies importable objects (npc / yokai / spawnYokai / trigger / decoration) to the editable layer of each existing area. With Replace mode on, the area's original (seed) objects are hidden so the imported map fully overrides them. Reversible.</p>
+
+        <div className="mt-3 border-t border-slate-800 pt-2">
+          <p className="mb-1 text-[11px] text-slate-400">Current area: <span className="text-slate-200">{currentAreaId}</span></p>
+          <button
+            onClick={() => setAreaFullCleared(currentAreaId, !currentWiped)}
+            className={`w-full rounded-md border px-3 py-1.5 text-sm font-semibold ${currentWiped ? 'border-amber-600/60 bg-amber-600/20 text-amber-100 hover:bg-amber-600/30' : 'border-red-700/50 bg-red-700/20 text-red-100 hover:bg-red-700/30'}`}
+          >{currentWiped ? '↩ Restore original content' : '🧹 Wipe this area (delete all objects)'}</button>
+          <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Hides every original object in this area (NPCs, yokai, buildings, decorations…), keeping the floor + your own placed/imported objects. Reversible at any time.</p>
+        </div>
       </div>
     </div>
   );

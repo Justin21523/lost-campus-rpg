@@ -67,12 +67,16 @@ interface SceneEditState extends PersistShape {
   hideBackdrop: boolean;              // hide distant backdrop + terrain relief while building
   clearedAreas: Record<string, true>; // areas whose seed/generated placeholders are hidden (models-only)
   clearAllAreas: boolean;             // global: clear EVERY area at once
+  // Full wipe: hide ALL authored seed/generated content for the area (incl. buildings/decorations),
+  // keeping only the user's own editor placements + imports. Used to give imports a blank canvas.
+  fullClearedAreas: Record<string, true>;
   setPaletteScale: (n: number) => void;
   setInspectorScale: (n: number) => void;
   togglePanelHints: () => void;
   toggleHideBackdrop: () => void;
   toggleAreaCleared: (areaId: string) => void;
   toggleClearAllAreas: () => void;
+  setAreaFullCleared: (areaId: string, on: boolean) => void;
   setOverride: (key: string, patch: EditOverride) => void;
   select: (key: string, object: Object3D, assetId?: string | null) => void;
   clearSelection: () => void;
@@ -104,9 +108,9 @@ export const editorSpawn = { x: 0, y: 0, z: 0 };
 // Editor UI preferences (panel zoom / help visibility) persist separately from the
 // scene edits so they survive reload but never pollute the baked overrides file.
 const UI_KEY = 'lost-yokai-scene-editor-ui-v1';
-interface UiPrefs { paletteScale: number; inspectorScale: number; panelHints: boolean; hideBackdrop: boolean; clearedAreas: Record<string, true>; clearAllAreas: boolean }
+interface UiPrefs { paletteScale: number; inspectorScale: number; panelHints: boolean; hideBackdrop: boolean; clearedAreas: Record<string, true>; clearAllAreas: boolean; fullClearedAreas: Record<string, true> }
 function loadUiPrefs(): UiPrefs {
-  const def: UiPrefs = { paletteScale: 1, inspectorScale: 1, panelHints: true, hideBackdrop: false, clearedAreas: {}, clearAllAreas: false };
+  const def: UiPrefs = { paletteScale: 1, inspectorScale: 1, panelHints: true, hideBackdrop: false, clearedAreas: {}, clearAllAreas: false, fullClearedAreas: {} };
   try {
     const raw = localStorage.getItem(UI_KEY);
     if (raw) {
@@ -118,6 +122,7 @@ function loadUiPrefs(): UiPrefs {
         hideBackdrop: p.hideBackdrop === true,
         clearedAreas: p.clearedAreas && typeof p.clearedAreas === 'object' ? p.clearedAreas : {},
         clearAllAreas: p.clearAllAreas === true,
+        fullClearedAreas: p.fullClearedAreas && typeof p.fullClearedAreas === 'object' ? p.fullClearedAreas : {},
       };
     }
   } catch { /* ignore */ }
@@ -139,6 +144,7 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   hideBackdrop: uiPrefs.hideBackdrop,
   clearedAreas: uiPrefs.clearedAreas,
   clearAllAreas: uiPrefs.clearAllAreas,
+  fullClearedAreas: uiPrefs.fullClearedAreas,
 
   setPaletteScale: (n) => set({ paletteScale: Math.max(0.5, Math.min(1, Math.round(n * 100) / 100)) }),
   setInspectorScale: (n) => set({ inspectorScale: Math.max(0.5, Math.min(1, Math.round(n * 100) / 100)) }),
@@ -150,6 +156,11 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
     return { clearedAreas: next };
   }),
   toggleClearAllAreas: () => set((s) => ({ clearAllAreas: !s.clearAllAreas })),
+  setAreaFullCleared: (areaId, on) => set((s) => {
+    const next = { ...s.fullClearedAreas };
+    if (on) next[areaId] = true; else delete next[areaId];
+    return { fullClearedAreas: next };
+  }),
 
   // Snapshot the current edits so the next change can be undone. Coalesced unless
   // forced (so a continuous drag becomes a single undo step).
@@ -332,7 +343,7 @@ lastSerialized = JSON.stringify({
 // Persist editor UI prefs (panel scales + help visibility) separately.
 let lastUiSerialized = JSON.stringify(uiPrefs);
 function persistUi(state: SceneEditState) {
-  const ui = JSON.stringify({ paletteScale: state.paletteScale, inspectorScale: state.inspectorScale, panelHints: state.panelHints, hideBackdrop: state.hideBackdrop, clearedAreas: state.clearedAreas, clearAllAreas: state.clearAllAreas });
+  const ui = JSON.stringify({ paletteScale: state.paletteScale, inspectorScale: state.inspectorScale, panelHints: state.panelHints, hideBackdrop: state.hideBackdrop, clearedAreas: state.clearedAreas, clearAllAreas: state.clearAllAreas, fullClearedAreas: state.fullClearedAreas });
   if (ui === lastUiSerialized) return;
   lastUiSerialized = ui;
   try {
@@ -376,20 +387,28 @@ export function isKeyDeleted(key: string, live: Record<string, true>): boolean {
 // outdoor zone.id, so we must check the area the player is in — not the key prefix).
 export function useIsAreaClearActive(): boolean {
   const areaId = usePlayerStore((s) => s.currentAreaId);
-  return useSceneEditStore((s) => s.clearAllAreas || !!s.clearedAreas[areaId]);
+  return useSceneEditStore((s) => s.clearAllAreas || !!s.clearedAreas[areaId] || !!s.fullClearedAreas[areaId]);
 }
-// Kinds kept on clear = real-GLB decorative/scene objects (not gameplay/interactive,
+// Whether the CURRENT area is FULL-cleared (wipe everything authored, incl. decorative GLBs).
+export function useIsAreaFullClearActive(): boolean {
+  const areaId = usePlayerStore((s) => s.currentAreaId);
+  return useSceneEditStore((s) => !!s.fullClearedAreas[areaId]);
+}
+// Kinds kept on a models-only clear = real-GLB decorative/scene objects (not gameplay/interactive,
 // not pure primitives). Cleared = npc/yokai/item/trigger (interactive) + scatter/
 // regional/structure/platform (primitives) + anything generated (id `gen_…`).
 const CLEAR_KEEP_KINDS = new Set(['groundtile', 'setpiece', 'decoration', 'landmark', 'building', 'prop']);
+// Editor-placed / imported objects are ALWAYS kept on any clear.
+const isEditorPlacement = (id: string): boolean => /^(added_|y_|eyk_|enpc_|etr_|enc_|imp_)/.test(id);
 export function useIsHiddenByClear(key: string): boolean {
+  const full = useIsAreaFullClearActive();
   const active = useIsAreaClearActive();
   if (!active) return false;
   const parts = key.split('#');
   const id = parts[2] ?? '';
-  // Your own editor placements are ALWAYS kept on clear (yokai spawns / NPCs / triggers /
-  // encounters / added models). Clear only hides seed + generated primitive placeholders.
-  if (/^(added_|y_|eyk_|enpc_|etr_|enc_)/.test(id)) return false;
+  if (isEditorPlacement(id)) return false;     // keep your own placements + imports
+  if (parts[1] === 'groundtile') return false; // always keep the floor tiles
+  if (full) return true;                        // FULL wipe → hide all remaining authored content
   if (id.startsWith('gen_')) return parts[1] !== 'groundtile';      // generated = primitive placeholders → clear
   return !CLEAR_KEEP_KINDS.has(parts[1]);
 }
