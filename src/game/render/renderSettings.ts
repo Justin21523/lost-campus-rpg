@@ -29,6 +29,8 @@ export interface QualityPreset {
   proceduralDensity: number;
   /** Chunk radius for the procedural outdoor layer (2 → 5×5 chunks, 1 → 3×3). */
   proceduralChunkRadius: number;
+  /** Max editor/imported GLB set-pieces rendered at once (nearest-to-player). Bounds GPU memory. */
+  maxSetPieces: number;
 }
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
@@ -46,6 +48,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
     characterCullDistance: 90,
     proceduralDensity: 0.4,
     proceduralChunkRadius: 1,
+    maxSetPieces: 40,
   },
   medium: {
     maxDpr: 1.5,
@@ -58,6 +61,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
     characterCullDistance: 135,
     proceduralDensity: 0.7,
     proceduralChunkRadius: 2,
+    maxSetPieces: 90,
   },
   high: {
     maxDpr: 2,
@@ -70,6 +74,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
     characterCullDistance: 200,
     proceduralDensity: 1,
     proceduralChunkRadius: 2,
+    maxSetPieces: 180,
   },
 };
 

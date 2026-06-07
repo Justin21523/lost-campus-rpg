@@ -106,8 +106,9 @@ export const FollowCamera = () => {
       enabled={!pointerLook}
       minPolarAngle={0.2}
       maxPolarAngle={editMode ? Math.PI : Math.PI / 2.2}
-      minDistance={0.5}
-      maxDistance={Infinity}
+      // Play: keep a comfortable third-person gap behind the player (not too close, not too far).
+      minDistance={editMode ? 0.5 : 5}
+      maxDistance={editMode ? Infinity : 16}
       enablePan={editMode}
       enableDamping
       dampingFactor={0.1}

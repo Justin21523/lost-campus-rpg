@@ -15,6 +15,7 @@ import { getOutdoorTerrainHeight } from '../world/terrainModel';
 const SPEED = 5;
 const RUN_MULT = 1.8;       // Shift sprint multiplier
 const JUMP_SPEED = 6;       // upward velocity on jump
+const MAX_JUMPS = 2;        // double jump: 1 from ground + 1 mid-air
 const GROUND_RAY = 1.15;    // capsule bottom is ~1.0 below center; small margin
 const TURN_SPEED = 12;      // how fast the model turns to face its travel direction
 const MODEL_FACING_OFFSET = Math.PI; // this avatar's mesh faces -Z, so add 180° to face travel
@@ -33,6 +34,7 @@ export const Player = () => {
   // pulled back to the ground; jumpHeld edge-triggers so holding Space doesn't repeat.
   const airborneRef = useRef(false);
   const jumpHeldRef = useRef(false);
+  const jumpsUsedRef = useRef(0); // jumps since last touching the ground (for double jump)
   // Smoothly turn the model to face its current travel direction.
   const rotationRef = useRef(0);
   const setPlayerPosition = usePlayerStore((state) => state.setPosition);
@@ -112,13 +114,17 @@ export const Player = () => {
       if (grounded) airborneRef.current = false;
     }
 
-    // 3. Jump (edge-triggered)
+    // Touching the ground refills the jump budget (enables the next double jump).
+    if (grounded) jumpsUsedRef.current = 0;
+
+    // 3. Jump (edge-triggered) — allow up to MAX_JUMPS before landing (double jump).
     const currentVelocity = rigidBodyRef.current.linvel();
     let vy = currentVelocity.y;
     const wantJump = keys.current.jump;
-    if (wantJump && !jumpHeldRef.current && grounded) {
+    if (wantJump && !jumpHeldRef.current && jumpsUsedRef.current < MAX_JUMPS) {
       vy = JUMP_SPEED;
       airborneRef.current = true;
+      jumpsUsedRef.current += 1;
     }
     jumpHeldRef.current = wantJump;
 

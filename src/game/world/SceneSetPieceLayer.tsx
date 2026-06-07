@@ -1,8 +1,13 @@
+import { useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { SceneGlbModel } from './SceneGlbModel';
 import { SCENE_SET_PIECES, spreadOutward } from '../../data/sceneSetPieces';
 import { useUiStore } from '../../stores/uiStore';
+import { usePlayerStore } from '../../stores/playerStore';
+import { useGraphicsSettingsStore } from '../../stores/graphicsSettingsStore';
 import { useMergedTransform, useSceneEditStore, isKeyDeleted, addedForArea, useCollision, useCollisionShape, useIsHiddenByClear } from '../../stores/sceneEditStore';
 import { objKey, type BaseTransform } from '../edit/sceneEditMerge';
+import type { AddedPiece } from '../edit/sceneEditMerge';
 import { EditableObject } from '../edit/EditableObject';
 import { CollidableGlb } from '../edit/CollidableGlb';
 
@@ -26,20 +31,42 @@ const SetPiece = ({ objKey: key, assetId, base }: { objKey: string; assetId: str
   return <CollidableGlb assetId={assetId} position={m.position} rotation={m.rotation} scale={m.scale} shape={collision ? shapePref : 'none'} />;
 };
 
-// Safety ceiling only — guards against a pathological/corrupted scene (thousands of pieces) that
-// could exhaust GPU memory. Set high so a real authored/baked map (your SCENE_EDIT_ADDED) renders
-// in full on a working GPU. Lower the graphics Quality if a huge scene still struggles.
-const MAX_ADDED_SETPIECES = 1000;
+const sameIds = (a: AddedPiece[], b: AddedPiece[]): boolean =>
+  a.length === b.length && a.every((p, i) => p.id === b[i].id);
 
 export function SceneSetPieceLayer({ areaId }: { areaId: string }) {
+  const editMode = useUiStore((s) => s.editMode);
   const liveDeleted = useSceneEditStore((s) => s.deleted);
   const liveAdded = useSceneEditStore((s) => s.added);
+  const maxSetPieces = useGraphicsSettingsStore((s) => s.preset().maxSetPieces);
   const seed = SCENE_SET_PIECES[areaId] ?? [];
   const allAdded = addedForArea(areaId, liveAdded);
-  const added = allAdded.slice(0, MAX_ADDED_SETPIECES);
-  if (allAdded.length > MAX_ADDED_SETPIECES) {
-    console.warn(`[SceneSetPieceLayer] ${areaId}: ${allAdded.length} added set-pieces — rendering only ${MAX_ADDED_SETPIECES} to avoid GPU OOM. Clear some via the editor / Map panel.`);
-  }
+
+  // In PLAY, render only the nearest `maxSetPieces` added pieces to the player. This bounds GPU
+  // memory no matter how huge the baked/imported map is (the real fix for the OOM → context-lost →
+  // "blocked" crash), while the closest scenery — what you actually see — always shows and updates
+  // as you move. In EDIT mode everything renders so you can place/select freely.
+  const [nearAdded, setNearAdded] = useState<AddedPiece[]>(() => allAdded.slice(0, maxSetPieces));
+  const acc = useRef(0);
+  useFrame((_, dt) => {
+    if (editMode) return;
+    acc.current += dt;
+    if (acc.current < 0.25) return;
+    acc.current = 0;
+    const all = addedForArea(areaId, useSceneEditStore.getState().added);
+    if (all.length <= maxSetPieces) {
+      setNearAdded((prev) => (sameIds(prev, all) ? prev : all));
+      return;
+    }
+    const p = usePlayerStore.getState().position;
+    const px = p?.x ?? 0, pz = p?.z ?? 0;
+    const next = [...all]
+      .sort((a, b) => ((a.position[0] - px) ** 2 + (a.position[2] - pz) ** 2) - ((b.position[0] - px) ** 2 + (b.position[2] - pz) ** 2))
+      .slice(0, maxSetPieces);
+    setNearAdded((prev) => (sameIds(prev, next) ? prev : next));
+  });
+
+  const added = editMode ? allAdded : nearAdded;
   if (seed.length === 0 && added.length === 0) return null;
 
   return (
