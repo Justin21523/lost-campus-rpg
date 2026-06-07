@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { create } from 'zustand';
 import { useGraphicsSettingsStore } from '../stores/graphicsSettingsStore';
+import { useUiStore } from '../stores/uiStore';
 
 // Phase 105 (perf) — on-screen FPS / draw-call meter. `gl.info` is only reachable from inside the
 // <Canvas>, so a lightweight probe samples it there (~2 Hz) into a tiny store, and the DOM overlay
@@ -63,12 +64,16 @@ const Row = ({ label, value, warn }: { label: string; value: number | string; wa
 /** Mount OUTSIDE the <Canvas> (DOM overlay). */
 export const PerfHud = () => {
   const show = useGraphicsSettingsStore((s) => s.showPerfHud);
+  const editMode = useUiStore((s) => s.editMode);
   const stats = usePerfStatsStore();
   // Reset to zero when hidden so a re-open starts clean.
   useEffect(() => { if (!show) usePerfStatsStore.getState().set({ fps: 0, calls: 0, triangles: 0 }); }, [show]);
   if (!show) return null;
+  // Sit where it won't cover other HUDs: bottom-left in play (the objective owns the top-left), and
+  // top-left in edit mode (the play HUDs are hidden then, but the edit palette owns the left-middle).
+  const corner = editMode ? 'left-3 top-3' : 'left-3 bottom-3';
   return (
-    <div className="pointer-events-none absolute left-3 top-3 z-[90] w-40 rounded-lg border border-slate-700/60 bg-slate-950/85 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-slate-200 shadow-lg">
+    <div className={`pointer-events-none absolute ${corner} z-[90] w-40 rounded-lg border border-slate-700/60 bg-slate-950/85 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-slate-200 shadow-lg`}>
       <Row label="FPS" value={stats.fps} warn={stats.fps > 0 && stats.fps < 30} />
       <Row label="draws" value={stats.calls} warn={stats.calls > 800} />
       <Row label="tris" value={stats.triangles.toLocaleString()} />
