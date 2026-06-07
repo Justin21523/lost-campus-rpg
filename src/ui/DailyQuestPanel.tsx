@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { CalendarDays, CheckCircle2, Gift } from 'lucide-react';
 import { PanelShell } from './PanelShell';
-import { SEED_DAILY_QUESTS } from '../data/dailyQuests';
 import { SEED_ITEMS } from '../data/items';
 import { useDailyQuestStore } from '../stores/dailyQuestStore';
 import { autoSave } from '../game/save/autoSave';
@@ -34,6 +33,7 @@ export const DailyQuestPanel = ({ isOpen, onClose }: DailyQuestPanelProps) => {
     progressByQuestId,
     ensureDailyReset,
     claimReward,
+    getActiveDailyQuests,
   } = useDailyQuestStore();
 
   useEffect(() => {
@@ -43,6 +43,8 @@ export const DailyQuestPanel = ({ isOpen, onClose }: DailyQuestPanelProps) => {
   }, [ensureDailyReset, isOpen]);
 
   if (!isOpen) return null;
+
+  const activeQuests = getActiveDailyQuests();
 
   const claim = (questId: string) => {
     if (claimReward(questId)) {
@@ -61,7 +63,7 @@ export const DailyQuestPanel = ({ isOpen, onClose }: DailyQuestPanelProps) => {
       icon={<CalendarDays className="h-5 w-5" />}
     >
         <div className="space-y-3">
-          {SEED_DAILY_QUESTS.map((quest) => {
+          {activeQuests.map((quest) => {
             const progress = progressByQuestId[quest.id] ?? {
               currentCount: 0,
               claimed: false,

@@ -24,3 +24,24 @@ body {
   width: 100vw;
   height: 100vh;
 }
+
+/* Phase 87 — always-visible scrollbar for the Model Studio scroll areas. */
+.studio-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6d4aff #1e293b;
+}
+.studio-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: #6d4aff;
+  border-radius: 8px;
+  border: 3px solid #0f172a;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: #8b6dff;
+}

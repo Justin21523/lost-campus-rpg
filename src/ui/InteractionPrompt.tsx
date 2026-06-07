@@ -6,8 +6,8 @@ export const InteractionPrompt = () => {
   if (!currentTargetId) return null;
 
   return (
-    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 bg-black/70 text-white px-6 py-3 rounded-lg border border-yellow-500 shadow-lg pointer-events-none animate-pulse">
-      <span className="font-bold text-yellow-400">[E]</span> {actionLabel}
+    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/85 backdrop-blur-md text-yellow-50 px-6 py-3 rounded-lg border-2 border-yellow-400/90 shadow-xl pointer-events-none text-base font-medium">
+      <span className="font-bold text-yellow-300 animate-pulse">[E]</span> {actionLabel}
     </div>
   );
 };

@@ -88,6 +88,8 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
   const travelToArea = usePlayerStore((s) => s.travelToArea);
   const discoveredAreaIds = useWorldStore((s) => s.discoveredAreaIds);
   const discoverArea = useWorldStore((s) => s.discoverArea);
+  const setDiscoveredAreaIds = useWorldStore((s) => s.setDiscoveredAreaIds);
+  const isDev = import.meta.env.DEV;
   const [selectedAreaId, setSelectedAreaId] = useState(currentAreaId);
   const [query, setQuery] = useState('');
 
@@ -291,7 +293,42 @@ export const MapPanel = ({ isOpen, onClose }: MapPanelProps) => {
               </div>
             </div>
 
-            <div className="border-t border-slate-800 p-4">
+            <div className="space-y-2 border-t border-slate-800 p-4">
+              {/* Dev: control where is explored (debug exploration is on by default) */}
+              {isDev && (
+                <div className="rounded-lg border border-fuchsia-700/40 bg-fuchsia-950/15 p-2">
+                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">
+                    Dev · Exploration control
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        discoveredAreaIds.includes(selectedArea.id)
+                          ? setDiscoveredAreaIds(discoveredAreaIds.filter((id) => id !== selectedArea.id))
+                          : discoverArea(selectedArea.id)
+                      }
+                      className="rounded-md border border-slate-600 bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-200 hover:bg-slate-700"
+                    >
+                      {discoveredAreaIds.includes(selectedArea.id) ? 'Mark Unseen' : 'Mark Discovered'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiscoveredAreaIds(allAreas.map((a) => a.id))}
+                      className="rounded-md border border-emerald-700/50 bg-emerald-800/30 px-2 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-700/40"
+                    >
+                      Discover All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiscoveredAreaIds(['area_central_courtyard'])}
+                      className="rounded-md border border-slate-600 bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:bg-slate-700"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={teleport}

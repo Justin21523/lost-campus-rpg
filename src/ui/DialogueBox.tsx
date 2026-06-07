@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { SEED_DIALOGUES } from '../data/dialogues';
+import { getDialogueTree } from '../game/dialogue/dialogueRegistry';
 import { useTypewriter } from '../hooks/useTypewriter';
 import { useDialogueStore } from '../stores/dialogueStore';
 import { useInventoryStore } from '../stores/inventoryStore';
@@ -10,7 +10,7 @@ import { useFlagStore } from '../stores/flagStore';
 import type { DialogueChoice } from '../types/dialogue';
 
 export const DialogueBox = () => {
-  const { isActive, currentTreeId, currentNodeId, selectChoice, advanceDialogue, endDialogue } =
+  const { isActive, currentTreeId, currentNodeId, tempTrees, selectChoice, advanceDialogue, endDialogue } =
     useDialogueStore();
   const hasItem = useInventoryStore((state) => state.hasItem);
   const quests = useQuestStore((state) => state.quests);
@@ -18,7 +18,8 @@ export const DialogueBox = () => {
   const unlockedYokaiIds = useCodexStore((state) => state.unlockedYokaiIds);
   const flags = useFlagStore((state) => state.flags);
 
-  const tree = SEED_DIALOGUES.find((t) => t.id === currentTreeId);
+  // Resolve from runtime temp trees first, then seed ⊕ editor trees (Phase 88).
+  const tree = tempTrees.find((t) => t.id === currentTreeId) ?? getDialogueTree(currentTreeId);
   const node = currentNodeId ? tree?.nodes[currentNodeId] : undefined;
   const nodeIds = useMemo(() => (tree ? Object.keys(tree.nodes) : []), [tree]);
   const currentNodeIndex = currentNodeId ? nodeIds.indexOf(currentNodeId) : -1;

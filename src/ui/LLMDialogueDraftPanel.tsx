@@ -9,7 +9,8 @@ import { useProgressionStore } from '../stores/progressionStore';
 import { useQuestStore } from '../stores/questStore';
 import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { useDialogueStore } from '../stores/dialogueStore';
-import { SEED_NPCS } from '../data/npcs';
+import { useEditorNpcStore } from '../stores/editorNpcStore';
+import { SEED_NPCS, getNpcProfile } from '../data/npcs';
 import { YOKAI_DEFINITIONS } from '../data/yokaiDefinitions';
 
 interface Props {
@@ -104,6 +105,7 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
   const [draftResult, setDraftResult]       = useState<DialogueGenerationResult | null>(null);
   const [error, setError]                   = useState<string | null>(null);
   const [appliedToRuntime, setAppliedToRuntime] = useState(false);
+  const [appliedPermanent, setAppliedPermanent] = useState<string | null>(null);
 
   const selectedSpeaker = ALL_SPEAKERS.find((s) => s.id === speakerId) ?? ALL_SPEAKERS[0];
 
@@ -112,6 +114,7 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
     setError(null);
     setDraftResult(null);
     setAppliedToRuntime(false);
+    setAppliedPermanent(null);
     try {
       const result = await generateDialogue({
         speakerId,
@@ -136,25 +139,46 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
     }
   };
 
-  const handleApply = () => {
-    if (!draftResult) return;
-    const treeId = `llm_draft_${Date.now()}`;
+  // Build a DialogueTree from the generated lines under the given tree id.
+  const buildTree = (treeId: string): DialogueTree => {
     const nodes = Object.fromEntries(
-      draftResult.lines.map((line, i) => [
+      (draftResult?.lines ?? []).map((line, i) => [
         `node_${i}`,
         {
           id: `node_${i}`,
-          speaker: draftResult.speakerLabel,
+          speaker: draftResult?.speakerLabel ?? selectedSpeaker.name,
           text: line,
-          nextNodeId: i < draftResult.lines.length - 1 ? `node_${i + 1}` : null,
+          nextNodeId: i < (draftResult?.lines.length ?? 0) - 1 ? `node_${i + 1}` : null,
         },
       ]),
     );
-    const tree: DialogueTree = { id: treeId, rootNodeId: 'node_0', nodes };
-    useDialogueStore.getState().registerTempTree(tree);
+    return { id: treeId, rootNodeId: 'node_0', nodes };
+  };
+
+  // Preview only: ephemeral tempTree, plays once now (not persisted, not attached).
+  const handleApply = () => {
+    if (!draftResult) return;
+    const treeId = `llm_draft_${Date.now()}`;
+    useDialogueStore.getState().registerTempTree(buildTree(treeId));
     useDialogueStore.getState().startDialogue(treeId);
     setAppliedToRuntime(true);
     onClose();
+  };
+
+  // Permanent: install as an editor dialogue tree under the NPC's tree id. getDialogueTree
+  // resolves editor trees before seed, so this overrides that NPC's conversation for good
+  // (persisted + editable in the Phase 88 NPC editor). NPC speakers only.
+  const handleApplyToNpc = () => {
+    if (!draftResult || selectedSpeaker.type !== 'npc') return;
+    const profile = getNpcProfile(speakerId);
+    const targetTreeId = profile?.dialogueTreeId ?? `llm_npc_${speakerId}`;
+    useEditorNpcStore.getState().upsertDialogueTree(buildTree(targetTreeId));
+    // If this is an editor NPC with no tree yet, point it at the new tree.
+    const isEditorNpc = !SEED_NPCS.some((n) => n.id === speakerId);
+    if (isEditorNpc && !profile?.dialogueTreeId) {
+      useEditorNpcStore.getState().updateNpc(speakerId, { dialogueTreeId: targetTreeId });
+    }
+    setAppliedPermanent(profile?.dialogueTreeId ? selectedSpeaker.name : `${selectedSpeaker.name}(該 NPC 原本無對話,已安裝樹但需在 NPC 編輯器指派)`);
   };
 
   const handleDiscard = () => {
@@ -297,14 +321,31 @@ export const LLMDialogueDraftPanel = ({ isOpen, onClose }: Props) => {
           </details>
 
           {/* Apply / Discard */}
-          <div className="flex gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {selectedSpeaker.type === 'npc' && (
+              appliedPermanent ? (
+                <span className="flex items-center gap-1 rounded-md bg-violet-950/40 px-3 py-1.5 text-xs font-semibold text-violet-300 border border-violet-700/40">
+                  <CheckCircle className="h-3.5 w-3.5" /> 已永久套用到 {appliedPermanent}
+                </span>
+              ) : (
+                <button
+                  onClick={handleApplyToNpc}
+                  className="flex items-center gap-1 rounded-md bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-600"
+                  title="永久取代該 NPC 的對話(可存檔、可在 NPC 編輯器再編)"
+                >
+                  <CheckCircle className="h-3.5 w-3.5" />
+                  套用到 NPC（永久）
+                </button>
+              )
+            )}
             {!appliedToRuntime ? (
               <button
                 onClick={handleApply}
                 className="flex items-center gap-1 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
+                title="只在此刻播放一次(不存檔)"
               >
                 <CheckCircle className="h-3.5 w-3.5" />
-                Apply to Runtime Dialogue
+                預覽一次(暫時)
               </button>
             ) : (
               <span className="flex items-center gap-1 rounded-md bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-400 border border-emerald-700/40">

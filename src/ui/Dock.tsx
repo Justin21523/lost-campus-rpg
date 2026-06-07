@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Backpack, BookOpen, CalendarCheck, Database, Download, FlaskConical, Gauge, HelpCircle,
-  Map as MapIcon, Save, ScrollText, Settings, Skull, Sparkles, Swords, Truck, Users, Bug, Bell,
+  Map as MapIcon, Save, ScrollText, Settings, Skull, Sparkles, Swords, Truck, Users, Bug, Bell, Wand2, LayoutGrid,
 } from 'lucide-react';
 import { useUiStore, type PanelId } from '../stores/uiStore';
 import { useSaveStore } from '../stores/saveStore';
@@ -26,6 +26,7 @@ const CORE: DockItem[] = [
 const YOKAI: DockItem[] = [
   { id: 'roster', label: 'Yokai', icon: <Users className="h-5 w-5" /> },
   { id: 'team', label: 'Team', icon: <Swords className="h-5 w-5" /> },
+  { id: 'battleDeploy', label: 'Deploy', icon: <LayoutGrid className="h-5 w-5" /> },
   { id: 'dispatch', label: 'Dispatch', icon: <Truck className="h-5 w-5" /> },
   { id: 'boss', label: 'Boss', icon: <Skull className="h-5 w-5" /> },
   { id: 'friendship', label: 'Friends', icon: <Sparkles className="h-5 w-5" /> },
@@ -37,6 +38,7 @@ const SYSTEM: DockItem[] = [
 ];
 
 const DEV: DockItem[] = [
+  { id: 'aiTools', label: 'AI Tools', icon: <Wand2 className="h-5 w-5" /> },
   { id: 'manager', label: 'Yokai Mgr', icon: <Database className="h-5 w-5" /> },
   { id: 'modelStudio', label: 'Model Studio', icon: <FlaskConical className="h-5 w-5" /> },
   { id: 'spawnDebug', label: 'Spawns', icon: <Bug className="h-5 w-5" /> },
@@ -90,7 +92,7 @@ export const Dock = () => {
 
   return (
     <div className="pointer-events-none absolute bottom-3 left-1/2 z-40 -translate-x-1/2">
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-white/10 bg-slate-950/80 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-slate-500/70 bg-slate-900/85 backdrop-blur-md px-2 py-1.5 shadow-2xl">
         {renderGroup(CORE)}
         <Divider />
         {renderGroup(YOKAI)}

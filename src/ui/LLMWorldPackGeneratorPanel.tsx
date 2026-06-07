@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle,
   ChevronDown,
   ChevronRight,
+  Compass,
   Download,
   Eye,
   Layers,
   Loader2,
   PackagePlus,
+  PawPrint,
   Rocket,
   Save,
   ShieldCheck,
@@ -22,6 +25,11 @@ import { validateIndoorLevel } from '../game/generation/indoorLevelValidator';
 import { validateOutdoorRegion } from '../game/generation/outdoorRegionValidator';
 import { useGeneratedContentStore } from '../stores/generatedContentStore';
 import { useWorldPreviewStore } from '../stores/worldPreviewStore';
+import { useUiStore } from '../stores/uiStore';
+import { useGeneratorFormStore } from '../stores/generatorFormStore';
+import type { GenMode } from '../stores/generatorFormStore';
+import { buildWorldContentSummary, formatWorldSummaryForPrompt, findContinuityCollisions } from '../game/generation/worldMemory';
+import { populatePackYokai } from '../game/generation/yokaiDesigner';
 import { generateWorldPack, generateIndoorLevel, generateOutdoorRegion } from '../services/llmService';
 import type { ValidationReport } from '../types/generatedWorld';
 import type { AnyGeneratedDraft } from '../types/generatedDraft';
@@ -35,8 +43,6 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
 }
-
-type GenMode = 'worldPack' | 'indoor' | 'outdoor';
 
 const BIOME_OPTIONS = [
   'campus', 'coastal', 'forest', 'shrine', 'rooftop',
@@ -242,12 +248,17 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
   const enterPreview = useWorldPreviewStore((s) => s.enterPreview);
 
   // Form state
-  const [mode, setMode] = useState<GenMode>('worldPack');
-  const [designPrompt, setDesignPrompt] = useState('');
-  const [targetBiome, setTargetBiome] = useState<string>('campus');
-  const [recommendedLevel, setRecommendedLevel] = useState(5);
+  // Phase 56: shared form fields live in a store so the Campaign Director can prefill them.
+  const mode = useGeneratorFormStore((s) => s.mode);
+  const setMode = useGeneratorFormStore((s) => s.setMode);
+  const designPrompt = useGeneratorFormStore((s) => s.designPrompt);
+  const setDesignPrompt = useGeneratorFormStore((s) => s.setDesignPrompt);
+  const targetBiome = useGeneratorFormStore((s) => s.targetBiome);
+  const setTargetBiome = useGeneratorFormStore((s) => s.setTargetBiome);
+  const recommendedLevel = useGeneratorFormStore((s) => s.recommendedLevel);
+  const setRecommendedLevel = useGeneratorFormStore((s) => s.setRecommendedLevel);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [existingWorldSummary, setExistingWorldSummary] = useState(EXISTING_WORLD_DEFAULT);
+  const [existingWorldSummary, setExistingWorldSummary] = useState('');
   // Indoor form
   const [buildingType, setBuildingType] = useState<string>('old_library');
   const [floorCount, setFloorCount] = useState(2);
@@ -265,12 +276,21 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
   const [currentDraft, setCurrentDraft] = useState<AnyGeneratedDraft | null>(null);
   const [currentReport, setCurrentReport] = useState<ValidationReport | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('draft');
+  const [populating, setPopulating] = useState(false);
+  const [populateMsg, setPopulateMsg] = useState<string | null>(null);
 
   const promptRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (isOpen && promptRef.current) promptRef.current.focus();
   }, [isOpen]);
+
+  // Phase 55: the LLM context is live world memory by default; the Advanced box
+  // overrides it only when non-empty.
+  const resolveWorldContext = () =>
+    existingWorldSummary.trim() ||
+    formatWorldSummaryForPrompt(buildWorldContentSummary()) ||
+    EXISTING_WORLD_DEFAULT;
 
   if (!isOpen) return null;
 
@@ -284,6 +304,7 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
 
     try {
       const prompt = designPrompt.trim();
+      const worldContext = resolveWorldContext();
       let result;
       let report: ValidationReport;
       let draft: AnyGeneratedDraft;
@@ -291,7 +312,7 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
       if (mode === 'indoor') {
         result = await generateIndoorLevel({
           designPrompt: prompt, buildingType, floorCount, theme: indoorTheme,
-          size, density, recommendedLevel,
+          size, density, recommendedLevel, existingWorldSummary: worldContext,
         });
         setRawText(result.rawText);
         if (!result.success || !result.parsedDraft) {
@@ -303,7 +324,7 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
       } else if (mode === 'outdoor') {
         result = await generateOutdoorRegion({
           designPrompt: prompt, targetBiome: outdoorBiome, size, density,
-          recommendedLevel, existingWorldSummary,
+          recommendedLevel, existingWorldSummary: worldContext,
         });
         setRawText(result.rawText);
         if (!result.success || !result.parsedDraft) {
@@ -314,7 +335,7 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
         report = validateOutdoorRegion(draft as OutdoorRegionDraft);
       } else {
         result = await generateWorldPack({
-          designPrompt: prompt, targetBiome, recommendedLevel, existingWorldSummary,
+          designPrompt: prompt, targetBiome, recommendedLevel, existingWorldSummary: worldContext,
         });
         setRawText(result.rawText);
         if (!result.success || !result.parsedDraft) {
@@ -323,6 +344,16 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
         }
         draft = result.parsedDraft as GeneratedWorldPackDraft;
         report = validateWorldPack(draft as GeneratedWorldPackDraft);
+      }
+
+      // Phase 55: deterministic continuity — flag any reused ids/names as warnings.
+      const collisions = findContinuityCollisions(draft);
+      if (collisions.length > 0) {
+        report = {
+          ...report,
+          warnings: [...report.warnings, ...collisions],
+          score: Math.max(0, report.score - collisions.length * 2),
+        };
       }
 
       setCurrentDraft(draft);
@@ -378,6 +409,23 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
     if (currentDraft) removeAppliedPack(currentDraft.id);
   };
 
+  const handlePopulateYokai = async () => {
+    if (!currentDraft) return;
+    setPopulating(true);
+    try {
+      const { created, failed, reused, errors } = await populatePackYokai(currentDraft);
+      const parts = [`Designed ${created} yokai`];
+      if (reused) parts.push(`${reused} shared`);
+      if (failed) parts.push(`${failed} failed`);
+      const detail = errors.length ? ` — ${errors.slice(0, 3).join('; ')}` : '';
+      setPopulateMsg(`${parts.join(', ')}.${detail} Re-enter the zone to see them as real, fightable yokai.`);
+    } catch (e) {
+      setPopulateMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPopulating(false);
+    }
+  };
+
   const handleExport = (id: string) => {
     const json = exportPack(id) ?? (currentDraft ? JSON.stringify(currentDraft, null, 2) : null);
     if (!json) return;
@@ -403,8 +451,8 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
   const currentApplied = currentDraft ? appliedPackIds.includes(currentDraft.id) : false;
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-      <div className="flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-indigo-700/40 bg-slate-950 shadow-2xl">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md" onClick={onClose}>
+      <div className="flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-indigo-700/40 bg-slate-950 shadow-2xl" onClick={(e) => e.stopPropagation()}>
 
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-gradient-to-r from-indigo-900/25 via-slate-900 to-slate-900 px-5 py-3">
@@ -417,7 +465,27 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
               <p className="text-[10px] text-slate-500">Developer · F2 · drafts only — no world apply</p>
             </div>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => useUiStore.getState().togglePanel('yokaiDesigner')}
+              className="flex items-center gap-1.5 rounded-lg border border-pink-700/50 bg-pink-700/15 px-2.5 py-1 text-[10px] font-semibold text-pink-300 hover:bg-pink-700/25"
+            >
+              <PawPrint className="h-3 w-3" /> Yokai
+            </button>
+            <button
+              onClick={() => useUiStore.getState().togglePanel('campaignDirector')}
+              className="flex items-center gap-1.5 rounded-lg border border-amber-700/50 bg-amber-700/15 px-2.5 py-1 text-[10px] font-semibold text-amber-300 hover:bg-amber-700/25"
+            >
+              <Compass className="h-3 w-3" /> Director
+            </button>
+            <button
+              onClick={() => useUiStore.getState().togglePanel('worldMemory')}
+              className="flex items-center gap-1.5 rounded-lg border border-cyan-700/50 bg-cyan-700/15 px-2.5 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-700/25"
+            >
+              <BookOpen className="h-3 w-3" /> World Memory
+            </button>
+            <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+          </div>
         </div>
 
         {/* Safety banner */}
@@ -525,26 +593,33 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
                 />
               </div>
 
-              {/* Advanced (world pack + outdoor reference existing zones) */}
-              {mode !== 'indoor' && (
+              {/* Advanced — world memory continuity context (Phase 55) */}
               <button
                 onClick={() => setShowAdvanced((v) => !v)}
                 className="flex w-full items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-slate-300"
               >
                 {showAdvanced ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                Advanced Context
+                World Memory Context
               </button>
-              )}
-              {mode !== 'indoor' && showAdvanced && (
+              {showAdvanced && (
                 <div>
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Existing World Zones (for LLM context)
-                  </label>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Existing World (continuity)
+                    </label>
+                    <button
+                      onClick={() => setExistingWorldSummary(formatWorldSummaryForPrompt(buildWorldContentSummary()))}
+                      className="rounded px-1.5 py-0.5 text-[9px] font-semibold text-cyan-400 hover:bg-slate-800"
+                    >
+                      Load current
+                    </button>
+                  </div>
                   <textarea
                     value={existingWorldSummary}
                     onChange={(e) => setExistingWorldSummary(e.target.value)}
                     rows={4}
-                    className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400 focus:border-indigo-500 focus:outline-none"
+                    placeholder="Empty = auto-use live World Memory. Click “Load current” to view/edit it."
+                    className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               )}
@@ -700,6 +775,14 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
                       <Rocket className="h-3 w-3" /> Apply to Runtime
                     </button>
                     <button
+                      onClick={handlePopulateYokai}
+                      disabled={!currentApplied || populating}
+                      title={!currentApplied ? 'Apply the pack first' : 'Design real playable yokai for this pack’s spawns'}
+                      className="flex items-center gap-1.5 rounded-lg border border-pink-700/50 bg-pink-700/15 px-2.5 py-1 text-[10px] font-semibold text-pink-300 hover:bg-pink-700/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {populating ? <Loader2 className="h-3 w-3 animate-spin" /> : <PawPrint className="h-3 w-3" />} Populate Yokai
+                    </button>
+                    <button
                       onClick={handleRemove}
                       disabled={!currentApplied}
                       className="flex items-center gap-1.5 rounded-lg border border-orange-700/50 bg-orange-900/15 px-2.5 py-1 text-[10px] font-semibold text-orange-300 hover:bg-orange-800/25 disabled:cursor-not-allowed disabled:opacity-40"
@@ -723,6 +806,11 @@ export const LLMWorldPackGeneratorPanel = ({ isOpen, onClose }: Props) => {
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-4">
+                  {populateMsg && (
+                    <div className="mb-3 rounded-lg border border-pink-700/40 bg-pink-950/20 px-3 py-2 text-xs text-pink-200">
+                      🐾 {populateMsg}
+                    </div>
+                  )}
                   {activeTab === 'draft' && <PackSummary draft={currentDraft} />}
                   {activeTab === 'validation' && currentReport && (
                     <ValidationReportView report={currentReport} />

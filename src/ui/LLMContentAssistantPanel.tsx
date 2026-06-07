@@ -591,8 +591,8 @@ export const LLMContentAssistantPanel = ({ isOpen, onClose }: Props) => {
   const typeInfo = GENERATION_TYPES.find((t) => t.id === activeType)!;
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-      <div className="flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-violet-700/40 bg-slate-950/97 shadow-2xl">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md" onClick={onClose}>
+      <div className="flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-violet-700/40 bg-slate-950/97 shadow-2xl" onClick={(e) => e.stopPropagation()}>
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-gradient-to-r from-violet-900/30 via-slate-900 to-slate-900 px-5 py-3">

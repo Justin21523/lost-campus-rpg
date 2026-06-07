@@ -3,10 +3,9 @@ import { AlertTriangle, ScrollText, CheckCircle, XCircle, Download, Sparkles } f
 import { PanelShell } from './PanelShell';
 import { generateQuestDraft } from '../services/llmService';
 import type { QuestDraftData, QuestDraftGenerationResult } from '../types/llm';
-import type { Quest } from '../types/quest';
-import type { QuestCategory } from '../types/yokaiQuest';
 import { useProgressionStore } from '../stores/progressionStore';
 import { useQuestStore } from '../stores/questStore';
+import { questDraftToQuest } from '../game/quest/questDraftToQuest';
 
 interface Props {
   isOpen: boolean;
@@ -226,20 +225,9 @@ export const LLMQuestDraftPanel = ({ isOpen, onClose }: Props) => {
   };
 
   const handleAccept = (draft: QuestDraftData) => {
-    const questId = `llm_quest_${Date.now()}`;
-    const quest: Quest = {
-      id: questId,
-      title: `[LLM] ${draft.title}`,
-      description: draft.description,
-      category: draft.category as QuestCategory,
-      objectives: draft.objectives.map((obj, i) => ({
-        id: `${questId}_obj_${i}`,
-        description: `[${obj.type}] ${obj.description}`,
-        isCompleted: false,
-      })),
-      rewards: [],
-      status: 'InProgress',
-    };
+    // Phase 95: reuse the shared draft→Quest mapping (yokaiCondition-backed, so it
+    // auto-tracks). Accept here means "add as active" → InProgress immediately.
+    const quest = questDraftToQuest(draft, { zoneId: areaId, status: 'InProgress', titlePrefix: '[LLM] ' });
     useQuestStore.getState().registerRuntimeQuest(quest);
     setAcceptedTitles((prev) => new Set([...prev, draft.title]));
   };

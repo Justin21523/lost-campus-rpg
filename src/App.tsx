@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
@@ -10,10 +10,21 @@ import { QuestTracker } from './ui/QuestTracker'
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
+import { EditModeInspector } from './ui/EditModeInspector';
+import { EditAssetPalette } from './ui/EditAssetPalette';
+import { EditorHubPanel } from './ui/EditorHubPanel';
 import { useUiStore } from './stores/uiStore';
+import { useSceneEditStore } from './stores/sceneEditStore';
 import { InteractionHandler } from './game/interaction/InteractionHandler';
+import { AutoGenerationDriver } from './game/generation/AutoGenerationDriver';
 import { BattleOverlay } from './ui/BattleOverlay';
+import { BattleHUD } from './ui/battle/BattleHUD';
+import { BattleDeployPanel } from './ui/battle/BattleDeployPanel';
 import { useEncounterStore } from './stores/encounterStore';
+import { useBattleStore } from './stores/battleStore';
+import { startDebugBattle, startBossDebugBattle } from './game/battle/startEncounterBattle';
+import { BattleScene as BattleFieldScene } from './game/battle/BattleScene';
+import { debugUnlockAll } from './game/debug/debugUnlockAll';
 import { InventoryPanel } from './ui/InventoryPanel'; // [NEW]
 import { QuestPanel } from './ui/QuestPanel';
 import { MapPanel } from './ui/MapPanel';
@@ -34,6 +45,7 @@ import { SettingsPanel } from './ui/SettingsPanel';
 import { YokaiRosterPanel } from './ui/YokaiRosterPanel';
 import { YokaiTeamPanel } from './ui/YokaiTeamPanel';
 import { YokaiLevelUpToast } from './ui/YokaiLevelUpToast';
+import { YokaiEvolutionToast } from './ui/YokaiEvolutionToast';
 import { DispatchPanel } from './ui/DispatchPanel';
 import { DispatchResultToast } from './ui/DispatchResultToast';
 import { BossStrategyPanel } from './ui/BossStrategyPanel';
@@ -54,11 +66,32 @@ import { LLMDispatchNarrator } from './game/llm/LLMDispatchNarrator';
 import { LLMContentAssistantPanel } from './ui/LLMContentAssistantPanel';
 import { GeneratedWorldPackDebugPanel } from './ui/GeneratedWorldPackDebugPanel';
 import { LLMWorldPackGeneratorPanel } from './ui/LLMWorldPackGeneratorPanel';
+import { WorldMemoryPanel } from './ui/WorldMemoryPanel';
+import { CampaignDirectorPanel } from './ui/CampaignDirectorPanel';
+import { YokaiDesignerPanel } from './ui/YokaiDesignerPanel';
+import { GeneratedYokaiReviewPanel } from './ui/GeneratedYokaiReviewPanel';
+import { AiToolsPanel } from './ui/AiToolsPanel';
 import { GeneratedWorldPackPreviewScene } from './game/generation/preview/GeneratedWorldPackPreviewScene';
 import { WorldPackPreviewHUD } from './ui/WorldPackPreviewHUD';
 import { useWorldPreviewStore } from './stores/worldPreviewStore';
+import { ActivityHUD } from './ui/activity/ActivityHUD';
+import { ActivityStartPanel } from './ui/activity/ActivityStartPanel';
+import { ActivityResultPanel } from './ui/activity/ActivityResultPanel';
+import { ActivityDebugPanel } from './ui/activity/ActivityDebugPanel';
+import { RaceController } from './game/activity/RaceController';
+import { EnemyRushController } from './game/activity/EnemyRushController';
+import { openModelStudioWindow } from './studio/openStudioWindow';
+import { ExplorationActivityController } from './game/activity/ExplorationActivityController';
+import { SimpleActivityController } from './game/activity/SimpleActivityController';
+import { DefenseZoneController } from './game/activity/DefenseZoneController';
+import { ActivityDirectorController } from './game/activity/llm/ActivityDirectorController';
+import { ActivityAutoTriggerController } from './game/activity/ActivityAutoTriggerController';
+import { QuestDirectorController } from './game/quest/QuestDirectorController';
+import { LLMHealthMonitor } from './game/llm/LLMHealthMonitor';
 
-const isDeveloperToolsEnabled = import.meta.env.DEV;
+// Phase 89 — dev tools (incl. in-game Edit Mode) are ON by default, in dev and in
+// preview/prod builds, per the user's request to default into dev mode.
+const isDeveloperToolsEnabled = true;
 
 const DebugHUD = () => {
   const position = usePlayerStore((state) => state.position);
@@ -92,7 +125,14 @@ const App: React.FC = () => {
   // Phase 44: panel state centralised in the UI store; the dock is the primary nav.
   const activePanel = useUiStore((s) => s.activePanel);
   const closePanel = useUiStore((s) => s.closePanel);
+  const editMode = useUiStore((s) => s.editMode);
+  const editorHubOpen = useUiStore((s) => s.editorHubOpen);
+  const editHints = useSceneEditStore((s) => s.panelHints);
   const isInEncounter = useEncounterStore((state) => state.isInEncounter);
+  // Phase 67: the new battle core drives real encounters; hide overworld UI when active.
+  const battleActive = useBattleStore((state) => state.state !== 'idle');
+  // Dev-only: transient confirmation banner for the "unlock all" debug action.
+  const [debugBanner, setDebugBanner] = useState<string | null>(null);
   const isDialogueActive = useDialogueStore((state) => state.isActive);
   const interactingYokaiId = useRecruitmentStore((state) => state.interactingYokaiId);
   // Phase 51: sandbox preview swaps the whole scene for a generated-pack preview.
@@ -101,9 +141,50 @@ const App: React.FC = () => {
   useEffect(() => {
     const toggle = (id: import('./stores/uiStore').PanelId) => useUiStore.getState().togglePanel(id);
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Phase 87: while the game page is active, F1–F10 are OUR shortcuts — block
+      // the browser defaults (F5 reload, F3 find, F1 help, F6 address bar, F7 caret…)
+      // so they never fire. F11 (fullscreen) and F12 (devtools) are left to the
+      // browser (F12 can't be prevented anyway). The studio window isn't affected.
+      if (/^F([1-9]|10)$/.test(e.code)) {
+        e.preventDefault();
+      }
       // Phase 45: Esc closes the active panel (website-style).
+      // Phase 89: in edit mode, Esc first deselects the picked object.
       if (e.code === 'Escape' && !e.repeat) {
-        useUiStore.getState().closePanel();
+        if (useUiStore.getState().editMode && useSceneEditStore.getState().selectedKey) {
+          useSceneEditStore.getState().clearSelection();
+        } else {
+          useUiStore.getState().closePanel();
+        }
+      }
+      // Phase 89: F1 toggles the in-game Edit Mode (free-pan camera + transform gizmos).
+      if (isDeveloperToolsEnabled && e.code === 'F1' && !e.repeat && !isInEncounter) {
+        e.preventDefault();
+        useUiStore.getState().toggleEditMode();
+      }
+      // Phase 89/90: while editing — W/E/R switch gizmo mode, Shift+D duplicate,
+      // Delete hide, Ctrl+Z undo (Unity-style). Skip all normal gameplay/panel hotkeys.
+      if (useUiStore.getState().editMode) {
+        const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+        const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+        if (!e.repeat && !typing) {
+          if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            useSceneEditStore.getState().undo();
+          } else if (e.code === 'KeyD' && e.shiftKey) {
+            e.preventDefault();
+            useSceneEditStore.getState().duplicateSelected();
+          } else if (e.code === 'KeyW') {
+            useSceneEditStore.getState().setMode('translate');
+          } else if (e.code === 'KeyE') {
+            useSceneEditStore.getState().setMode('rotate');
+          } else if (e.code === 'KeyR') {
+            useSceneEditStore.getState().setMode('scale');
+          } else if (e.code === 'Delete' || e.code === 'Backspace') {
+            useSceneEditStore.getState().deleteSelected();
+          }
+        }
+        return;
       }
       if (e.code === 'KeyC' && !e.repeat) {
         toggle('codex');
@@ -154,6 +235,9 @@ const App: React.FC = () => {
       if (e.code === 'KeyV' && !e.repeat && !isInEncounter) {
         toggle('team');
       }
+      if (e.code === 'KeyR' && !e.repeat && !isInEncounter) {
+        toggle('battleDeploy');
+      }
       // [F] for dispatch — [D] is reserved for WASD strafe movement.
       if (e.code === 'KeyF' && !e.repeat && !isInEncounter) {
         toggle('dispatch');
@@ -161,32 +245,43 @@ const App: React.FC = () => {
       if (e.code === 'KeyX' && !e.repeat && !isInEncounter) {
         toggle('boss');
       }
-      if (isDeveloperToolsEnabled && e.code === 'F10' && !e.repeat && !isInEncounter) {
-        toggle('devData');
-      }
-      if (isDeveloperToolsEnabled && e.code === 'F8' && !e.repeat && !isInEncounter) {
-        toggle('spawnDebug');
-      }
+      // Dev panels. preventDefault stops the browser hijacking F3 (find) / F5 (reload) etc.
+      const devKey = (code: string, id: import('./stores/uiStore').PanelId) => {
+        if (isDeveloperToolsEnabled && e.code === code && !e.repeat && !isInEncounter) {
+          e.preventDefault();
+          toggle(id);
+        }
+      };
+      devKey('Backquote', 'aiTools');     // ` — AI Tools hub (all LLM tools)
+      devKey('F2', 'worldPackGenerator');
+      devKey('F3', 'llmAssistant');       // swapped off browser-find; was worldPackDebug
+      devKey('F4', 'llmQuest');
+      devKey('F5', 'worldPackDebug');     // swapped off browser-reload; was llmAssistant
+      devKey('F6', 'llmDialogue');
+      devKey('F7', 'llmDebug');
+      devKey('F8', 'spawnDebug');
+      devKey('F10', 'devData');
+      // Phase 87: F9 opens the Blender-like Model Studio in its own window.
       if (isDeveloperToolsEnabled && e.code === 'F9' && !e.repeat && !isInEncounter) {
-        toggle('modelStudio');
+        e.preventDefault();
+        openModelStudioWindow();
       }
-      if (isDeveloperToolsEnabled && e.code === 'F4' && !e.repeat && !isInEncounter) {
-        toggle('llmQuest');
+      devKey('F11', 'activity'); // Phase 77: Random Activity debug panel
+      // Phase 67/68: dev-only debug battles for the new battle core.
+      if (isDeveloperToolsEnabled && e.code === 'Digit9' && !e.repeat && !isInEncounter) {
+        e.preventDefault();
+        startDebugBattle(['yokai_roughraff_placeholder', 'yokai_komasan_placeholder', 'yokai_jibanyan_placeholder']);
       }
-      if (isDeveloperToolsEnabled && e.code === 'F6' && !e.repeat && !isInEncounter) {
-        toggle('llmDialogue');
+      if (isDeveloperToolsEnabled && e.code === 'Digit8' && !e.repeat && !isInEncounter) {
+        e.preventDefault();
+        startBossDebugBattle();
       }
-      if (isDeveloperToolsEnabled && e.code === 'F7' && !e.repeat && !isInEncounter) {
-        toggle('llmDebug');
-      }
-      if (isDeveloperToolsEnabled && e.code === 'F5' && !e.repeat && !isInEncounter) {
-        toggle('llmAssistant');
-      }
-      if (isDeveloperToolsEnabled && e.code === 'F3' && !e.repeat && !isInEncounter) {
-        toggle('worldPackDebug');
-      }
-      if (isDeveloperToolsEnabled && e.code === 'F2' && !e.repeat && !isInEncounter) {
-        toggle('worldPackGenerator');
+      // Testing: unlock everything (max level / all yokai / all quests / all areas).
+      if (isDeveloperToolsEnabled && e.code === 'Digit0' && !e.repeat && !isInEncounter && useBattleStore.getState().state === 'idle') {
+        e.preventDefault();
+        const msg = debugUnlockAll();
+        setDebugBanner(msg);
+        window.setTimeout(() => setDebugBanner(null), 4000);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -195,19 +290,34 @@ const App: React.FC = () => {
   
   return (
     <div className="w-full h-full relative bg-gray-900">
+      {debugBanner && (
+        <div className="pointer-events-none absolute left-1/2 top-4 z-[80] -translate-x-1/2 rounded-xl bg-emerald-600/90 px-5 py-2 text-sm font-bold text-white shadow-2xl ring-1 ring-white/20">
+          ✓ {debugBanner}
+        </div>
+      )}
       <TransitionOverlay />
-      <Leva collapsed />
+      <Leva collapsed hidden={editMode} />
       <DebugHUD />
       
       {/* Global Logic Handlers */}
       <InteractionHandler />
+      <AutoGenerationDriver />
       <RandomEventSystem />
+      <RaceController />
+      <EnemyRushController />
+      <ExplorationActivityController />
+      <SimpleActivityController />
+      <DefenseZoneController />
+      <ActivityDirectorController />
+      <ActivityAutoTriggerController />
+      <QuestDirectorController />
+      <LLMHealthMonitor />
       <LLMEventNarrator />
       <LLMDispatchNarrator />
       <AmbientAudioController />
       
-      {/* Persistent overworld HUD + dock — hidden during battle / dialogue / recruit / preview */}
-      {!isInEncounter && !isDialogueActive && !interactingYokaiId && !previewActive && (
+      {/* Persistent overworld HUD + dock — hidden during battle / dialogue / recruit / preview / edit */}
+      {!isInEncounter && !battleActive && !isDialogueActive && !interactingYokaiId && !previewActive && !editMode && (
         <>
           {activePanel === null && (
             <>
@@ -219,6 +329,34 @@ const App: React.FC = () => {
           )}
           <Dock />
         </>
+      )}
+
+      {/* Phase 89: in-game Edit Mode — floating toggle + inspector (dev-only) */}
+      {isDeveloperToolsEnabled && !isInEncounter && !battleActive && !isDialogueActive && !previewActive && (
+        <button
+          onClick={() => useUiStore.getState().toggleEditMode()}
+          className={`pointer-events-auto absolute bottom-3 right-3 z-[70] rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg ${editMode ? 'bg-violet-600 text-white' : 'bg-slate-800/90 text-slate-200 hover:bg-slate-700'}`}
+          title="Toggle in-game Edit Mode (F1)"
+        >
+          ✎ {editMode ? 'Editing — exit (F1)' : 'Edit Mode (F1)'}
+        </button>
+      )}
+      {isDeveloperToolsEnabled && editMode && (
+        <button
+          onClick={() => useUiStore.getState().toggleEditorHub()}
+          className={`pointer-events-auto absolute bottom-3 right-44 z-[70] rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg ${editorHubOpen ? 'bg-violet-600 text-white' : 'bg-slate-800/90 text-slate-200 hover:bg-slate-700'}`}
+          title="Open the Editor Hub (systems + debug/sim)"
+        >
+          ⚙ Hub
+        </button>
+      )}
+      {isDeveloperToolsEnabled && editMode && <EditAssetPalette />}
+      {isDeveloperToolsEnabled && editMode && <EditModeInspector />}
+      {isDeveloperToolsEnabled && editMode && editorHubOpen && <EditorHubPanel />}
+      {isDeveloperToolsEnabled && editMode && editHints && (
+        <div className="pointer-events-none absolute left-1/2 top-3 z-[70] -translate-x-1/2 rounded-lg bg-slate-950/90 px-4 py-1.5 text-center text-[11px] text-slate-300 shadow-lg ring-1 ring-violet-700/40">
+          Click to select · <b className="text-violet-200">W/E/R</b> move·rotate·scale · <b className="text-violet-200">Shift+D</b> duplicate · <b className="text-violet-200">Del</b> delete · <b className="text-violet-200">Ctrl+Z</b> undo · <b className="text-violet-200">Esc</b> deselect · <b className="text-violet-200">F1</b> exit
+        </div>
       )}
 
       <DialogueBox />
@@ -242,12 +380,14 @@ const App: React.FC = () => {
       <SettingsPanel isOpen={activePanel === 'settings'} onClose={closePanel} />
       <YokaiRosterPanel isOpen={activePanel === 'roster'} onClose={closePanel} />
       <YokaiTeamPanel isOpen={activePanel === 'team'} onClose={closePanel} />
+      <BattleDeployPanel isOpen={activePanel === 'battleDeploy'} onClose={closePanel} />
       <DispatchPanel isOpen={activePanel === 'dispatch'} onClose={closePanel} />
       <BossStrategyPanel isOpen={activePanel === 'boss'} onClose={closePanel} />
       <FriendshipPanel isOpen={activePanel === 'friendship'} onClose={closePanel} />
       <YokaiInteractionPanel />
       <RecruitmentResultToast />
       <YokaiLevelUpToast />
+      <YokaiEvolutionToast />
       <DispatchResultToast />
       {isDeveloperToolsEnabled && (
         <YokaiManagerPanel isOpen={activePanel === 'manager'} onClose={closePanel} />
@@ -270,20 +410,47 @@ const App: React.FC = () => {
       {isDeveloperToolsEnabled && (
         <LLMWorldPackGeneratorPanel isOpen={activePanel === 'worldPackGenerator'} onClose={closePanel} />
       )}
+      {isDeveloperToolsEnabled && (
+        <WorldMemoryPanel isOpen={activePanel === 'worldMemory'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <CampaignDirectorPanel isOpen={activePanel === 'campaignDirector'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <YokaiDesignerPanel isOpen={activePanel === 'yokaiDesigner'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <GeneratedYokaiReviewPanel isOpen={activePanel === 'generatedYokaiReview'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <AiToolsPanel isOpen={activePanel === 'aiTools'} onClose={closePanel} />
+      )}
 
       <InventoryPanel isOpen={activePanel === 'inventory'} onClose={closePanel} />
+
+      {/* Phase 77: Random Activity overlays — HUD + briefing + result, plus dev debug panel */}
+      <ActivityHUD />
+      <ActivityStartPanel />
+      <ActivityResultPanel />
+      {isDeveloperToolsEnabled && (
+        <ActivityDebugPanel isOpen={activePanel === 'activity'} onClose={closePanel} />
+      )}
 
       {/* Keybinding reference — default hidden, toggled from the dock */}
       <HintsOverlay />
 
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />
+      {/* Phase 67: new battle-core HUD (drives real encounters) */}
+      <BattleHUD />
 
       {/* Phase 51: sandbox preview HUD (draft label, validation, overlay toggles, exit) */}
       {previewActive && <WorldPackPreviewHUD />}
 
-      <Canvas shadows camera={{ position: [0, 5, 10], fov: 50 }}>
-        {isInEncounter ? (
+      <Canvas shadows camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 20000 }}>
+        {battleActive ? (
+          <BattleFieldScene />
+        ) : isInEncounter ? (
           <BattleScene />
         ) : previewActive ? (
           <GeneratedWorldPackPreviewScene />

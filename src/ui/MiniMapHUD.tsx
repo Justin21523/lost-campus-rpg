@@ -16,7 +16,7 @@ export const MiniMapHUD = () => {
   const [expanded, setExpanded] = useState(false);
   const currentAreaId = usePlayerStore((s) => s.currentAreaId);
   const { timeOfDay, weather } = useWorldClockStore();
-  const openPanel = useUiStore((s) => s.openPanel);
+  const togglePanel = useUiStore((s) => s.togglePanel);
   const allAreas = useMergedAreas();
 
   const currentArea = allAreas.find((a) => a.id === currentAreaId);
@@ -26,7 +26,7 @@ export const MiniMapHUD = () => {
 
   return (
     <div
-      className="pointer-events-auto absolute bottom-4 right-4 z-30 w-52 rounded-xl border border-slate-700/70 bg-slate-950/88 shadow-2xl backdrop-blur-md"
+      className="pointer-events-auto absolute bottom-4 right-4 z-30 w-52 rounded-xl border border-slate-500/70 bg-slate-900/85 backdrop-blur-md shadow-2xl"
     >
       {/* Header row */}
       <button
@@ -39,31 +39,31 @@ export const MiniMapHUD = () => {
         </span>
         <span className="text-base leading-none">{TIME_ICONS[timeOfDay] ?? '☀️'}</span>
         {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         ) : (
-          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         )}
       </button>
 
       {/* Expanded detail */}
       {expanded && (
         <div className="border-t border-slate-700/60 px-3 pb-3 pt-2">
-          <div className="mb-2 flex items-center gap-1.5 text-[10px] text-slate-400">
+          <div className="mb-2 flex items-center gap-1.5 text-xs text-slate-300">
             <Clock className="h-3 w-3" />
             <span className="capitalize">{timeOfDay}</span>
             {weather !== 'clear' && (
-              <span className="ml-1 capitalize text-sky-400">{weather}</span>
+              <span className="ml-1 capitalize text-sky-300">{weather}</span>
             )}
           </div>
 
           {connectedAreas.length > 0 && (
             <>
-              <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">Connections</p>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">Connections</p>
               <ul className="space-y-0.5">
                 {connectedAreas.slice(0, 5).map((area) => area && (
                   <li key={area.id} className="flex items-center gap-1.5">
-                    <span className="h-1 w-1 shrink-0 rounded-full bg-cyan-500/70" />
-                    <span className="truncate text-[10px] text-slate-300">{area.name}</span>
+                    <span className="h-1 w-1 shrink-0 rounded-full bg-cyan-400" />
+                    <span className="truncate text-xs text-slate-200">{area.name}</span>
                   </li>
                 ))}
               </ul>
@@ -71,8 +71,8 @@ export const MiniMapHUD = () => {
           )}
 
           <button
-            onClick={() => openPanel('map')}
-            className="mt-2.5 w-full rounded-md border border-cyan-700/50 bg-cyan-950/30 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan-300 hover:bg-cyan-900/40 transition-colors"
+            onClick={() => togglePanel('map')}
+            className="mt-2.5 w-full rounded-md border border-cyan-600/60 bg-cyan-900/40 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan-200 hover:bg-cyan-800/50 transition-colors"
           >
             Open Map [M]
           </button>
