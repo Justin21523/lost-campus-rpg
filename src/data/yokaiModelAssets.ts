@@ -224,11 +224,16 @@ export function getModelAsset(id: string | undefined): ModelAsset | undefined {
   return id ? MODEL_ASSETS[id] : undefined;
 }
 
-// Phase 102 — the animation clip/track names a model actually exposes (so the editor can offer
-// each model's own actions). Falls back to a generic set for static/clip-less models.
-const DEFAULT_ANIMATIONS = ['idle', 'walk', 'run', 'attack', 'cheer'];
+// Phase 102 — animation clip/track options for a model. Returns the model's declared clips
+// FIRST (its real tracks), then a broad set of common GLB clip names so the editor always offers
+// many actions to try; YokaiGlbModel resolves a name to the matching GLB track (or falls back).
+const COMMON_ANIMATIONS = [
+  'idle', 'idle2', 'walk', 'run', 'sprint', 'jump', 'attack', 'attack2', 'attack3', 'cast', 'shoot',
+  'block', 'dodge', 'roll', 'hit', 'hurt', 'stun', 'die', 'death', 'spawn', 'cheer', 'dance', 'wave',
+  'taunt', 'victory', 'defeat', 'sit', 'sleep', 'eat', 'interact', 'talk', 'fly', 'swim', 'crouch',
+];
 export function modelAnimationNames(assetId: string | undefined): string[] {
   const a = getModelAsset(assetId);
-  const names = a ? Object.keys(a.clips) : [];
-  return names.length > 0 ? names : DEFAULT_ANIMATIONS;
+  const declared = a ? Object.keys(a.clips) : [];
+  return Array.from(new Set([...declared, ...COMMON_ANIMATIONS]));
 }
