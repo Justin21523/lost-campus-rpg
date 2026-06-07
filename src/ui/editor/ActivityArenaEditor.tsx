@@ -1,10 +1,45 @@
-import type { Vec3 } from '../../types/activity';
-import type { ArenaPointField, EditorActivity, SelectedArenaPoint } from '../../types/editorActivity';
+import type { Vec3, ActivityArenaConfig } from '../../types/activity';
+import type { ArenaPointField, EditorActivity } from '../../types/editorActivity';
+import { ARENA_POINT_LABEL, ARENA_POINT_COLOR, SINGLE_POINT_FIELDS, pointFieldsForType } from '../../types/editorActivity';
 import { useEditorActivityStore } from '../../stores/editorActivityStore';
 
 const inp = 'rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-100';
 const SKIP = new Set(['id', 'arenaConfigId', 'trackId', 'checkpointIds']);
 const isVec3 = (o: unknown): o is Vec3 => !!o && typeof o === 'object' && 'x' in (o as object) && 'y' in (o as object) && 'z' in (o as object);
+
+// Arena Vec3[] metadata arrays addressed by point field (Phase 102).
+const ARENA_ARRAY: Partial<Record<ArenaPointField, keyof ActivityArenaConfig>> = {
+  eliteSpawn: 'eliteEnemySpawnPoints', scoreMarker: 'scoreMarkers', repairPoint: 'repairPoints',
+  guardPoint: 'guardPoints', rareCollectible: 'rareCollectiblePoints', trapItem: 'trapItemPoints',
+  collectionItem: 'collectionItemPositions', hintZone: 'hintZones', searchRadius: 'searchRadiusMarkers',
+  sealPoint: 'sealPoints', cluePoint: 'cluePoints', enemyGuard: 'enemyGuardPoints',
+};
+
+function countFor(ea: EditorActivity, field: ArenaPointField): number {
+  const a = ea.arena;
+  switch (field) {
+    case 'start': return a.startPositions.length;
+    case 'finish': return a.finishLinePosition ? 1 : 0;
+    case 'checkpoint': return a.checkpointPositions.length;
+    case 'itemSpawn': return a.itemSpawnPoints.length;
+    case 'enemySpawn': return a.enemySpawnPoints.length;
+    case 'boundsCenter': return 1;
+    case 'safeZone': return a.safeZones.length;
+    case 'bossGate': return a.bossGatePosition ? 1 : 0;
+    case 'raceItemBox': return ea.raceConfig?.itemBoxPositions.length ?? 0;
+    case 'speedBoost': return ea.raceConfig?.speedBoostZones.length ?? 0;
+    case 'slowZone': return ea.raceConfig?.slowZones.length ?? 0;
+    case 'rushSpawn': return ea.rushConfig?.enemySpawnPoints.length ?? 0;
+    case 'defenseCore': return ea.defenseConfig ? 1 : 0;
+    case 'defenseSpawn': return ea.defenseConfig?.spawnPoints.length ?? 0;
+    case 'collectionCenter': return ea.collectionConfig ? 1 : 0;
+    case 'hideTarget': return ea.hideSeekConfig?.targets.length ?? 0;
+    default: {
+      const key = ARENA_ARRAY[field];
+      return key ? ((a[key] as Vec3[] | undefined)?.length ?? 0) : 0;
+    }
+  }
+}
 
 // Generic editor for a config object's primitive + nested-number fields (skips Vec3 arrays —
 // those are edited in the world via the gizmo).
@@ -31,7 +66,6 @@ const ConfigFields = ({ obj, onChange }: { obj: Record<string, unknown>; onChang
         }
         if (isVec3(val)) return <div key={k} className="col-span-2 text-[10px] text-slate-500">{k}: edit via world gizmo</div>;
         if (val && typeof val === 'object') {
-          // spawnArea {center,radius}: radius editable here, center via gizmo
           return (
             <div key={k} className="col-span-2 rounded bg-slate-900/40 p-1">
               <div className="text-[10px] font-semibold text-violet-300">{k}</div>
@@ -45,6 +79,7 @@ const ConfigFields = ({ obj, onChange }: { obj: Record<string, unknown>; onChang
   );
 };
 
+// Phase 93 / Phase 102 — per-activityType arena point tools (place → drag with the world gizmo).
 export const ActivityArenaEditor = ({ ea, onChange }: { ea: EditorActivity; onChange: (patch: Partial<EditorActivity>) => void }) => {
   const selectedPoint = useEditorActivityStore((s) => s.selectedPoint);
   const selectPoint = useEditorActivityStore((s) => s.selectPoint);
@@ -53,26 +88,9 @@ export const ActivityArenaEditor = ({ ea, onChange }: { ea: EditorActivity; onCh
 
   const a = ea.arena;
   const setArena = (patch: Partial<typeof a>) => onChange({ arena: { ...a, ...patch } });
-
-  // Point groups available for this activity.
-  const groups: { field: ArenaPointField; label: string; count: number; single?: boolean }[] = [
-    { field: 'start', label: 'Start', count: a.startPositions.length },
-    { field: 'finish', label: 'Finish', count: a.finishLinePosition ? 1 : 0, single: true },
-    { field: 'checkpoint', label: 'Checkpoints', count: a.checkpointPositions.length },
-    { field: 'itemSpawn', label: 'Item spawns', count: a.itemSpawnPoints.length },
-    { field: 'enemySpawn', label: 'Enemy spawns', count: a.enemySpawnPoints.length },
-    { field: 'boundsCenter', label: 'Bounds center', count: 1, single: true },
-  ];
-  if (ea.raceConfig) groups.push({ field: 'raceItemBox', label: 'Race item boxes', count: ea.raceConfig.itemBoxPositions.length });
-  if (ea.rushConfig) groups.push({ field: 'rushSpawn', label: 'Rush spawns', count: ea.rushConfig.enemySpawnPoints.length });
-  if (ea.defenseConfig) { groups.push({ field: 'defenseCore', label: 'Defense core', count: 1, single: true }); groups.push({ field: 'defenseSpawn', label: 'Defense spawns', count: ea.defenseConfig.spawnPoints.length }); }
-  if (ea.collectionConfig) groups.push({ field: 'collectionCenter', label: 'Collection center', count: 1, single: true });
-  if (ea.hideSeekConfig) groups.push({ field: 'hideTarget', label: 'Hide targets', count: ea.hideSeekConfig.targets.length });
-
+  const fields = pointFieldsForType(ea.def.activityType);
   const isSel = (field: ArenaPointField, index: number) => selectedPoint?.field === field && selectedPoint?.index === index;
-  const sel = (p: SelectedArenaPoint) => selectPoint(p);
 
-  // The active type config (one of them), for the generic field editor.
   const configKey = ea.raceConfig ? 'raceConfig' : ea.rushConfig ? 'rushConfig' : ea.defenseConfig ? 'defenseConfig' : ea.collectionConfig ? 'collectionConfig' : ea.hideSeekConfig ? 'hideSeekConfig' : null;
   const config = configKey ? (ea[configKey] as unknown as Record<string, unknown>) : null;
 
@@ -87,23 +105,30 @@ export const ActivityArenaEditor = ({ ea, onChange }: { ea: EditorActivity; onCh
       </section>
 
       <section>
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Spatial points (select → drag with world gizmo)</div>
-        {groups.map((g) => (
-          <div key={g.field} className="mb-1 rounded bg-slate-900/50 p-1.5">
-            <div className="flex items-center gap-1">
-              <span className="flex-1 text-[11px] text-slate-300">{g.label} · {g.count}</span>
-              {!g.single && <button onClick={() => addArenaPoint(g.field)} className="rounded border border-emerald-700/50 bg-emerald-700/20 px-1.5 py-0.5 text-[10px] text-emerald-100 hover:bg-emerald-700/30">+</button>}
+        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">Place points · {ea.def.activityType} (select → drag with world gizmo)</div>
+        {fields.map((field) => {
+          const count = countFor(ea, field);
+          const single = SINGLE_POINT_FIELDS.has(field);
+          return (
+            <div key={field} className="mb-1 rounded bg-slate-900/50 p-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: ARENA_POINT_COLOR[field] }} />
+                <span className="flex-1 text-[11px] text-slate-300">{ARENA_POINT_LABEL[field]} · {count}</span>
+                {(!single || count === 0) && <button onClick={() => addArenaPoint(field)} className="rounded border border-emerald-700/50 bg-emerald-700/20 px-1.5 py-0.5 text-[10px] text-emerald-100 hover:bg-emerald-700/30">+ Add</button>}
+              </div>
+              {count > 0 && (
+                <div className="mt-0.5 flex flex-wrap gap-1">
+                  {Array.from({ length: count }).map((_, i) => (
+                    <span key={i} className="flex items-center gap-0.5">
+                      <button onClick={() => selectPoint({ field, index: i })} className={`rounded px-1.5 py-0.5 text-[10px] ${isSel(field, i) ? 'bg-sky-600/40 text-sky-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>#{i}</button>
+                      {!single && <button onClick={() => removeArenaPoint(field, i)} className="rounded px-0.5 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="mt-0.5 flex flex-wrap gap-1">
-              {Array.from({ length: g.count }).map((_, i) => (
-                <span key={i} className="flex items-center gap-0.5">
-                  <button onClick={() => sel({ field: g.field, index: i })} className={`rounded px-1.5 py-0.5 text-[10px] ${isSel(g.field, i) ? 'bg-sky-600/40 text-sky-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>#{i}</button>
-                  {!g.single && <button onClick={() => removeArenaPoint(g.field, i)} className="rounded px-0.5 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       {config && configKey && (

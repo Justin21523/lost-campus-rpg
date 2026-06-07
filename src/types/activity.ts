@@ -129,6 +129,10 @@ export interface ActivityObjective {
   targetValue: number;
   currentValue: number;
   isCompleted: boolean;
+  // Phase 102 — optional editor metadata (not all consumed by the sims yet).
+  timeLimitSeconds?: number;
+  requiredCheckpointIds?: string[];
+  requiredTargetIds?: string[];
 }
 
 // ── Reward (system-granted only) ─────────────────────────────────────────────
