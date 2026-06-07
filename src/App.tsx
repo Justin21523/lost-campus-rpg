@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { Preload } from '@react-three/drei';
+import type { RootState } from '@react-three/fiber';
 import { Leva, useControls } from 'leva';
 import { Scene } from './game/core/Scene';
 import { BattleScene } from './game/core/BattleScene';
@@ -15,6 +17,8 @@ import { SaveSlotsPanel } from './ui/SaveLoadHUD';
 import { MapExportPanel } from './ui/MapExportPanel';
 import { GraphicsSettingsPanel } from './ui/GraphicsSettingsPanel';
 import { PerfHud, PerfHudProbe } from './ui/PerfHud';
+import { RenderTuner, AutoPerformanceMonitor } from './game/render/RenderTuner';
+import { useGraphicsSettingsStore } from './stores/graphicsSettingsStore';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -145,6 +149,24 @@ const App: React.FC = () => {
   const interactingYokaiId = useRecruitmentStore((state) => state.interactingYokaiId);
   // Phase 51: sandbox preview swaps the whole scene for a generated-pack preview.
   const previewActive = useWorldPreviewStore((s) => s.draft !== null);
+
+  // Phase 105 (perf): drive the renderer from the active quality preset + recover from GPU
+  // context loss (the "Web page caused context loss and was blocked" crash) instead of dying.
+  const maxDpr = useGraphicsSettingsStore((s) => s.preset().maxDpr);
+  const antialias = useGraphicsSettingsStore((s) => s.preset().antialias);
+  const autoAdapt = useGraphicsSettingsStore((s) => s.auto);
+  const [contextLost, setContextLost] = useState(false);
+
+  const onCanvasCreated = useCallback((state: RootState) => {
+    const canvas = state.gl.domElement;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      // preventDefault tells the browser we will recover → it restores the context instead of
+      // leaving it permanently dead, which is what blocks all subsequent rendering.
+      e.preventDefault();
+      setContextLost(true);
+    }, false);
+    canvas.addEventListener('webglcontextrestored', () => setContextLost(false), false);
+  }, []);
 
   useEffect(() => {
     const toggle = (id: import('./stores/uiStore').PanelId) => useUiStore.getState().togglePanel(id);
@@ -471,8 +493,24 @@ const App: React.FC = () => {
       {/* Phase 51: sandbox preview HUD (draft label, validation, overlay toggles, exit) */}
       {previewActive && <WorldPackPreviewHUD />}
 
-      <Canvas shadows camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 20000 }}>
+      {contextLost && (
+        <div className="pointer-events-auto absolute inset-0 z-[200] flex flex-col items-center justify-center gap-3 bg-slate-950/80 text-center text-slate-100">
+          <p className="text-lg font-bold">Graphics paused</p>
+          <p className="max-w-sm text-sm text-slate-300">The GPU dropped the WebGL context (often from memory pressure). It should recover automatically; if not, reload, and try a lower quality in the Graphics panel.</p>
+          <button onClick={() => window.location.reload()} className="rounded-md border border-cyan-600 bg-cyan-600/30 px-4 py-1.5 text-sm font-semibold hover:bg-cyan-600/45">Reload</button>
+        </div>
+      )}
+
+      <Canvas
+        shadows
+        dpr={[1, maxDpr]}
+        gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
+        camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
+        onCreated={onCanvasCreated}
+      >
         <PerfHudProbe />
+        <RenderTuner />
+        {autoAdapt && <AutoPerformanceMonitor />}
         {battleActive ? (
           <BattleFieldScene />
         ) : isInEncounter ? (
@@ -482,6 +520,7 @@ const App: React.FC = () => {
         ) : (
           <Scene />
         )}
+        <Preload all />
       </Canvas>
     </div>
   );
