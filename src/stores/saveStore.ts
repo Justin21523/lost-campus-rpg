@@ -22,6 +22,7 @@ import { useCampaignStore } from './campaignStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData, SAVE_VERSION } from '../game/save/saveManager';
+import { buildRichSaveFile, unwrapSaveInput } from '../game/save/richSaveFile';
 
 const SAVE_KEY = 'lost-yokai-campus-save-v1';
 const LEGACY_SAVE_KEY = 'lost_yokai_save_v1';
@@ -317,17 +318,25 @@ export const useSaveStore = create<SaveState>((set, get) => ({
 
   refreshSlots: () => set({ slots: ensureMigrated() }),
 
-  // Phase 103 — return a slot's stored JSON for download (null if the slot is empty).
+  // Phase 103/105 — return a slot's data wrapped in a rich, self-describing envelope (legend +
+  // summary) for download so an LLM can read/edit it. Null if the slot is empty/unreadable.
   exportSlotJson: (id) => {
-    try { return localStorage.getItem(slotKey(id)); } catch { return null; }
+    try {
+      const raw = localStorage.getItem(slotKey(id));
+      if (!raw) return null;
+      const data = validateSaveData(JSON.parse(raw));
+      if (!data) return raw; // fall back to the stored JSON if it can't be parsed as SaveData
+      const name = get().slots.find((s) => s.id === id)?.name ?? id;
+      return JSON.stringify(buildRichSaveFile(data, name), null, 2);
+    } catch { return null; }
   },
 
-  // Import a save JSON (from a file): validate + migrate, then store it as a NEW slot so it
-  // sits alongside existing saves and can be loaded. Returns the new slot id, or null.
+  // Import a save JSON (from a file): accept a rich envelope or a bare SaveData, validate +
+  // migrate, then store it as a NEW slot so it sits alongside existing saves. Returns id|null.
   importSaveJson: (json, name) => {
     let parsed: unknown;
     try { parsed = JSON.parse(json); } catch { return null; }
-    const data = validateSaveData(parsed);
+    const data = validateSaveData(unwrapSaveInput(parsed));
     if (!data) return null;
     const id = `slot_${Date.now().toString(36)}`;
     const slotName = name ?? `Import ${new Date().toLocaleDateString()}`;

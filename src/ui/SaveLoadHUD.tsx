@@ -127,7 +127,7 @@ export const SaveSlotsPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
         </div>
 
         {msg && <p className="mt-3 rounded bg-slate-900/70 px-2 py-1 text-center text-[12px] text-emerald-200">{msg}</p>}
-        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">"Save to new slot" creates a fresh record each time; after loading a slot, autosave updates that slot. "Export" downloads a JSON file (keep it in the project), "Import" reads a file into a new slot (auto-validated + version-migrated).</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-slate-600">"Save to new slot" creates a fresh record each time; after loading a slot, autosave updates that slot. "Export" downloads a rich, self-describing JSON (legend + summary + full save data) you can hand to ChatGPT / a local LLM to read, edit, add to, or overwrite. "Import" reads that file (or a bare save) into a new slot — auto-validated + version-migrated.</p>
       </div>
     </div>
   );

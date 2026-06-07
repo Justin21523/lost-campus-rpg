@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react';
-import { listExportableAreas, buildMapExport } from '../game/export/mapExport';
+import { useMemo, useRef, useState } from 'react';
+import { listExportableAreas, buildMapExport, applyMapImport } from '../game/export/mapExport';
 
-// Phase 104 — right-side panel: pick areas, then export a self-describing map JSON (legend +
-// model catalog + per-area object placements) for feeding to an AI to design levels.
+// Phase 104/105 — right-side panel: pick areas, then export a self-describing map JSON (legend +
+// model catalog + per-area object placements) for feeding to an AI to design levels; and import
+// an edited map JSON back into the reversible editor layers (npc / yokai / trigger / scene model).
 
 export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const areas = useMemo(() => listExportableAreas(), []);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [includeEdits, setIncludeEdits] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
@@ -35,6 +37,20 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
     const json = doExport(); if (!json) return;
     try { await navigator.clipboard.writeText(json); flash('Copied JSON to clipboard.'); }
     catch { flash('Clipboard blocked — use Download instead.'); }
+  };
+
+  const runImport = (text: string) => {
+    let parsed: unknown;
+    try { parsed = JSON.parse(text); } catch { flash('❌ Invalid JSON.'); return; }
+    const r = applyMapImport(parsed);
+    if (r.error) { flash(`❌ ${r.error}`); return; }
+    const created = Object.entries(r.counts).map(([t, n]) => `${n} ${t}`).join(', ') || 'nothing';
+    const skipped = r.skipped.length ? ` · skipped ${r.skipped.length}` : '';
+    flash(r.ok ? `✅ Imported ${created} into ${r.appliedAreas.length} area(s)${skipped}.` : `Nothing imported${skipped}.`);
+  };
+  const onPickFile = (f?: File | null) => {
+    if (!f) return;
+    f.text().then(runImport).catch(() => flash('❌ Failed to read file.'));
   };
 
   return (
@@ -71,6 +87,13 @@ export const MapExportPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: 
         </div>
         {msg && <p className="mt-2 rounded bg-slate-900/70 px-2 py-1 text-center text-[11px] text-emerald-200">{msg}</p>}
         <p className="mt-2 text-[10px] leading-relaxed text-slate-600">A legend (object codes + model catalog) plus every selected area's environment and object placements. Feed it to an LLM to design new levels.</p>
+      </div>
+
+      <div className="border-t border-slate-800 px-3 py-2">
+        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">Import map JSON</p>
+        <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <button onClick={() => fileRef.current?.click()} className="w-full rounded-md border border-emerald-700/50 bg-emerald-700/20 px-3 py-1.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-700/30">📂 Load map JSON</button>
+        <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Applies importable objects (npc / yokai / spawnYokai / trigger / decoration) to the editable layer of each existing area in the file. Authored-only types are reported as skipped. Reversible — clear via the editor Project tab.</p>
       </div>
     </div>
   );
