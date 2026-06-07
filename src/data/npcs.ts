@@ -1,5 +1,6 @@
 import type { NPCProfile } from '../types/npc';
 import type { EditorNpc } from '../types/editorNPC';
+import { NPC_TYPE_DEFAULT_ROLE } from '../types/editorNPC';
 import { useEditorNpcStore } from '../stores/editorNpcStore';
 
 export const SEED_NPCS: NPCProfile[] = [
@@ -116,7 +117,8 @@ export function editorNpcToProfile(n: EditorNpc): NPCProfile {
   return {
     id: n.id,
     name: n.displayName,
-    role: n.role,
+    // Fall back to the archetype's default role label when the role field is left blank.
+    role: n.role || (n.npcType ? NPC_TYPE_DEFAULT_ROLE[n.npcType] : 'Villager'),
     associatedYokaiId: n.relatedYokaiIds[0] ?? null,
     dialogueTreeId: n.dialogueTreeId,
     modelAssetId: n.modelAssetId ?? undefined,

@@ -17,6 +17,8 @@ export const EditableNPCRenderer = ({ areaId }: { areaId: string }) => {
           key={n.id}
           objKey={objKey(areaId, 'npc', n.id)}
           basePosition={n.position}
+          baseRotation={n.rotation}
+          baseScale={n.scale}
           proxy={<ProxyBox size={[1, 2, 1]} color={n.color} />}
           editVisual={
             n.modelAssetId

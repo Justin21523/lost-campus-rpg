@@ -38,6 +38,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { isLlmActive } from '../../stores/llmSettingsStore';
 import { startLlmNpcDialogue } from '../llm/liveDialogue';
 import { notifyYokaiQuestProgress } from '../quest/yokaiQuestTracker';
+import { useEditorNpcStore } from '../../stores/editorNpcStore';
 
 export const InteractionHandler = () => {
   const { currentTargetId, targetType, clearTarget } = useInteractionStore();
@@ -59,6 +60,29 @@ export const InteractionHandler = () => {
           // Phase 98: record talking to this NPC (drives talkToNpc quest objectives).
           useFlagStore.getState().setFlag(`npc_talked_${currentTargetId}`, true);
           notifyYokaiQuestProgress();
+          // Phase 101: an Editor-authored NPC can explicitly start / complete specific quests
+          // via its startsQuestIds / completesQuestIds bindings. These take priority over the
+          // generic generated-giver flow and reuse the same offer / turn-in dialogues.
+          const enpc = useEditorNpcStore.getState().addedNpcs.find((n) => n.id === currentTargetId);
+          if (enpc) {
+            const qs = useQuestStore.getState();
+            const completable = (enpc.completesQuestIds ?? [])
+              .map((id) => qs.getQuestById(id))
+              .find((q) => q && q.status === 'InProgress' && q.objectives.every((o) => o.isCompleted));
+            if (completable) {
+              openQuestTurnIn(completable, npc?.name ?? 'NPC');
+              useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
+              return;
+            }
+            const startable = (enpc.startsQuestIds ?? [])
+              .map((id) => qs.getQuestById(id))
+              .find((q) => q && q.status === 'NotStarted' && qs.arePrereqsMet(q));
+            if (startable) {
+              openQuestOffer(startable, npc?.name ?? 'NPC');
+              useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
+              return;
+            }
+          }
           // Phase 96: if this NPC has a generated quest to offer, open the offer dialogue
           // (accept via a startQuest choice) instead of their normal conversation.
           // Phase 100: if a completed generated quest is waiting to be turned in here, do that first.
