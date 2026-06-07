@@ -39,10 +39,11 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
     shadowMapSize: 512,
     shadowRadius: 40,
     cameraFar: 500,
-    // Cull distances are kept beyond the fog range so anything actually visible in play is never
-    // culled (keeps play in sync with edit mode); the budget is a safety cap for extreme counts.
-    maxAnimatedCharacters: 16,
-    characterCullDistance: 85,
+    // Cull distance is kept beyond the fog range so anything actually visible in play is rarely
+    // distance-culled (keeps play in sync with edit). The budget is a HARD cap on how many animated
+    // GLB characters render at once — the real defence against GPU out-of-memory.
+    maxAnimatedCharacters: 10,
+    characterCullDistance: 90,
     proceduralDensity: 0.4,
     proceduralChunkRadius: 1,
   },
@@ -53,7 +54,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
     shadowMapSize: 1024,
     shadowRadius: 60,
     cameraFar: 700,
-    maxAnimatedCharacters: 28,
+    maxAnimatedCharacters: 16,
     characterCullDistance: 135,
     proceduralDensity: 0.7,
     proceduralChunkRadius: 2,
@@ -65,7 +66,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
     shadowMapSize: 2048,
     shadowRadius: 90,
     cameraFar: 1200,
-    maxAnimatedCharacters: 48,
+    maxAnimatedCharacters: 28,
     characterCullDistance: 200,
     proceduralDensity: 1,
     proceduralChunkRadius: 2,

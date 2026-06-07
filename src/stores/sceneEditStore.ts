@@ -39,12 +39,19 @@ function loadState(): PersistShape {
     return {
       overrides: p.overrides && typeof p.overrides === 'object' ? p.overrides : {},
       deleted: p.deleted && typeof p.deleted === 'object' ? p.deleted : {},
-      added: Array.isArray(p.added) ? p.added : [],
+      added: dedupeAddedById(Array.isArray(p.added) ? p.added : []),
       addedYokai: normalizeAddedYokai(Array.isArray(p.addedYokai) ? p.addedYokai : []),
     };
   } catch {
     return empty;
   }
+}
+
+// Drop duplicate-id entries from a persisted `added` array (defensive against past corruption).
+function dedupeAddedById(list: AddedPiece[]): AddedPiece[] {
+  const byId = new Map<string, AddedPiece>();
+  for (const a of list) if (a && typeof a.id === 'string') byId.set(a.id, a);
+  return [...byId.values()];
 }
 
 interface SceneEditState extends PersistShape {
@@ -406,9 +413,14 @@ export function useCollisionShape(key: string): CollisionShape {
   return defaultCollisionShapeForKind((key.split('#')[1] ?? '') as EditKind);
 }
 
-// All added (duplicated) set-pieces for an area (baked + live).
+// All added (duplicated) set-pieces for an area (baked + live), DEDUPED by id. A piece can exist in
+// both the baked constant and the live store (e.g. after baking without clearing the live layer);
+// rendering both produced duplicate React keys and doubled the GLB/VRAM cost. Live wins on conflict.
 export function addedForArea(areaId: string, live: AddedPiece[]): AddedPiece[] {
-  return [...SCENE_EDIT_ADDED, ...live].filter((a) => a.areaId === areaId);
+  const byId = new Map<string, AddedPiece>();
+  for (const a of SCENE_EDIT_ADDED) if (a.areaId === areaId) byId.set(a.id, a);
+  for (const a of live) if (a.areaId === areaId) byId.set(a.id, a);
+  return [...byId.values()];
 }
 
 // Count of edits affecting an area (overrides + deletes + added), live + baked.
