@@ -61,7 +61,8 @@ interface SceneEditState extends PersistShape {
   // Phase 101 — additional (shift-clicked) selections for batch transform / delete / duplicate.
   // The primary stays selectedKey/selectedObject; the gizmo applies its drag delta to all.
   extraSelected: { key: string; object: Object3D; assetId: string | null }[];
-  pendingSelectKey: string | null;    // a just-created piece to auto-select when it mounts
+  pendingSelectKey: string | null;    // a just-created piece to auto-select (primary) when it mounts
+  pendingExtraKeys: string[];         // Phase 101 — batch-duplicate copies to add as extras on mount
   mode: GizmoMode;
   history: PersistShape[];            // undo stack (session only, not persisted)
   paletteScale: number;               // 0.5–1.0 UI zoom for the Add-Model palette
@@ -142,6 +143,7 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   selectedAssetId: null,
   extraSelected: [],
   pendingSelectKey: null,
+  pendingExtraKeys: [],
   mode: 'translate',
   history: [],
   paletteScale: uiPrefs.paletteScale,
@@ -199,7 +201,7 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   setOverride: (key, patch) =>
     set((s) => ({ overrides: { ...s.overrides, [key]: { ...s.overrides[key], ...patch } } })),
 
-  select: (key, object, assetId = null) => set({ selectedKey: key, selectedObject: object, selectedAssetId: assetId, extraSelected: [] }),
+  select: (key, object, assetId = null) => set({ selectedKey: key, selectedObject: object, selectedAssetId: assetId, extraSelected: [], pendingExtraKeys: [] }),
 
   // Shift-click: toggle a placement in/out of the batch selection. Becomes the primary if
   // nothing is selected yet; otherwise joins (or leaves) the extra set.
@@ -211,7 +213,7 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   }),
   clearExtra: () => set({ extraSelected: [] }),
 
-  clearSelection: () => set({ selectedKey: null, selectedObject: null, selectedAssetId: null, extraSelected: [] }),
+  clearSelection: () => set({ selectedKey: null, selectedObject: null, selectedAssetId: null, extraSelected: [], pendingExtraKeys: [] }),
   clearPendingSelect: () => set({ pendingSelectKey: null }),
   setMode: (mode) => set({ mode }),
 
@@ -263,7 +265,7 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
     get().pushHistory(true);
     const stamp = Date.now().toString(36);
     const pieces: AddedPiece[] = [];
-    let lastKey: string | null = null;
+    const copyKeys: string[] = [];
     targets.forEach((t, i) => {
       const areaId = t.key.split('#')[0];
       const id = `${stamp}_${Math.floor(Math.random() * 1e6)}_${i}`;
@@ -275,9 +277,16 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
         rotation: [t.object.rotation.x, t.object.rotation.y, t.object.rotation.z],
         scale: t.object.scale.x,
       });
-      lastKey = objKey(areaId, 'setpiece', `added_${id}`);
+      copyKeys.push(objKey(areaId, 'setpiece', `added_${id}`));
     });
-    set({ added: [...s.added, ...pieces], pendingSelectKey: lastKey });
+    // Select the whole copied batch (first = primary, rest = extras) so they're immediately
+    // movable together; clear the originals' selection.
+    set({
+      added: [...s.added, ...pieces],
+      selectedKey: null, selectedObject: null, selectedAssetId: null, extraSelected: [],
+      pendingSelectKey: copyKeys[0] ?? null,
+      pendingExtraKeys: copyKeys.slice(1),
+    });
   },
 
   // Spawn `count` copies of a catalog model at the camera focus point (small offsets),
