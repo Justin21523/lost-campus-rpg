@@ -10,6 +10,10 @@ import { useInventoryStore } from '../../stores/inventoryStore';
 import { useCodexStore } from '../../stores/codexStore';
 import { useFlagStore } from '../../stores/flagStore';
 import { useQuestStore } from '../../stores/questStore';
+import { useEncounterStore } from '../../stores/encounterStore';
+import { useWorldStore } from '../../stores/worldStore';
+import { useActivityStore } from '../../stores/activityStore';
+import { getActivityDefinition } from '../../data/activities';
 
 // Phase 39 — evaluate a yokai-driven quest objective against live store state.
 // Conditions are derived (not counted), so they restore correctly after load.
@@ -121,6 +125,36 @@ export function evaluateYokaiObjective(cond: YokaiQuestCondition): YokaiObjectiv
       return done(count, target);
     }
 
+    // ── Phase 98: cross-system conditions ──
+    case 'defeatYokai': {
+      const defeated = useEncounterStore.getState().defeatedEnemyIds;
+      if (cond.enemyId || cond.yokaiId) {
+        const id = cond.enemyId ?? cond.yokaiId!;
+        return done(defeated.includes(id) ? 1 : 0, 1);
+      }
+      return done(defeated.length, target);
+    }
+
+    case 'visitArea': {
+      const discovered = useWorldStore.getState().discoveredAreaIds;
+      if (cond.tag) return done(discovered.includes(cond.tag) ? 1 : 0, 1);
+      return done(discovered.length, target);
+    }
+
+    case 'completeActivity': {
+      const ids = useActivityStore.getState().completedActivityIds;
+      const count = cond.tag
+        ? ids.filter((id) => getActivityDefinition(id)?.activityType === cond.tag).length
+        : ids.length;
+      return done(count, target);
+    }
+
+    case 'talkToNpc': {
+      const id = cond.npcId ?? cond.yokaiId;
+      if (!id) return done(0, 1);
+      return done(useFlagStore.getState().hasFlag(`npc_talked_${id}`) ? 1 : 0, 1);
+    }
+
     default:
       return done(0, 1);
   }
@@ -141,6 +175,10 @@ export function describeYokaiCondition(cond: YokaiQuestCondition): string {
     case 'bringCompanionYokai': return `Bring a ${cond.role ?? ''} companion`.trim();
     case 'collectFoodForYokai': return `Collect ${n}× ${cond.itemId ?? 'food'}`;
     case 'completeFriendshipQuest': return `Complete ${n} friendship quest(s)`;
+    case 'defeatYokai': return cond.enemyId || cond.yokaiId ? `Defeat ${cond.enemyId ?? cond.yokaiId}` : `Defeat ${n} yokai in battle`;
+    case 'visitArea': return cond.tag ? `Reach a new area: ${cond.tag}` : `Discover ${n} area(s)`;
+    case 'completeActivity': return `Win ${n} ${cond.tag ?? 'mini-game'}(s)`;
+    case 'talkToNpc': return `Talk to ${cond.npcId ?? cond.yokaiId ?? 'an NPC'}`;
     default: return 'Yokai objective';
   }
 }
