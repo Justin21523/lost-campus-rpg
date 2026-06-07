@@ -151,6 +151,14 @@ export function validateSaveData(raw: unknown): SaveData | null {
     activityHistory: Array.isArray(raw.activityHistory)
       ? (raw.activityHistory as SaveData['activityHistory'])
       : [],
+    // Phase 101: main-story progress.
+    campaign: isRecord(raw.campaign)
+      ? {
+          currentChapterIndex: typeof raw.campaign.currentChapterIndex === 'number' ? raw.campaign.currentChapterIndex : 0,
+          completed: raw.campaign.completed === true,
+          endingDismissed: raw.campaign.endingDismissed === true,
+        }
+      : undefined,
     lastSavedAt:
       typeof raw.lastSavedAt === 'string' ? raw.lastSavedAt : new Date().toISOString(),
   };

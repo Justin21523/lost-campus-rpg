@@ -7,6 +7,10 @@ import { usePlayerStore } from './stores/playerStore';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { DialogueBox } from './ui/DialogueBox';
 import { QuestTracker } from './ui/QuestTracker'
+import { CampaignObjectiveHUD } from './ui/CampaignObjectiveHUD';
+import { CampaignEndingOverlay } from './ui/CampaignEndingOverlay';
+import { CampaignMilestoneToast } from './ui/CampaignMilestoneToast';
+import { CampaignController } from './game/campaign/CampaignController';
 import { CodexPanel } from './ui/CodexPanel';
 import { Dock } from './ui/Dock';
 import { HintsOverlay } from './ui/HintsOverlay';
@@ -303,6 +307,7 @@ const App: React.FC = () => {
       <InteractionHandler />
       <AutoGenerationDriver />
       <RandomEventSystem />
+      <CampaignController />
       <RaceController />
       <EnemyRushController />
       <ExplorationActivityController />
@@ -322,6 +327,7 @@ const App: React.FC = () => {
           {activePanel === null && (
             <>
               <InteractionPrompt />
+              <CampaignObjectiveHUD />
               <QuestTracker />
               <WorldClockHUD />
               <MiniMapHUD />
@@ -438,6 +444,10 @@ const App: React.FC = () => {
 
       {/* Keybinding reference — default hidden, toggled from the dock */}
       <HintsOverlay />
+
+      {/* Phase 101: main-story win celebration + chapter milestone toast */}
+      <CampaignEndingOverlay />
+      <CampaignMilestoneToast />
 
       {/* Battle UI takes full precedence when active */}
       <BattleOverlay />

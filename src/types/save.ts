@@ -46,5 +46,7 @@ export interface SaveData {
   // Phase 77: random-activity history (active activity is not persisted).
   completedActivityIds?: string[];
   activityHistory?: ActivityResult[];
+  // Phase 101: main-story spine progress.
+  campaign?: { currentChapterIndex: number; completed: boolean; endingDismissed?: boolean };
   lastSavedAt: string;
 }

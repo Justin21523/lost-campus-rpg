@@ -18,6 +18,7 @@ import { useDispatchStore } from './dispatchStore';
 import { useBossStrategyStore } from './bossStrategyStore';
 import { useGeneratedContentStore } from './generatedContentStore';
 import { useActivityStore } from './activityStore';
+import { useCampaignStore } from './campaignStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData } from '../game/save/saveManager';
@@ -77,6 +78,7 @@ export const useSaveStore = create<SaveState>((set) => ({
       bossStrategy: useBossStrategyStore.getState().getSaveData(),
       ...useGeneratedContentStore.getState().getSaveData(),
       ...useActivityStore.getState().getSaveData(),
+      campaign: useCampaignStore.getState().getSaveData(),
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -180,8 +182,11 @@ export const useSaveStore = create<SaveState>((set) => ({
         completedActivityIds: data.completedActivityIds,
         activityHistory: data.activityHistory,
       });
+      // Phase 101: restore main-story progress, then re-evaluate from the loaded state.
+      useCampaignStore.getState().loadSaveData(data.campaign);
       // Phase 39: re-derive yokai quest objectives from the restored state.
       notifyYokaiQuestProgress();
+      useCampaignStore.getState().evaluateProgress();
 
       set({ lastSaved: data.lastSavedAt });
       console.log('[SaveStore] Game loaded successfully.');
@@ -215,6 +220,7 @@ export const useSaveStore = create<SaveState>((set) => ({
     useBossStrategyStore.getState().reset();
     useGeneratedContentStore.getState().reset();
     useActivityStore.getState().reset();
+    useCampaignStore.getState().reset();
     set({ lastSaved: null });
     console.log('[SaveStore] Game reset.');
   },
