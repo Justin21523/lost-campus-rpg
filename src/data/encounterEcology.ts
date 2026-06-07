@@ -14,8 +14,8 @@ function timeConditionForTribe(tribe: string | undefined): TimeOfDay | 'any' {
 // Phase 43 — map real areas to a biome so we can place biome-appropriate
 // wild yokai encounters in them.
 export const AREA_BIOME: Record<string, string> = {
-  // campus
-  area_central_courtyard: 'campus', area_school_entrance: 'campus', area_student_plaza: 'campus',
+  // campus  (area_central_courtyard intentionally excluded — no auto-generated ecology yokai there)
+  area_school_entrance: 'campus', area_student_plaza: 'campus',
   area_campus_garden: 'campus', area_main_gate: 'campus', area_sports_field: 'campus',
   area_school_rooftop: 'campus', area_club_building_exterior: 'campus', area_cafeteria: 'campus',
   // classroom
