@@ -1,0 +1,1697 @@
+{
+  "kind": "lost-yokai-model-catalog",
+  "version": 1,
+  "note": "Static catalog of every placeable model + object type for designing maps. Generated from the source registries (scripts/gen_model_catalog.py). The in-game Map panel also exports a live copy.",
+  "readme": [
+    "Use ONLY ids that appear in this file.",
+    "Scenery: put a placeableSceneAssetIds id in a sceneModel object (params.assetId / model).",
+    "Yokai: use a placeableYokai id for yokai/spawnYokai/encounter.",
+    "Output a JSON object exactly like outputFormat.example (kind:\"lost-yokai-map-export\"); load it via the Map panel."
+  ],
+  "coordinateSystem": "Right-handed, Y up, ground y≈0, position=[x,y,z] metres; a zone spans roughly -40..40 on X and Z.",
+  "totalModels": 145,
+  "modelCountsByCategory": {
+    "yokai": 30,
+    "decor": 23,
+    "props": 27,
+    "buildings": 13,
+    "ground": 6,
+    "kit": 5,
+    "scenes": 37,
+    "markers": 4
+  },
+  "palette": {
+    "characterAndSceneModels": [
+      {
+        "id": "cat_warrior_purple",
+        "category": "yokai",
+        "path": "/models/yokais/black+purple+cat+warrior+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "cat_warrior",
+        "category": "yokai",
+        "path": "/models/yokais/stylized+cat+warrior+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "cat_fantasy",
+        "category": "yokai",
+        "path": "/models/yokais/fantasy+cat+alike+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "fire_lion",
+        "category": "yokai",
+        "path": "/models/yokais/red+fire+lion+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "lion_captain",
+        "category": "yokai",
+        "path": "/models/yokais/red+lion+captain+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "detective_bear",
+        "category": "yokai",
+        "path": "/models/yokais/purple+detective+bear+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "armored_knight",
+        "category": "yokai",
+        "path": "/models/yokais/fantasy+armored+knight+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "demon_pirate",
+        "category": "yokai",
+        "path": "/models/yokais/red+demon+pirate+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "demon_human",
+        "category": "yokai",
+        "path": "/models/yokais/fantasy+demon+human+character+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "robot",
+        "category": "yokai",
+        "path": "/models/yokais/stylized+robot+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "sakura_man",
+        "category": "yokai",
+        "path": "/models/yokais/sakura+man+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "martial_boy",
+        "category": "yokai",
+        "path": "/models/yokais/martial+art+boy+character+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "muscle_man",
+        "category": "yokai",
+        "path": "/models/yokais/muscle+exercise+man+character+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "sunglasses_boy",
+        "category": "yokai",
+        "path": "/models/yokais/orange+sunglassess+boy+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "ancient_cat",
+        "category": "yokai",
+        "path": "/models/yokais/armored+ancient+cat+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "brave_cat",
+        "category": "yokai",
+        "path": "/models/yokais/brave+cat+warrior+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "red_cat",
+        "category": "yokai",
+        "path": "/models/yokais/stylized+red+cat+warrior+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "freeze_cat",
+        "category": "yokai",
+        "path": "/models/yokais/cold+freeze+cat+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "ghost",
+        "category": "yokai",
+        "path": "/models/yokais/cold+japanese+ghost+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "water_snake",
+        "category": "yokai",
+        "path": "/models/yokais/giant+water+snake+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "star_warrior",
+        "category": "yokai",
+        "path": "/models/yokais/golden+star+warrior+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "orange_lion",
+        "category": "yokai",
+        "path": "/models/yokais/hip+hop+orange+lion+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "white_lion",
+        "category": "yokai",
+        "path": "/models/yokais/hip+hop+white+lion+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "god_lion",
+        "category": "yokai",
+        "path": "/models/yokais/yello+god+lion+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "ninja",
+        "category": "yokai",
+        "path": "/models/yokais/japanese+ninja+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "fast_runner",
+        "category": "yokai",
+        "path": "/models/yokais/super+fast+runner+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "soccer_boy",
+        "category": "yokai",
+        "path": "/models/yokais/advanced+soccer+boy+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "martial_boy_yellow",
+        "category": "yokai",
+        "path": "/models/yokais/yello+martial+art+boy+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "messenger_yokai",
+        "category": "yokai",
+        "path": "/models/yokais/friendly+messenger+yokai+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "scholarly_owl",
+        "category": "yokai",
+        "path": "/models/yokais/scholarly+owl+3d+model.glb",
+        "animations": [
+          "idle",
+          "walk"
+        ]
+      },
+      {
+        "id": "decor_tree",
+        "category": "decor",
+        "path": "/models/decor/stylized tree 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_bush",
+        "category": "decor",
+        "path": "/models/decor/round leafy bush 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_rock",
+        "category": "decor",
+        "path": "/models/decor/rock boulder 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_stump",
+        "category": "decor",
+        "path": "/models/decor/tree stump 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_torii",
+        "category": "decor",
+        "path": "/models/decor/torii gate 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_lantern",
+        "category": "decor",
+        "path": "/models/decor/japanese lantern 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_fence",
+        "category": "decor",
+        "path": "/models/decor/fence 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_signpost",
+        "category": "decor",
+        "path": "/models/decor/colorful wooden signpost 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_house",
+        "category": "decor",
+        "path": "/models/decor/stylized house 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_shopfront",
+        "category": "decor",
+        "path": "/models/decor/cartoon shop storefront 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_boat",
+        "category": "decor",
+        "path": "/models/decor/fishing boat 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_dock",
+        "category": "decor",
+        "path": "/models/decor/wooden dock 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_footbridge",
+        "category": "decor",
+        "path": "/models/decor/wooden footbridge 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_mountain",
+        "category": "decor",
+        "path": "/models/decor/stylized mountain 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_grass",
+        "category": "decor",
+        "path": "/models/decor/stylized grass tufts 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_flower",
+        "category": "decor",
+        "path": "/models/decor/glowing flower 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_sand",
+        "category": "decor",
+        "path": "/models/decor/round sand patch 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_ceiling_light",
+        "category": "decor",
+        "path": "/models/decor/ceiling light panel 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_highway_sign",
+        "category": "decor",
+        "path": "/models/decor/highway sign 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_guardrail",
+        "category": "decor",
+        "path": "/models/decor/highway guardrail 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_road",
+        "category": "decor",
+        "path": "/models/decor/asphalt road 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_crops",
+        "category": "decor",
+        "path": "/models/decor/stylized crop rows 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "decor_torus",
+        "category": "decor",
+        "path": "/models/decor/inflatable torus 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_desk",
+        "category": "props",
+        "path": "/models/props/stylized desk 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_chair",
+        "category": "props",
+        "path": "/models/props/wooden school chair 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_table",
+        "category": "props",
+        "path": "/models/props/wooden table 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_bench",
+        "category": "props",
+        "path": "/models/props/wooden bench 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_bookshelf",
+        "category": "props",
+        "path": "/models/props/wooden bookshelf 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_cabinet",
+        "category": "props",
+        "path": "/models/props/wooden cabinet 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_crate",
+        "category": "props",
+        "path": "/models/props/wooden crate 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_locker",
+        "category": "props",
+        "path": "/models/props/school locker 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_sofa",
+        "category": "props",
+        "path": "/models/props/stylized sofa 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_lamp",
+        "category": "props",
+        "path": "/models/props/stylized lamp 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_plant",
+        "category": "props",
+        "path": "/models/props/potted plant 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_vending",
+        "category": "props",
+        "path": "/models/props/vending machine 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_notice_board",
+        "category": "props",
+        "path": "/models/props/cork notice board 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_chalkboard",
+        "category": "props",
+        "path": "/models/props/chalkboard wooden frame 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_cafeteria_table",
+        "category": "props",
+        "path": "/models/props/cafeteria table 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_shelving",
+        "category": "props",
+        "path": "/models/props/colorful shelving unit 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_signpost",
+        "category": "props",
+        "path": "/models/props/standing signpost 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_doorway",
+        "category": "props",
+        "path": "/models/props/stylized doorway 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_rug",
+        "category": "props",
+        "path": "/models/props/stylized rug 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_window",
+        "category": "props",
+        "path": "/models/props/wall window 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_safety_railing",
+        "category": "props",
+        "path": "/models/props/safety railing 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_handrail",
+        "category": "props",
+        "path": "/models/props/colorful handrail 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_ring_stack",
+        "category": "props",
+        "path": "/models/props/colorful ring stack 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_tissue_box",
+        "category": "props",
+        "path": "/models/props/tissue box 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_airport_kiosk",
+        "category": "props",
+        "path": "/models/props/airport check-in kiosk 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_boxes",
+        "category": "props",
+        "path": "/models/props/stacked cardboard boxes 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "prop_container",
+        "category": "props",
+        "path": "/models/props/shipping container 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_beach_hut",
+        "category": "buildings",
+        "path": "/models/buildings/beach hut 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_convenience",
+        "category": "buildings",
+        "path": "/models/buildings/convenience store 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_generic",
+        "category": "buildings",
+        "path": "/models/buildings/generic building block 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_lighthouse",
+        "category": "buildings",
+        "path": "/models/buildings/lighthouse 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_airport",
+        "category": "buildings",
+        "path": "/models/buildings/modern airport terminal 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_office",
+        "category": "buildings",
+        "path": "/models/buildings/modern office building 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_house",
+        "category": "buildings",
+        "path": "/models/buildings/stylized cartoon house 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_interior",
+        "category": "buildings",
+        "path": "/models/buildings/stylized interior 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_interior_room",
+        "category": "buildings",
+        "path": "/models/buildings/stylized interior room 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_island_mountain",
+        "category": "buildings",
+        "path": "/models/buildings/stylized island mountain 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_pool",
+        "category": "buildings",
+        "path": "/models/buildings/swimming pool 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_thatched_hut",
+        "category": "buildings",
+        "path": "/models/buildings/thatched hut 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "bldg_watchtower",
+        "category": "buildings",
+        "path": "/models/buildings/watchtower 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "ground_grass",
+        "category": "ground",
+        "path": "/models/ground/stylized grass tile 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "ground_cobblestone",
+        "category": "ground",
+        "path": "/models/ground/cobblestone tile 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "ground_sand",
+        "category": "ground",
+        "path": "/models/ground/seamless sand tile 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "ground_shoreline",
+        "category": "ground",
+        "path": "/models/ground/beach shoreline tile 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "ground_block_tiles",
+        "category": "ground",
+        "path": "/models/ground/colorful block tiles 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "ground_tile_texture",
+        "category": "ground",
+        "path": "/models/ground/colorful tile texture 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "kit_doorway",
+        "category": "kit",
+        "path": "/models/kit/cartoon doorway 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "kit_railing",
+        "category": "kit",
+        "path": "/models/kit/colorful railing 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "kit_square_tiles",
+        "category": "kit",
+        "path": "/models/kit/colorful square tiles 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "kit_ceiling_panel",
+        "category": "kit",
+        "path": "/models/kit/decorative ceiling panel 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "kit_staircase",
+        "category": "kit",
+        "path": "/models/kit/staircase 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_ancient_forest",
+        "category": "scenes",
+        "path": "/models/scenes/ancient tree forest 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_bridge_sign",
+        "category": "scenes",
+        "path": "/models/scenes/bridge and sign 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_city_street",
+        "category": "scenes",
+        "path": "/models/scenes/city street 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_city_street_lamp",
+        "category": "scenes",
+        "path": "/models/scenes/city street lamp 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_classroom",
+        "category": "scenes",
+        "path": "/models/scenes/classroom interior 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_dinosaur",
+        "category": "scenes",
+        "path": "/models/scenes/dinosaur skeleton 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_fantasy_forest",
+        "category": "scenes",
+        "path": "/models/scenes/fantasy forest tree scene 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_mine_intersection",
+        "category": "scenes",
+        "path": "/models/scenes/fantasy mine intersection model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_landscape",
+        "category": "scenes",
+        "path": "/models/scenes/forest landscape 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_path",
+        "category": "scenes",
+        "path": "/models/scenes/forest path 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_pond1",
+        "category": "scenes",
+        "path": "/models/scenes/forest pond1 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_pond_a",
+        "category": "scenes",
+        "path": "/models/scenes/forest pond 3d model (1).glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_pond_b",
+        "category": "scenes",
+        "path": "/models/scenes/forest pond 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_shrine2",
+        "category": "scenes",
+        "path": "/models/scenes/forest shrine2 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_shrine",
+        "category": "scenes",
+        "path": "/models/scenes/forest shrine 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_trail",
+        "category": "scenes",
+        "path": "/models/scenes/forest trail 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_gacha",
+        "category": "scenes",
+        "path": "/models/scenes/gacha capsule machine 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_main_school",
+        "category": "scenes",
+        "path": "/models/scenes/main school building 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_mine_tunnel",
+        "category": "scenes",
+        "path": "/models/scenes/mine tunnel 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_museum",
+        "category": "scenes",
+        "path": "/models/scenes/museum exhibit 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_narrow_street",
+        "category": "scenes",
+        "path": "/models/scenes/narrow street scene 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_rooftop_hvac",
+        "category": "scenes",
+        "path": "/models/scenes/rooftop hvac units 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_school_building",
+        "category": "scenes",
+        "path": "/models/scenes/school building 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_school_outside",
+        "category": "scenes",
+        "path": "/models/scenes/school building outside 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_school_hallway",
+        "category": "scenes",
+        "path": "/models/scenes/school hallway 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_shrine",
+        "category": "scenes",
+        "path": "/models/scenes/shrine 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_street",
+        "category": "scenes",
+        "path": "/models/scenes/street scene 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_forest_bridge",
+        "category": "scenes",
+        "path": "/models/scenes/stylized forest bridge 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_stylized_street",
+        "category": "scenes",
+        "path": "/models/scenes/stylized street scene 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_torii_gate",
+        "category": "scenes",
+        "path": "/models/scenes/torii shrine gate 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_train_station",
+        "category": "scenes",
+        "path": "/models/scenes/train station entrance 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_underground_mine",
+        "category": "scenes",
+        "path": "/models/scenes/underground mine 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_mine_cart",
+        "category": "scenes",
+        "path": "/models/scenes/underground mine cart 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_underground_tunnel",
+        "category": "scenes",
+        "path": "/models/scenes/underground mine tunnel 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_urban_shop",
+        "category": "scenes",
+        "path": "/models/scenes/urban shop scene 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_urban_street",
+        "category": "scenes",
+        "path": "/models/scenes/urban street scene 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "marker_encounter",
+        "category": "markers",
+        "path": "/models/others/flaming sigil 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "marker_boss",
+        "category": "markers",
+        "path": "/models/others/crystal boss 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "marker_exploration",
+        "category": "markers",
+        "path": "/models/others/golden discovery totem 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "marker_gate",
+        "category": "markers",
+        "path": "/models/others/torii portal 3d model.glb",
+        "animations": []
+      },
+      {
+        "id": "scene_japanese_street",
+        "category": "scenes",
+        "path": "/models/others/japanese street 3d model.glb",
+        "animations": []
+      }
+    ],
+    "sceneModelsByKind": {
+      "decor": {
+        "tree": "decor_tree",
+        "bush": "decor_bush",
+        "rock": "decor_rock",
+        "stump": "decor_stump",
+        "torii": "decor_torii",
+        "lantern": "decor_lantern",
+        "fence": "decor_fence",
+        "sign": "decor_signpost",
+        "trail_marker": "decor_signpost",
+        "house": "decor_house",
+        "shopfront": "decor_shopfront",
+        "boat": "decor_boat",
+        "dock": "decor_dock",
+        "footbridge": "decor_footbridge",
+        "mountain_ridge": "decor_mountain",
+        "grass_patch": "decor_grass",
+        "flower_patch": "decor_flower",
+        "sand_patch": "decor_sand",
+        "ceiling_light": "decor_ceiling_light",
+        "highway_sign": "decor_highway_sign",
+        "guardrail": "decor_guardrail",
+        "highway_lane": "decor_road",
+        "field_row": "decor_crops",
+        "street_lamp": "scene_city_street_lamp",
+        "bench": "prop_bench",
+        "crate": "prop_crate",
+        "locker": "prop_locker",
+        "desk": "prop_desk",
+        "chair": "prop_chair",
+        "bookshelf": "prop_bookshelf",
+        "vending_machine": "prop_vending",
+        "plant": "prop_plant",
+        "notice_board": "prop_notice_board",
+        "counter": "prop_shelving",
+        "table": "prop_table"
+      },
+      "prop": {
+        "desk": "prop_desk",
+        "chair": "prop_chair",
+        "table": "prop_table",
+        "bench": "prop_bench",
+        "bookshelf": "prop_bookshelf",
+        "archiveShelf": "prop_shelving",
+        "bookshelfWall": "prop_bookshelf",
+        "locker": "prop_locker",
+        "cabinet": "prop_cabinet",
+        "counter": "prop_shelving",
+        "airportCounter": "prop_airport_kiosk",
+        "cafeteriaTable": "prop_cafeteria_table",
+        "vendingMachine": "prop_vending",
+        "noticeBoard": "prop_notice_board",
+        "blackboard": "prop_chalkboard",
+        "lamp": "prop_lamp",
+        "plant": "prop_plant",
+        "crate": "prop_crate",
+        "boxStack": "prop_boxes",
+        "portCargoCrate": "prop_container",
+        "sofa": "prop_sofa",
+        "sign": "prop_signpost",
+        "rug": "prop_rug",
+        "railing": "prop_safety_railing",
+        "stairRail": "kit_staircase",
+        "windowPlaceholder": "prop_window",
+        "doorFrame": "kit_doorway"
+      },
+      "building": {
+        "campus": "scene_main_school",
+        "city": "bldg_office",
+        "residential": "bldg_house",
+        "shoppingStreet": "bldg_convenience",
+        "indoor": "bldg_interior",
+        "library": "bldg_interior_room",
+        "shrine": "scene_shrine",
+        "forest": "bldg_thatched_hut",
+        "mountain": "bldg_island_mountain",
+        "coast": "bldg_beach_hut",
+        "ocean": "bldg_thatched_hut",
+        "airport": "bldg_airport",
+        "port": "bldg_generic",
+        "sky": "bldg_generic",
+        "underground": "scene_mine_tunnel",
+        "yokaiRealm": "bldg_generic"
+      },
+      "landmark": {
+        "torii": "decor_torii",
+        "tower": "bldg_watchtower",
+        "statue": "scene_dinosaur",
+        "sign": "decor_signpost",
+        "gate_arch": "marker_gate",
+        "lighthouse": "bldg_lighthouse"
+      },
+      "marker": {
+        "encounter": "marker_encounter",
+        "boss": "marker_boss",
+        "exploration": "marker_exploration",
+        "gate": "marker_gate"
+      },
+      "ground": {
+        "grass": "ground_grass",
+        "plaza": "ground_cobblestone",
+        "stone_path": "ground_cobblestone",
+        "sand": "ground_sand",
+        "water_edge": "ground_shoreline",
+        "dirt": "ground_block_tiles"
+      }
+    },
+    "placeableSceneAssetIds": [
+      "bldg_airport",
+      "bldg_beach_hut",
+      "bldg_convenience",
+      "bldg_generic",
+      "bldg_house",
+      "bldg_interior",
+      "bldg_interior_room",
+      "bldg_island_mountain",
+      "bldg_lighthouse",
+      "bldg_office",
+      "bldg_thatched_hut",
+      "bldg_watchtower",
+      "decor_boat",
+      "decor_bush",
+      "decor_ceiling_light",
+      "decor_crops",
+      "decor_dock",
+      "decor_fence",
+      "decor_flower",
+      "decor_footbridge",
+      "decor_grass",
+      "decor_guardrail",
+      "decor_highway_sign",
+      "decor_house",
+      "decor_lantern",
+      "decor_mountain",
+      "decor_road",
+      "decor_rock",
+      "decor_sand",
+      "decor_shopfront",
+      "decor_signpost",
+      "decor_stump",
+      "decor_torii",
+      "decor_tree",
+      "ground_block_tiles",
+      "ground_cobblestone",
+      "ground_grass",
+      "ground_sand",
+      "ground_shoreline",
+      "kit_doorway",
+      "kit_staircase",
+      "marker_boss",
+      "marker_encounter",
+      "marker_exploration",
+      "marker_gate",
+      "prop_airport_kiosk",
+      "prop_bench",
+      "prop_bookshelf",
+      "prop_boxes",
+      "prop_cabinet",
+      "prop_cafeteria_table",
+      "prop_chair",
+      "prop_chalkboard",
+      "prop_container",
+      "prop_crate",
+      "prop_desk",
+      "prop_lamp",
+      "prop_locker",
+      "prop_notice_board",
+      "prop_plant",
+      "prop_rug",
+      "prop_safety_railing",
+      "prop_shelving",
+      "prop_signpost",
+      "prop_sofa",
+      "prop_table",
+      "prop_vending",
+      "prop_window",
+      "scene_city_street_lamp",
+      "scene_dinosaur",
+      "scene_main_school",
+      "scene_mine_tunnel",
+      "scene_shrine"
+    ],
+    "placeableYokai": [
+      {
+        "id": "boss_forest_stump_placeholder",
+        "name": "Forest Stump Sentinel"
+      },
+      {
+        "id": "yokai_archivist_shade_placeholder",
+        "name": "Archivist Shade"
+      },
+      {
+        "id": "yokai_bamboo_clicker_placeholder",
+        "name": "Bamboo Clicker"
+      },
+      {
+        "id": "yokai_bell_leaf_placeholder",
+        "name": "Bell Leaf"
+      },
+      {
+        "id": "yokai_blade_oni_001",
+        "name": "Blade Oni"
+      },
+      {
+        "id": "yokai_chalk_dustling_placeholder",
+        "name": "Chalk Dustling"
+      },
+      {
+        "id": "yokai_coin_collector_001",
+        "name": "Coin Sprite"
+      },
+      {
+        "id": "yokai_courier_tanuki_001",
+        "name": "Courier Tanuki"
+      },
+      {
+        "id": "yokai_gate_lurker_placeholder",
+        "name": "Gate Lurker"
+      },
+      {
+        "id": "yokai_gate_rattle_placeholder",
+        "name": "Gate Rattle"
+      },
+      {
+        "id": "yokai_herb_sprite_001",
+        "name": "Herb Sprite"
+      },
+      {
+        "id": "yokai_hill_whistler_placeholder",
+        "name": "Hill Whistler"
+      },
+      {
+        "id": "yokai_jibanyan_placeholder",
+        "name": "Jibanyan"
+      },
+      {
+        "id": "yokai_komasan_placeholder",
+        "name": "Komasan"
+      },
+      {
+        "id": "yokai_lantern_puff_placeholder",
+        "name": "Lantern Puff"
+      },
+      {
+        "id": "yokai_locker_knock_placeholder",
+        "name": "Locker Knock"
+      },
+      {
+        "id": "yokai_lunchbox_wisp_placeholder",
+        "name": "Lunchbox Wisp"
+      },
+      {
+        "id": "yokai_midnight_cricket_placeholder",
+        "name": "Midnight Cricket"
+      },
+      {
+        "id": "yokai_midnight_fox_001",
+        "name": "Midnight Fox"
+      },
+      {
+        "id": "yokai_moss_pebble_placeholder",
+        "name": "Moss Pebble"
+      },
+      {
+        "id": "yokai_noko_placeholder",
+        "name": "Noko"
+      },
+      {
+        "id": "yokai_notice_pin_placeholder",
+        "name": "Notice Pin"
+      },
+      {
+        "id": "yokai_page_flutter_placeholder",
+        "name": "Page Flutter"
+      },
+      {
+        "id": "yokai_petal_skimmer_placeholder",
+        "name": "Petal Skimmer"
+      },
+      {
+        "id": "yokai_puddle_peeper_placeholder",
+        "name": "Puddle Peeper"
+      },
+      {
+        "id": "yokai_receipt_sprite_placeholder",
+        "name": "Receipt Sprite"
+      },
+      {
+        "id": "yokai_rooftop_gleam_placeholder",
+        "name": "Rooftop Gleam"
+      },
+      {
+        "id": "yokai_root_murmur_placeholder",
+        "name": "Root Murmur"
+      },
+      {
+        "id": "yokai_roughraff_placeholder",
+        "name": "Roughraff"
+      },
+      {
+        "id": "yokai_shadow_moth_placeholder",
+        "name": "Shadow Moth"
+      },
+      {
+        "id": "yokai_stall_spark_placeholder",
+        "name": "Stall Spark"
+      },
+      {
+        "id": "yokai_stone_guardian_001",
+        "name": "Stone Guardian"
+      },
+      {
+        "id": "yokai_stream_tap_placeholder",
+        "name": "Stream Tap"
+      },
+      {
+        "id": "yokai_torii_echo_placeholder",
+        "name": "Torii Echo"
+      },
+      {
+        "id": "yokai_whisper_placeholder",
+        "name": "Whisper"
+      }
+    ]
+  },
+  "enums": {
+    "behaviorTypes": [
+      "friendly",
+      "neutral",
+      "hostile",
+      "boss",
+      "companion",
+      "questGiver"
+    ],
+    "triggerTypes": [
+      "interactionPoint",
+      "explorationPoint",
+      "travelGate",
+      "zoneGate",
+      "randomEventTrigger",
+      "activityTrigger",
+      "battleTrigger",
+      "bossGate",
+      "hiddenYokaiTrigger",
+      "questBoard"
+    ]
+  },
+  "areas": [
+    {
+      "id": "area_central_courtyard",
+      "name": "Central Courtyard"
+    },
+    {
+      "id": "area_old_library_entrance",
+      "name": "Old Library Entrance"
+    },
+    {
+      "id": "area_school_entrance",
+      "name": "School Entrance"
+    },
+    {
+      "id": "area_shrine_path",
+      "name": "Shrine Path"
+    },
+    {
+      "id": "area_shopping_street",
+      "name": "Shopping Street"
+    },
+    {
+      "id": "area_forest_edge",
+      "name": "Forest Edge"
+    },
+    {
+      "id": "area_school_rooftop",
+      "name": "School Rooftop"
+    },
+    {
+      "id": "area_back_alley",
+      "name": "Back Alley"
+    },
+    {
+      "id": "area_old_classroom_exterior",
+      "name": "Old Classroom Block"
+    },
+    {
+      "id": "area_old_classroom_floor_1",
+      "name": "Old Classroom – Floor 1"
+    },
+    {
+      "id": "area_old_classroom_floor_2",
+      "name": "Old Classroom – Floor 2"
+    },
+    {
+      "id": "area_main_gate",
+      "name": "Main Gate"
+    },
+    {
+      "id": "area_student_plaza",
+      "name": "Student Plaza"
+    },
+    {
+      "id": "area_classroom_b_exterior",
+      "name": "Classroom Building B"
+    },
+    {
+      "id": "area_classroom_b_floor_1",
+      "name": "Classroom B – Floor 1"
+    },
+    {
+      "id": "area_classroom_b_floor_2",
+      "name": "Classroom B – Floor 2"
+    },
+    {
+      "id": "area_classroom_b_floor_3",
+      "name": "Classroom B – Floor 3"
+    },
+    {
+      "id": "area_old_library_floor_1",
+      "name": "Old Library – Floor 1"
+    },
+    {
+      "id": "area_old_library_floor_2",
+      "name": "Old Library – Floor 2"
+    },
+    {
+      "id": "area_club_building_exterior",
+      "name": "Club Building"
+    },
+    {
+      "id": "area_club_building_floor_1",
+      "name": "Club Building – Floor 1"
+    },
+    {
+      "id": "area_club_building_floor_2",
+      "name": "Club Building – Floor 2"
+    },
+    {
+      "id": "area_cafeteria",
+      "name": "Campus Cafeteria"
+    },
+    {
+      "id": "area_shrine_storage",
+      "name": "Shrine Storage House"
+    },
+    {
+      "id": "area_sports_field",
+      "name": "Sports Field"
+    },
+    {
+      "id": "area_shrine_grounds",
+      "name": "Shrine Grounds"
+    },
+    {
+      "id": "area_deep_forest_trail",
+      "name": "Deep Forest Trail"
+    },
+    {
+      "id": "area_ancient_grove",
+      "name": "Ancient Grove"
+    },
+    {
+      "id": "area_campus_garden",
+      "name": "Campus Garden"
+    },
+    {
+      "id": "area_riverside_walk",
+      "name": "Riverside Walk"
+    },
+    {
+      "id": "area_bamboo_slope",
+      "name": "Bamboo Slope"
+    },
+    {
+      "id": "area_observation_hill",
+      "name": "Observation Hill"
+    },
+    {
+      "id": "area_wild_meadow",
+      "name": "Wild Meadow"
+    },
+    {
+      "id": "area_farmland_path",
+      "name": "Farmland Path"
+    },
+    {
+      "id": "area_small_hill",
+      "name": "Small Hill"
+    },
+    {
+      "id": "area_mountain_foot",
+      "name": "Mountain Foot"
+    },
+    {
+      "id": "area_high_mountain_pass",
+      "name": "High Mountain Pass"
+    },
+    {
+      "id": "area_residential_lane",
+      "name": "Residential Lane"
+    },
+    {
+      "id": "area_commercial_block",
+      "name": "Commercial Block"
+    },
+    {
+      "id": "area_roadside_district",
+      "name": "Roadside District"
+    },
+    {
+      "id": "area_highway_interchange",
+      "name": "Highway Interchange"
+    },
+    {
+      "id": "area_beachfront",
+      "name": "Beachfront"
+    },
+    {
+      "id": "area_sandy_beach",
+      "name": "Sandy Beach"
+    },
+    {
+      "id": "area_harbor_dock",
+      "name": "Harbor Dock"
+    },
+    {
+      "id": "area_offshore_water",
+      "name": "Offshore Water"
+    },
+    {
+      "id": "area_airport_district",
+      "name": "Airport District"
+    },
+    {
+      "id": "area_sky_preview",
+      "name": "Sky Sanctuary"
+    },
+    {
+      "id": "area_sea_platform",
+      "name": "Sea Platform"
+    }
+  ],
+  "objectTypes": {
+    "npc": {
+      "description": "Talkable NPC.",
+      "model": "a characterAndSceneModels id (optional)",
+      "params": [
+        "name",
+        "role",
+        "color",
+        "dialogueTreeId?"
+      ]
+    },
+    "yokai": {
+      "description": "A field yokai.",
+      "params": [
+        "yokaiId (placeableYokai)",
+        "name?",
+        "behaviorType?",
+        "level?",
+        "color?"
+      ]
+    },
+    "spawnYokai": {
+      "description": "A wandering spawn.",
+      "params": [
+        "yokaiId",
+        "name?",
+        "behaviorType?",
+        "spawnChance?",
+        "color?"
+      ]
+    },
+    "encounter": {
+      "description": "Hostile battle yokai.",
+      "params": [
+        "yokaiId (=enemy)",
+        "level?"
+      ]
+    },
+    "bossEncounter": {
+      "description": "Boss battle yokai.",
+      "params": [
+        "yokaiId",
+        "level?"
+      ]
+    },
+    "gate": {
+      "description": "Travel gate.",
+      "params": [
+        "targetAreaId (areas id)",
+        "label?"
+      ]
+    },
+    "explorationPoint": {
+      "description": "Investigate point.",
+      "params": [
+        "label?",
+        "discoveryText?"
+      ]
+    },
+    "restPoint": {
+      "description": "Rest spot.",
+      "params": [
+        "label?"
+      ]
+    },
+    "questBoard": {
+      "description": "Quest board.",
+      "params": [
+        "label?"
+      ]
+    },
+    "randomEvent": {
+      "description": "Proximity event.",
+      "params": [
+        "label?"
+      ]
+    },
+    "item": {
+      "description": "Pickup marker.",
+      "params": [
+        "itemId?"
+      ]
+    },
+    "sceneModel": {
+      "description": "GLB scenery set-piece.",
+      "model": "a placeableSceneAssetIds id",
+      "params": [
+        "assetId",
+        "rotation?",
+        "scale?"
+      ]
+    },
+    "trigger": {
+      "description": "Raw editor trigger.",
+      "params": [
+        "triggerType (enums.triggerTypes)",
+        "interactionLabel?",
+        "targetAreaId?"
+      ]
+    }
+  },
+  "outputFormat": {
+    "note": "Produce EXACTLY this shape. One entry in \"areas\" per area; each object needs a unique \"code\", a \"type\", \"position\" [x,y,z], optional \"model\"/\"params\".",
+    "example": {
+      "kind": "lost-yokai-map-export",
+      "version": 1,
+      "areas": [
+        {
+          "id": "area_central_courtyard",
+          "objects": [
+            {
+              "code": "tree_001",
+              "type": "sceneModel",
+              "position": [
+                8,
+                0,
+                6
+              ],
+              "model": "decor_tree",
+              "params": {
+                "assetId": "decor_tree",
+                "scale": 1.2
+              }
+            },
+            {
+              "code": "npc_001",
+              "type": "npc",
+              "position": [
+                -4,
+                0,
+                2
+              ],
+              "params": {
+                "name": "Mina",
+                "role": "Researcher",
+                "color": "#8ecae6"
+              }
+            },
+            {
+              "code": "yk_001",
+              "type": "yokai",
+              "position": [
+                3,
+                0,
+                -5
+              ],
+              "params": {
+                "yokaiId": "yokai_noko_placeholder",
+                "behaviorType": "friendly"
+              }
+            },
+            {
+              "code": "gate_001",
+              "type": "gate",
+              "position": [
+                0,
+                0,
+                18
+              ],
+              "params": {
+                "targetAreaId": "area_school_entrance",
+                "label": "To School Gate"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
