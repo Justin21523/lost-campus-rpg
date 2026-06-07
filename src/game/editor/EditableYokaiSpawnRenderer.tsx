@@ -1,0 +1,96 @@
+import { DoubleSide } from 'three';
+import { Text } from '@react-three/drei';
+import type { EditorYokaiSpawnRule, EditorSpawnDisplayMode } from '../../types/editorYokai';
+import type { YokaiSpawnBehaviorType } from '../../types/worldContent';
+import { useEditorYokaiStore } from '../../stores/editorYokaiStore';
+import { getYokaiDefinition } from '../../data/yokaiDefinitions';
+import { EncounterTrigger } from '../interaction/EncounterTrigger';
+import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
+import { YokaiRenderer } from '../yokai/YokaiRenderer';
+import { evaluateSpawnRule } from '../yokai/evaluateSpawnRule';
+import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
+import { objKey } from '../edit/sceneEditMerge';
+
+// Phase 89 / fix — renders Editor spawn rules. Each rule is wrapped in EditablePlacement so
+// it is selectable + move/rotate/scale-able with the shared gizmo (and editable in the
+// inspector). In normal play it dispatches by behaviorType once its conditions pass.
+
+const SPAWN_COLOR: Record<string, string> = {
+  visible: '#e879f9', hidden: '#64748b', random: '#38bdf8', quest: '#fbbf24', event: '#a855f7', boss: '#b91c1c',
+};
+const isCombat = (b: YokaiSpawnBehaviorType) => b === 'hostile' || b === 'boss';
+const ruleName = (r: EditorYokaiSpawnRule) => getYokaiDefinition(r.yokaiId)?.commonEnglishName ?? r.name ?? r.yokaiId;
+
+// Edit-mode visual (shown by EditableObject at the merged transform). Honours displayMode.
+const EditVisual = ({ rule, displayMode }: { rule: EditorYokaiSpawnRule; displayMode: EditorSpawnDisplayMode }) => {
+  const color = SPAWN_COLOR[rule.spawnType] ?? '#e879f9';
+  const name = ruleName(rule);
+  const ev = displayMode === 'debug' ? evaluateSpawnRule(rule) : null;
+  return (
+    <group>
+      {displayMode !== 'marker' && (
+        <YokaiRenderer yokaiId={rule.yokaiId} purpose="field" labelOverride={name} motion={rule.animation} colorOverride={rule.color} />
+      )}
+      <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.5, 0.72, 20]} />
+        <meshBasicMaterial color={color} transparent opacity={0.6} side={DoubleSide} />
+      </mesh>
+      {displayMode !== 'stub' && (
+        <Text position={[0, 2.0, 0]} fontSize={0.22} color="#e2e8f0" anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000000">
+          {`${name} · ${rule.spawnType}/${rule.behaviorType}`}
+        </Text>
+      )}
+      {displayMode === 'debug' && ev && (
+        <Text position={[0, 2.32, 0]} fontSize={0.18} color={ev.active ? '#86efac' : '#fca5a5'} anchorX="center" anchorY="middle" outlineWidth={0.018} outlineColor="#000000">
+          {ev.active ? '✓ active' : `✗ ${ev.reasons.join(', ')}`}
+        </Text>
+      )}
+    </group>
+  );
+};
+
+export const EditableYokaiSpawnRenderer = ({ areaId }: { areaId: string }) => {
+  const rules = useEditorYokaiStore((s) => s.rules);
+  const displayMode = useEditorYokaiStore((s) => s.displayMode);
+  const areaRules = rules.filter((r) => r.zoneId === areaId);
+
+  return (
+    <>
+      {areaRules.map((rule) => (
+        <EditablePlacement
+          key={rule.id}
+          objKey={objKey(areaId, 'yokai', rule.id)}
+          basePosition={rule.position}
+          proxy={<ProxyBox size={[1, 1.6, 1]} color={SPAWN_COLOR[rule.spawnType] ?? '#e879f9'} />}
+          editVisual={<EditVisual rule={rule} displayMode={displayMode} />}
+          render={(m) => {
+            if (!evaluateSpawnRule(rule).active) return null;
+            const name = ruleName(rule);
+            // Apply the FULL merged transform (position + rotation + scale) so play looks
+            // exactly like edit mode (the gizmo edits are saved into the override).
+            const inner = isCombat(rule.behaviorType) ? (
+              <EncounterTrigger
+                enemyId={rule.encounterId || rule.yokaiId}
+                position={[0, 0, 0]}
+                label={`${rule.interactionLabel || 'Hostile'} ${name} [E]`}
+                level={rule.level}
+                boss={rule.behaviorType === 'boss'}
+                visual={<YokaiRenderer yokaiId={rule.yokaiId} purpose="field" labelOverride={name} motion={rule.animation} colorOverride={rule.color} showLabel={false} />}
+              />
+            ) : (
+              <YokaiPlaceholder
+                yokaiId={rule.yokaiId}
+                name={name}
+                position={[0, 0, 0]}
+                color={rule.color}
+                motion={rule.animation}
+                promptVerb={rule.interactionLabel}
+              />
+            );
+            return <group position={m.position} rotation={m.rotation} scale={m.scale}>{inner}</group>;
+          }}
+        />
+      ))}
+    </>
+  );
+};

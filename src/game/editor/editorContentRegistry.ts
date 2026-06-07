@@ -1,0 +1,272 @@
+import { useSceneEditStore } from '../../stores/sceneEditStore';
+import { useYokaiEditStore, type YokaiOverride } from '../../stores/yokaiEditStore';
+import { useModelStudioStore, type ModelAssetOverride } from '../../stores/modelStudioStore';
+import { useLLMSettingsStore, type LLMSettings } from '../../stores/llmSettingsStore';
+import { useGeneratedContentStore, type GeneratedContentSaveData } from '../../stores/generatedContentStore';
+import { useGeneratedYokaiStore, type PersistedShape as GeneratedYokaiData } from '../../stores/generatedYokaiStore';
+import { useEditorNpcStore } from '../../stores/editorNpcStore';
+import { useEditorYokaiStore } from '../../stores/editorYokaiStore';
+import { useEditorTriggerStore } from '../../stores/editorTriggerStore';
+import { useEditorEncounterStore } from '../../stores/editorEncounterStore';
+import { useEditorActivityStore } from '../../stores/editorActivityStore';
+import { useActivityAutoStore, type ActivityAutoConfig } from '../../stores/activityAutoStore';
+import { useQuestDirectorStore, type QuestDirectorConfig } from '../../stores/questDirectorStore';
+
+// Phase 85 — Editor Mode core architecture. A single registry describing every editable
+// content domain (each backed by its own existing store) with serialize / deserialize /
+// clear hooks. This is the foundation the unified project Export/Import builds on, and the
+// extension point future editors (NPC / Quest / Trigger / Battle / Activity) register into.
+// No source files are written — everything round-trips through the live stores + localStorage.
+
+export interface EditorContentDomain {
+  id: string;
+  label: string;
+  serialize: () => unknown;            // current live state → plain JSON
+  deserialize: (data: unknown) => void; // load JSON into the store (which then persists)
+  clear: () => void;                   // reset this domain to empty / default
+  summary: () => string;               // short status line for the UI
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+
+export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
+  {
+    id: 'sceneEdit',
+    label: 'Scene Edits',
+    serialize: () => {
+      const s = useSceneEditStore.getState();
+      return { overrides: s.overrides, deleted: s.deleted, added: s.added, addedYokai: s.addedYokai };
+    },
+    deserialize: (data) => { if (isObj(data)) useSceneEditStore.getState().importPersist(data); },
+    clear: () => useSceneEditStore.getState().resetAll(),
+    summary: () => {
+      const s = useSceneEditStore.getState();
+      return `${Object.keys(s.overrides).length} edits · ${s.added.length} models · ${s.addedYokai.length} yokai · ${Object.keys(s.deleted).length} hidden`;
+    },
+  },
+  {
+    id: 'yokaiEdit',
+    label: 'Yokai Attributes',
+    serialize: () => ({ overrides: useYokaiEditStore.getState().overrides }),
+    deserialize: (data) => {
+      if (isObj(data) && isObj(data.overrides)) {
+        useYokaiEditStore.setState({ overrides: data.overrides as Record<string, YokaiOverride> });
+      }
+    },
+    clear: () => useYokaiEditStore.getState().resetAll(),
+    summary: () => `${Object.keys(useYokaiEditStore.getState().overrides).length} yokai overridden`,
+  },
+  {
+    id: 'modelStudio',
+    label: 'Model Studio',
+    serialize: () => ({ overrides: useModelStudioStore.getState().overrides }),
+    deserialize: (data) => {
+      if (isObj(data) && isObj(data.overrides)) {
+        useModelStudioStore.setState({ overrides: data.overrides as Record<string, ModelAssetOverride> });
+      }
+    },
+    clear: () => useModelStudioStore.getState().resetAll(),
+    summary: () => `${Object.keys(useModelStudioStore.getState().overrides).length} models tuned`,
+  },
+  {
+    id: 'llmSettings',
+    label: 'LLM Settings',
+    serialize: () => {
+      const { baseUrl, autoGenerate, intervalSec, populateYokai, yokaiLimit, takeover } = useLLMSettingsStore.getState();
+      return { baseUrl, autoGenerate, intervalSec, populateYokai, yokaiLimit, takeover } satisfies LLMSettings;
+    },
+    deserialize: (data) => {
+      if (!isObj(data)) return;
+      const p = data as Partial<LLMSettings>;
+      useLLMSettingsStore.setState({
+        ...(typeof p.baseUrl === 'string' ? { baseUrl: p.baseUrl } : {}),
+        ...(typeof p.autoGenerate === 'boolean' ? { autoGenerate: p.autoGenerate } : {}),
+        ...(typeof p.intervalSec === 'number' ? { intervalSec: p.intervalSec } : {}),
+        ...(typeof p.populateYokai === 'boolean' ? { populateYokai: p.populateYokai } : {}),
+        ...(typeof p.yokaiLimit === 'number' ? { yokaiLimit: p.yokaiLimit } : {}),
+        ...(typeof p.takeover === 'boolean' ? { takeover: p.takeover } : {}),
+      });
+    },
+    clear: () => useLLMSettingsStore.getState().reset(),
+    summary: () => {
+      const s = useLLMSettingsStore.getState();
+      return `${s.baseUrl}${s.autoGenerate ? ` · auto/${s.intervalSec}s` : ''}`;
+    },
+  },
+  {
+    id: 'generatedContent',
+    label: 'Generated World Packs',
+    serialize: () => useGeneratedContentStore.getState().getSaveData(),
+    deserialize: (data) => {
+      if (isObj(data)) useGeneratedContentStore.getState().loadAppliedPacksFromSave(data as Partial<GeneratedContentSaveData>);
+    },
+    clear: () => useGeneratedContentStore.getState().reset(),
+    summary: () => {
+      const s = useGeneratedContentStore.getState();
+      return `${s.approvedDrafts.length} approved · ${s.appliedPackIds.length} applied`;
+    },
+  },
+  {
+    id: 'generatedYokai',
+    label: 'Generated Yokai',
+    serialize: () => {
+      const s = useGeneratedYokaiStore.getState();
+      return {
+        definitions: s.definitions,
+        modelProfiles: s.modelProfiles,
+        codexProfiles: s.codexProfiles,
+        encounterLevels: s.encounterLevels,
+        behaviors: s.behaviors,
+        spawnYokaiMap: s.spawnYokaiMap,
+      } satisfies GeneratedYokaiData;
+    },
+    deserialize: (data) => {
+      if (isObj(data)) useGeneratedYokaiStore.getState().importState(data as Partial<GeneratedYokaiData>);
+    },
+    clear: () => useGeneratedYokaiStore.getState().reset(),
+    summary: () => `${Object.keys(useGeneratedYokaiStore.getState().definitions).length} designed yokai`,
+  },
+  {
+    id: 'editorNpc',
+    label: 'NPCs & Dialogue',
+    serialize: () => {
+      const s = useEditorNpcStore.getState();
+      return { addedNpcs: s.addedNpcs, dialogueTrees: s.dialogueTrees };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorNpcStore.getState().importState(data); },
+    clear: () => useEditorNpcStore.getState().reset(),
+    summary: () => {
+      const s = useEditorNpcStore.getState();
+      return `${s.addedNpcs.length} NPCs · ${Object.keys(s.dialogueTrees).length} dialogues`;
+    },
+  },
+  {
+    id: 'editorYokaiSpawn',
+    label: 'Yokai Spawns',
+    serialize: () => ({ rules: useEditorYokaiStore.getState().rules }),
+    deserialize: (data) => { if (isObj(data)) useEditorYokaiStore.getState().importState(data); },
+    clear: () => useEditorYokaiStore.getState().reset(),
+    summary: () => `${useEditorYokaiStore.getState().rules.length} spawns`,
+  },
+  {
+    id: 'editorTrigger',
+    label: 'Triggers',
+    serialize: () => { const s = useEditorTriggerStore.getState(); return { triggers: s.triggers, firedOnce: s.firedOnce }; },
+    deserialize: (data) => { if (isObj(data)) useEditorTriggerStore.getState().importState(data); },
+    clear: () => useEditorTriggerStore.getState().reset(),
+    summary: () => `${useEditorTriggerStore.getState().triggers.length} triggers`,
+  },
+  {
+    id: 'editorEncounter',
+    label: 'Battle Encounters',
+    serialize: () => ({ encounters: useEditorEncounterStore.getState().encounters }),
+    deserialize: (data) => { if (isObj(data)) useEditorEncounterStore.getState().importState(data); },
+    clear: () => useEditorEncounterStore.getState().reset(),
+    summary: () => `${useEditorEncounterStore.getState().encounters.length} encounters`,
+  },
+  {
+    id: 'editorActivity',
+    label: 'Activities',
+    serialize: () => ({ activities: useEditorActivityStore.getState().activities }),
+    deserialize: (data) => { if (isObj(data)) useEditorActivityStore.getState().importState(data); },
+    clear: () => useEditorActivityStore.getState().reset(),
+    summary: () => `${useEditorActivityStore.getState().activities.length} activities`,
+  },
+  {
+    id: 'activityAuto',
+    label: 'Ambient Mini-games',
+    serialize: () => {
+      const s = useActivityAutoStore.getState();
+      return { enabled: s.enabled, checkIntervalSec: s.checkIntervalSec, spawnChance: s.spawnChance, minGapSec: s.minGapSec, ambientTriggerTypes: s.ambientTriggerTypes } satisfies ActivityAutoConfig;
+    },
+    deserialize: (data) => {
+      if (!isObj(data)) return;
+      const p = data as Partial<ActivityAutoConfig>;
+      const st = useActivityAutoStore.getState();
+      if (typeof p.enabled === 'boolean') st.setEnabled(p.enabled);
+      st.setConfig({
+        ...(typeof p.checkIntervalSec === 'number' ? { checkIntervalSec: p.checkIntervalSec } : {}),
+        ...(typeof p.spawnChance === 'number' ? { spawnChance: p.spawnChance } : {}),
+        ...(typeof p.minGapSec === 'number' ? { minGapSec: p.minGapSec } : {}),
+      });
+      if (Array.isArray(p.ambientTriggerTypes)) useActivityAutoStore.setState({ ambientTriggerTypes: p.ambientTriggerTypes });
+    },
+    clear: () => useActivityAutoStore.getState().reset(),
+    summary: () => {
+      const s = useActivityAutoStore.getState();
+      return s.enabled ? `auto · every ${s.checkIntervalSec}s · p=${s.spawnChance}` : 'off';
+    },
+  },
+  {
+    id: 'questDirector',
+    label: 'Quest Director',
+    serialize: () => {
+      const s = useQuestDirectorStore.getState();
+      return { enabled: s.enabled, targetAvailable: s.targetAvailable, maxActiveGenerated: s.maxActiveGenerated, checkIntervalSec: s.checkIntervalSec, useLLM: s.useLLM, levelWindow: s.levelWindow } satisfies QuestDirectorConfig;
+    },
+    deserialize: (data) => {
+      if (!isObj(data)) return;
+      const p = data as Partial<QuestDirectorConfig>;
+      const st = useQuestDirectorStore.getState();
+      if (typeof p.enabled === 'boolean') st.setEnabled(p.enabled);
+      st.setConfig({
+        ...(typeof p.targetAvailable === 'number' ? { targetAvailable: p.targetAvailable } : {}),
+        ...(typeof p.maxActiveGenerated === 'number' ? { maxActiveGenerated: p.maxActiveGenerated } : {}),
+        ...(typeof p.checkIntervalSec === 'number' ? { checkIntervalSec: p.checkIntervalSec } : {}),
+        ...(typeof p.useLLM === 'boolean' ? { useLLM: p.useLLM } : {}),
+        ...(typeof p.levelWindow === 'number' ? { levelWindow: p.levelWindow } : {}),
+      });
+    },
+    clear: () => useQuestDirectorStore.getState().reset(),
+    summary: () => {
+      const s = useQuestDirectorStore.getState();
+      return s.enabled ? `auto · keep ${s.targetAvailable} · ${s.useLLM ? 'LLM+tpl' : 'tpl'}` : 'off';
+    },
+  },
+];
+
+// ── Unified project file ────────────────────────────────────────────────────
+export const EDITOR_PROJECT_KIND = 'lost-yokai-editor-project' as const;
+export const EDITOR_PROJECT_VERSION = 1 as const;
+
+export interface EditorProjectFile {
+  kind: typeof EDITOR_PROJECT_KIND;
+  version: typeof EDITOR_PROJECT_VERSION;
+  exportedAt: string;
+  domains: Record<string, unknown>;
+}
+
+// Snapshot every domain into a single portable project file.
+export function exportEditorProject(): EditorProjectFile {
+  const domains: Record<string, unknown> = {};
+  for (const d of EDITOR_CONTENT_DOMAINS) {
+    try { domains[d.id] = d.serialize(); } catch { /* skip a failing domain */ }
+  }
+  return { kind: EDITOR_PROJECT_KIND, version: EDITOR_PROJECT_VERSION, exportedAt: new Date().toISOString(), domains };
+}
+
+// Load a project file back into the live stores. Each domain is independent (one bad
+// domain doesn't abort the rest); unknown / missing domains are skipped and reported.
+export function importEditorProject(file: unknown, opts?: { only?: string[] }): { applied: string[]; skipped: string[] } {
+  const applied: string[] = [];
+  const skipped: string[] = [];
+  if (!isObj(file) || file.kind !== EDITOR_PROJECT_KIND || !isObj(file.domains)) {
+    return { applied, skipped: ['(invalid project file)'] };
+  }
+  const domains = file.domains as Record<string, unknown>;
+  for (const d of EDITOR_CONTENT_DOMAINS) {
+    if (opts?.only && !opts.only.includes(d.id)) continue;
+    if (!(d.id in domains)) { skipped.push(d.id); continue; }
+    try { d.deserialize(domains[d.id]); applied.push(d.id); }
+    catch { skipped.push(d.id); }
+  }
+  return { applied, skipped };
+}
+
+// Reset some / all editor domains to their empty/default state.
+export function clearEditorContent(only?: string[]): void {
+  for (const d of EDITOR_CONTENT_DOMAINS) {
+    if (only && !only.includes(d.id)) continue;
+    try { d.clear(); } catch { /* ignore */ }
+  }
+}

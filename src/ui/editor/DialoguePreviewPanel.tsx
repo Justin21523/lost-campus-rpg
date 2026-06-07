@@ -1,0 +1,46 @@
+import type { DialogueNode } from '../../types/dialogue';
+import { getDialogueTree } from '../../game/dialogue/dialogueRegistry';
+import { useDialogueStore } from '../../stores/dialogueStore';
+import { useUiStore } from '../../stores/uiStore';
+
+// Phase 88 — read-only walkthrough of a dialogue tree + a button to play it in the real
+// in-game DialogueBox (which resolves editor trees via getDialogueTree).
+export const DialoguePreviewPanel = ({ treeId }: { treeId: string }) => {
+  const tree = getDialogueTree(treeId);
+  const startDialogue = useDialogueStore((s) => s.startDialogue);
+  const closeHub = useUiStore((s) => s.toggleEditorHub);
+  if (!tree) return <p className="text-xs text-slate-500">找不到對話樹。</p>;
+
+  // Linear-ish walkthrough from root: follow nextNodeId; stop at a branch / end / loop.
+  const seen = new Set<string>();
+  const flow: DialogueNode[] = [];
+  let cur: string | null = tree.rootNodeId;
+  while (cur && tree.nodes[cur] && !seen.has(cur)) {
+    seen.add(cur);
+    const node: DialogueNode = tree.nodes[cur];
+    flow.push(node);
+    cur = node.choices?.length ? null : (node.nextNodeId ?? null);
+  }
+
+  const play = () => { closeHub(); startDialogue(tree.id); };
+
+  return (
+    <div className="space-y-2">
+      <button onClick={play} className="rounded-md border border-violet-600/50 bg-violet-600/25 px-3 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-600/35">▶ 在遊戲中預覽</button>
+      <div className="space-y-1 rounded bg-slate-900/60 p-2 text-[11px]">
+        {flow.map((node) => (
+          <div key={node.id}>
+            <span className="font-semibold text-fuchsia-200">{node.speaker}:</span>{' '}
+            <span className="text-slate-200">{node.text}</span>
+            {node.choices?.length ? (
+              <div className="mt-0.5 space-y-0.5 pl-3 text-slate-400">
+                {node.choices.map((c) => <div key={c.id}>↳ {c.text} → {c.nextNodeId ?? '(結束)'}</div>)}
+              </div>
+            ) : null}
+          </div>
+        ))}
+        {flow.length === 0 && <p className="text-slate-500">(空對話樹)</p>}
+      </div>
+    </div>
+  );
+};

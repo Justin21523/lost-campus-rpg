@@ -1,0 +1,129 @@
+import { useState, type ReactNode } from 'react';
+import { useUiStore } from '../stores/uiStore';
+import { usePlayerStore } from '../stores/playerStore';
+import { useWorldClockStore } from '../stores/worldClockStore';
+import { SEED_AREAS } from '../data/areas';
+import { startDebugBattle, startBossDebugBattle } from '../game/battle/startEncounterBattle';
+import { debugUnlockAll } from '../game/debug/debugUnlockAll';
+import { YokaiEditorTab } from './editor/YokaiEditorTab';
+import { DirectorTab } from './editor/DirectorTab';
+import { ProjectTab } from './editor/ProjectTab';
+import { NPCEditorPanel } from './editor/NPCEditorPanel';
+import { YokaiPlacementEditor } from './editor/YokaiPlacementEditor';
+import { TriggerEditorPanel } from './editor/TriggerEditorPanel';
+import { BattleEncounterEditorPanel } from './editor/BattleEncounterEditorPanel';
+import { ActivityEditorPanel } from './editor/ActivityEditorPanel';
+import { QuestDirectorPanel } from './editor/QuestDirectorPanel';
+
+// Phase A — Editor Hub: a tabbed workspace that will host every system editor
+// (yokai/NPC/quest/activity/battle). For now the Debug/Sim tab is fully functional
+// (reuses existing debug actions) and the data-editor tabs are stubs for Phases B–C.
+
+type HubTab = 'sim' | 'director' | 'yokai' | 'yokaiSpawn' | 'trigger' | 'encounter' | 'project' | 'npc' | 'quest' | 'activity';
+
+const TABS: { id: HubTab; label: string; ready: boolean }[] = [
+  { id: 'sim', label: '🧪 Debug / Sim', ready: true },
+  { id: 'director', label: '👑 Director', ready: true },
+  { id: 'yokai', label: '👾 Yokai', ready: true },
+  { id: 'yokaiSpawn', label: '🎯 Yokai Spawn', ready: true },
+  { id: 'trigger', label: '⚡ Triggers', ready: true },
+  { id: 'encounter', label: '⚔ Encounters', ready: true },
+  { id: 'project', label: '📦 Project', ready: true },
+  { id: 'npc', label: '🧑 NPC / Dialogue', ready: true },
+  { id: 'quest', label: '📜 Quest / Item', ready: true },
+  { id: 'activity', label: '🎮 Mini-games', ready: true },
+];
+
+const Btn = ({ onClick, children, tone = 'slate' }: { onClick: () => void; children: ReactNode; tone?: 'slate' | 'violet' | 'red' | 'amber' }) => {
+  const tones: Record<string, string> = {
+    slate: 'border-slate-600 bg-slate-800/70 hover:bg-slate-700 text-slate-100',
+    violet: 'border-violet-600/50 bg-violet-600/25 hover:bg-violet-600/35 text-violet-100',
+    red: 'border-red-700/50 bg-red-700/20 hover:bg-red-700/30 text-red-100',
+    amber: 'border-amber-700/50 bg-amber-700/15 hover:bg-amber-700/25 text-amber-100',
+  };
+  return <button onClick={onClick} className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${tones[tone]}`}>{children}</button>;
+};
+
+const SimTab = () => {
+  const travelToArea = usePlayerStore((s) => s.travelToArea);
+  const currentAreaId = usePlayerStore((s) => s.currentAreaId);
+  const timeMinutes = useWorldClockStore((s) => s.timeMinutes);
+  const weather = useWorldClockStore((s) => s.weather);
+  const [areaId, setAreaId] = useState(currentAreaId);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const hh = String(Math.floor(timeMinutes / 60) % 24).padStart(2, '0');
+  const mm = String(Math.floor(timeMinutes % 60)).padStart(2, '0');
+
+  return (
+    <div className="space-y-5 text-sm">
+      <section>
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-violet-300">Teleport</h3>
+        <div className="flex items-center gap-2">
+          <select value={areaId} onChange={(e) => setAreaId(e.target.value)} className="flex-1 rounded bg-slate-800 px-2 py-1.5 text-sm text-slate-100">
+            {SEED_AREAS.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <Btn tone="violet" onClick={() => travelToArea(areaId, { x: 0, y: 1, z: 0 })}>Go →</Btn>
+        </div>
+        <p className="mt-1 text-[11px] text-slate-500">Current: {currentAreaId}</p>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-violet-300">Battle test</h3>
+        <div className="flex flex-wrap gap-2">
+          <Btn onClick={() => startDebugBattle(['yokai_roughraff_placeholder', 'yokai_komasan_placeholder', 'yokai_jibanyan_placeholder'])}>⚔ Test battle (3)</Btn>
+          <Btn tone="red" onClick={() => startBossDebugBattle()}>👑 Boss battle</Btn>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-violet-300">World — {hh}:{mm} · {weather}</h3>
+        <div className="flex flex-wrap gap-2">
+          <Btn onClick={() => useWorldClockStore.getState().advanceTime()}>⏩ Advance time</Btn>
+          <Btn onClick={() => useWorldClockStore.getState().cycleWeather()}>🌦 Cycle weather</Btn>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-violet-300">Cheats</h3>
+        <Btn tone="amber" onClick={() => setMsg(debugUnlockAll())}>🔓 Unlock everything</Btn>
+        {msg && <p className="mt-2 rounded bg-emerald-900/40 px-2 py-1 text-[11px] text-emerald-200">{msg}</p>}
+      </section>
+    </div>
+  );
+};
+
+const StubTab = ({ label }: { label: string }) => (
+  <div className="flex h-full flex-col items-center justify-center gap-2 py-12 text-center text-slate-400">
+    <span className="text-3xl opacity-60">🚧</span>
+    <p className="text-sm font-semibold text-slate-300">{label} editor</p>
+    <p className="max-w-xs text-xs text-slate-500">Coming in the next phase — this tab will let you edit {label.toLowerCase()} data live (override layer, applies in normal play, bakeable to source).</p>
+  </div>
+);
+
+export const EditorHubPanel = () => {
+  const close = useUiStore((s) => s.toggleEditorHub);
+  const [tab, setTab] = useState<HubTab>('sim');
+
+  return (
+    <div className="pointer-events-auto absolute left-1/2 top-1/2 z-[80] flex h-[70vh] w-[44rem] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-violet-700/50 bg-slate-950/97 text-slate-200 shadow-2xl backdrop-blur-sm">
+      <div className="flex w-48 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60 p-2">
+        <div className="mb-2 px-2 pt-1 text-sm font-bold text-violet-100">⚙ Editor Hub</div>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`mb-0.5 flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold ${tab === t.id ? 'bg-violet-600/30 text-violet-100' : 'text-slate-300 hover:bg-slate-800'}`}
+          >
+            <span>{t.label}</span>{!t.ready && <span className="text-[9px] text-slate-500">soon</span>}
+          </button>
+        ))}
+        <div className="mt-auto px-1 pt-2 text-[10px] leading-relaxed text-slate-600">Phase A foundation. More tabs land as each system editor ships.</div>
+      </div>
+      <div className="relative flex-1 overflow-y-auto p-5">
+        <button onClick={close} aria-label="Close" className="absolute right-3 top-3 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestDirectorPanel /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
+      </div>
+    </div>
+  );
+};
