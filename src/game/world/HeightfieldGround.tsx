@@ -12,9 +12,10 @@ import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
 import { resolveTextureUrl } from './textureLibrary';
 import { useGroundTextures } from './useGroundTextures';
 import {
-  applyBrush, buildTerrainGeometry, loadHeightmap, sampleHeight, sampleSculpt,
+  applyBrush, applyRegionSculpt, buildTerrainGeometry, loadHeightmap, sampleHeight, sampleSculpt,
   type SculptGrid, type SculptTool,
 } from './heightfieldTerrain';
+import type { TerrainRegion } from '../../stores/terrainBrushStore';
 import { decodeFloat32, encodeFloat32 } from './terrainCodec';
 import { TerrainWater } from './TerrainWater';
 import { useTerrainSplat } from './useTerrainSplat';
@@ -37,6 +38,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   const terraceStep = useTerrainBrushStore((s) => s.terraceStep);
   const targetLevel = useTerrainBrushStore((s) => s.targetLevel);
   const paintLayer = useTerrainBrushStore((s) => s.paintLayer);
+  const regions = useTerrainBrushStore((s) => s.regions);
   const gl = useThree((s) => s.gl);
 
   const env = resolveAreaEnvironment(areaId);
@@ -116,7 +118,8 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   const noiseAt = useCallback((x: number, z: number) => sampleHeight(x, z, cfg, img, null), [cfg, img]);
   const sculptActive = editMode && (SCULPT_TOOLSET as string[]).includes(tool);
   const paintActive = editMode && tool === 'paint' && splat.enabled;
-  const toolActive = sculptActive || paintActive;
+  const selectActive = editMode && tool === 'select';
+  const toolActive = sculptActive || paintActive || selectActive;
 
   const dab = useCallback((x: number, z: number) => {
     if (tool === 'paint') { splat.paintAt(x, z, paintLayer, radius, strength); return; }
@@ -130,29 +133,64 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
     setColliderV((v) => v + 1);
   }, [areaId, env.terrain, setOverride]);
 
+  // Region selection (marquee) — pending rect during drag, committed to the store on release.
+  const [pendingRect, setPendingRect] = useState<TerrainRegion | null>(null);
+  const rectStartRef = useRef<{ x: number; z: number } | null>(null);
+
   // Commit on pointer-up anywhere (drag may end off the mesh).
   useEffect(() => {
     if (!toolActive) return;
     const up = () => {
       if (!draggingRef.current) return;
       draggingRef.current = false;
-      if (tool === 'paint') splat.commit();
+      if (tool === 'select') {
+        const s = rectStartRef.current;
+        if (s && pendingRect && Math.abs(pendingRect.x1 - pendingRect.x0) > 0.5 && Math.abs(pendingRect.z1 - pendingRect.z0) > 0.5) {
+          useTerrainBrushStore.getState().addRegion(pendingRect);
+        }
+        rectStartRef.current = null;
+        setPendingRect(null);
+      } else if (tool === 'paint') splat.commit();
       else commitSculpt();
     };
     window.addEventListener('pointerup', up);
     return () => window.removeEventListener('pointerup', up);
-  }, [toolActive, tool, splat, commitSculpt]);
+  }, [toolActive, tool, splat, commitSculpt, pendingRect]);
+
+  // Execute a region batch-apply request from the panel.
+  const pendingNonce = useTerrainBrushStore((s) => s.pendingApply.nonce);
+  useEffect(() => {
+    if (env.isIndoor || env.groundType !== 'heightfield') return;
+    const { regions, pendingApply } = useTerrainBrushStore.getState();
+    if (pendingApply.nonce === 0 || regions.length === 0) return;
+    // Defer so the commit's setState isn't run synchronously inside the effect body.
+    queueMicrotask(() => {
+      if (pendingApply.kind === 'fillLayer') {
+        regions.forEach((r) => splat.fillRegion(r, pendingApply.layer));
+        splat.commit();
+      } else {
+        regions.forEach((r) => applyRegionSculpt(sculptRef.current!, size, r, pendingApply.kind as 'raise' | 'lower' | 'flatten', strength, noiseAt));
+        applyLive();
+        commitSculpt();
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingNonce]);
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     if (!toolActive) return;
     e.stopPropagation();
     draggingRef.current = true;
     gl.domElement.style.cursor = 'crosshair';
+    if (tool === 'select') { rectStartRef.current = { x: e.point.x, z: e.point.z }; setPendingRect({ x0: e.point.x, z0: e.point.z, x1: e.point.x, z1: e.point.z }); return; }
     dab(e.point.x, e.point.z);
   };
   const onMove = (e: ThreeEvent<PointerEvent>) => {
     if (cursorRef.current) cursorRef.current.position.set(e.point.x, e.point.y + 0.06, e.point.z);
-    if (toolActive && draggingRef.current) { e.stopPropagation(); dab(e.point.x, e.point.z); }
+    if (!toolActive || !draggingRef.current) return;
+    e.stopPropagation();
+    if (tool === 'select') { const s = rectStartRef.current; if (s) setPendingRect({ x0: s.x, z0: s.z, x1: e.point.x, z1: e.point.z }); return; }
+    dab(e.point.x, e.point.z);
   };
 
   if (env.isIndoor || env.groundType !== 'heightfield') return null;
@@ -198,8 +236,20 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
         <CuboidCollider args={[size / 2, 0.5, size / 2]} position={[0, env.groundCatchY - 1, 0]} />
       </RigidBody>
 
+      {/* Region selection boxes (committed = cyan, pending drag = amber). */}
+      {editMode && [...regions, ...(pendingRect ? [pendingRect] : [])].map((r, i) => {
+        const cx = (r.x0 + r.x1) / 2; const cz = (r.z0 + r.z1) / 2;
+        const w = Math.max(0.1, Math.abs(r.x1 - r.x0)); const d = Math.max(0.1, Math.abs(r.z1 - r.z0));
+        return (
+          <mesh key={i} position={[cx, 0, cz]}>
+            <boxGeometry args={[w, 40, d]} />
+            <meshBasicMaterial color={i < regions.length ? '#22d3ee' : '#fbbf24'} wireframe transparent opacity={0.55} depthTest={false} />
+          </mesh>
+        );
+      })}
+
       {/* Brush ring cursor (edit mode, sculpt/paint tool active). */}
-      {toolActive && (
+      {(sculptActive || paintActive) && (
         <mesh ref={cursorRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -999, 0]}>
           <ringGeometry args={[radius * 0.9, radius, 48]} />
           <meshBasicMaterial color="#22d3ee" transparent opacity={0.5} side={DoubleSide} depthTest={false} />

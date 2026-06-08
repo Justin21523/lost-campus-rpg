@@ -103,6 +103,38 @@ export function buildTerrainGeometry(cfg: TerrainCfg, img?: ImageData | null, sc
   return geo;
 }
 
+// Apply a sculpt op uniformly over a world-space rectangle (region selection batch apply).
+export function applyRegionSculpt(
+  sc: SculptGrid, size: number,
+  rect: { x0: number; z0: number; x1: number; z1: number },
+  op: 'raise' | 'lower' | 'flatten', strength: number,
+  noiseAt: (x: number, z: number) => number,
+): void {
+  const { res, data } = sc;
+  const xmin = Math.min(rect.x0, rect.x1); const xmax = Math.max(rect.x0, rect.x1);
+  const zmin = Math.min(rect.z0, rect.z1); const zmax = Math.max(rect.z0, rect.z1);
+  const toG = (w: number) => Math.round((w / size + 0.5) * (res - 1));
+  const i0 = Math.max(0, toG(xmin)); const i1 = Math.min(res - 1, toG(xmax));
+  const j0 = Math.max(0, toG(zmin)); const j1 = Math.min(res - 1, toG(zmax));
+  const STEP = 3 * strength;
+  let target = 0;
+  if (op === 'flatten') {
+    const cx = (xmin + xmax) / 2; const cz = (zmin + zmax) / 2;
+    target = noiseAt(cx, cz) + data[MathUtils.clamp(toG(cz), 0, res - 1) * res + MathUtils.clamp(toG(cx), 0, res - 1)];
+  }
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const idx = j * res + i;
+      if (op === 'raise') data[idx] += STEP;
+      else if (op === 'lower') data[idx] -= STEP;
+      else {
+        const wx = (i / (res - 1) - 0.5) * size; const wz = (j / (res - 1) - 0.5) * size;
+        data[idx] = target - noiseAt(wx, wz);
+      }
+    }
+  }
+}
+
 export type SculptTool = 'raise' | 'lower' | 'smooth' | 'flatten' | 'noise' | 'sharpen' | 'terrace' | 'setLevel';
 
 export interface BrushOpts {

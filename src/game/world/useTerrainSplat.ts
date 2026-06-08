@@ -24,6 +24,7 @@ interface SplatHook {
   enabled: boolean;
   material: MeshStandardMaterial | null;
   paintAt: (x: number, z: number, layer: number, radius: number, strength: number) => void;
+  fillRegion: (rect: { x0: number; z0: number; x1: number; z1: number }, layer: number) => void;
   commit: () => void;
 }
 
@@ -104,9 +105,23 @@ export function useTerrainSplat(
     tex.needsUpdate = true;
   }, [weights, cfg.size, res]);
 
+  const fillRegion = useCallback((rect: { x0: number; z0: number; x1: number; z1: number }, layer: number) => {
+    const { data, tex } = weights;
+    const half = cfg.size / 2;
+    const toG = (w: number) => Math.round(((w + half) / cfg.size) * (res - 1));
+    const i0 = Math.max(0, toG(Math.min(rect.x0, rect.x1))); const i1 = Math.min(res - 1, toG(Math.max(rect.x0, rect.x1)));
+    const j0 = Math.max(0, toG(Math.min(rect.z0, rect.z1))); const j1 = Math.min(res - 1, toG(Math.max(rect.z0, rect.z1)));
+    const L = Math.max(0, Math.min(3, layer));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const idx = (j * res + i) * 4;
+      for (let c = 0; c < 4; c++) data[idx + c] = c === L ? 255 : 0;
+    }
+    tex.needsUpdate = true;
+  }, [weights, cfg.size, res]);
+
   const commit = useCallback(() => {
     onCommitWeights(res, encodeUint8(weights.data));
   }, [onCommitWeights, res, weights]);
 
-  return { enabled, material: enabled ? material : null, paintAt, commit };
+  return { enabled, material: enabled ? material : null, paintAt, fillRegion, commit };
 }

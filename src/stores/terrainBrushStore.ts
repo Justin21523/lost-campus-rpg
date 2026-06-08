@@ -11,19 +11,28 @@ export type TerrainTool =
 
 export const SCULPT_TOOLS: TerrainTool[] = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'sharpen', 'terrace', 'setLevel'];
 
+// World-space rectangular selection (XZ).
+export interface TerrainRegion { x0: number; z0: number; x1: number; z1: number; }
+export type RegionApplyKind = 'fillLayer' | 'raise' | 'lower' | 'flatten';
+
 interface TerrainBrushState {
   tool: TerrainTool;
   radius: number;     // world units
   strength: number;   // 0..1
-  paintLayer: number; // 0..3 (splat layer to paint)
+  paintLayer: number; // 0..3 (splat layer to paint / fill)
   terraceStep: number; // 'terrace' step height
   targetLevel: number; // 'setLevel' target Y
+  regions: TerrainRegion[];
+  pendingApply: { kind: RegionApplyKind; layer: number; nonce: number };
   setTool: (t: TerrainTool) => void;
   setRadius: (r: number) => void;
   setStrength: (s: number) => void;
   setPaintLayer: (i: number) => void;
   setTerraceStep: (v: number) => void;
   setTargetLevel: (v: number) => void;
+  addRegion: (r: TerrainRegion) => void;
+  clearRegions: () => void;
+  requestApply: (kind: RegionApplyKind, layer?: number) => void;
 }
 
 export const useTerrainBrushStore = create<TerrainBrushState>((set) => ({
@@ -33,12 +42,17 @@ export const useTerrainBrushStore = create<TerrainBrushState>((set) => ({
   paintLayer: 0,
   terraceStep: 1,
   targetLevel: 0,
+  regions: [],
+  pendingApply: { kind: 'fillLayer', layer: 0, nonce: 0 },
   setTool: (tool) => set({ tool }),
   setRadius: (radius) => set({ radius }),
   setStrength: (strength) => set({ strength }),
   setPaintLayer: (paintLayer) => set({ paintLayer }),
   setTerraceStep: (terraceStep) => set({ terraceStep }),
   setTargetLevel: (targetLevel) => set({ targetLevel }),
+  addRegion: (r) => set((s) => ({ regions: [...s.regions, r] })),
+  clearRegions: () => set({ regions: [] }),
+  requestApply: (kind, layer = 0) => set((s) => ({ pendingApply: { kind, layer, nonce: s.pendingApply.nonce + 1 } })),
 }));
 
 // True while any terrain tool is active (camera rotation should be suspended).

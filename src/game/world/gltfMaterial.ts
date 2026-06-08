@@ -54,7 +54,7 @@ export function loadGltfMaterial(url: string): Promise<GltfMaterialMaps | null> 
   const hit = cache.get(url);
   if (hit !== undefined) return Promise.resolve(hit);
   return loader
-    .loadAsync(url)
+    .loadAsync(encodeURI(url))
     .then((gltf) => {
       const mats: MeshStandardMaterial[] = [];
       gltf.scene.traverse((o) => {

@@ -67,6 +67,7 @@ import { BossStrategyPanel } from './ui/BossStrategyPanel';
 import { YokaiManagerPanel } from './ui/YokaiManagerPanel';
 import { ModelStudioPanel } from './ui/ModelStudioPanel';
 import { SystemHealthPanel } from './ui/debug/SystemHealthPanel';
+import { TerrainBrushHud } from './ui/TerrainBrushHud';
 import { YokaiInteractionPanel } from './ui/YokaiInteractionPanel';
 import { FriendshipPanel } from './ui/FriendshipPanel';
 import { RecruitmentResultToast } from './ui/RecruitmentResultToast';
@@ -418,6 +419,7 @@ const App: React.FC = () => {
         </button>
       )}
       {isDeveloperToolsEnabled && editMode && <EditAssetPalette />}
+      {isDeveloperToolsEnabled && editMode && <TerrainBrushHud />}
       {isDeveloperToolsEnabled && editMode && <EditModeInspector />}
       {isDeveloperToolsEnabled && editMode && editorHubOpen && <EditorHubPanel />}
       {isDeveloperToolsEnabled && editMode && editHints && (
