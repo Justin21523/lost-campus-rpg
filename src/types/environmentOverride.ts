@@ -28,6 +28,14 @@ export interface TerrainConfig {
   heightmapUrl?: string;     // library key OR url (grayscale); optional
   heightmapAmplitude?: number; // default 0 (off); image drives extra height
   heightmapInvert?: boolean;
+  water?: TerrainWaterConfig; // automatic valley water (Phase 98d)
+}
+
+export interface TerrainWaterConfig {
+  enabled?: boolean;
+  level?: number;    // world Y of the water surface, default 0
+  color?: string;    // default '#2d6a8f'
+  opacity?: number;  // default 0.6
 }
 
 export interface PbrGroundConfig {

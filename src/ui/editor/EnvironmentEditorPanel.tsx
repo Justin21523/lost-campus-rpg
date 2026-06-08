@@ -141,6 +141,27 @@ const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain'];
       <span>Invert heightmap</span>
     </label>
     <p className="text-[10px] leading-relaxed text-slate-600">The terrain is the walkable surface (you climb slopes and stand in valleys). Spawn area stays flat via "Flatten radius". A grayscale heightmap (bright = high) drives extra relief when its amplitude &gt; 0.</p>
+
+    {/* Valley water */}
+    {(() => {
+      const w = t.water ?? {};
+      const setWater = (p: Partial<NonNullable<typeof t.water>>) => setTerrain({ water: { ...w, ...p } });
+      return (
+        <div className="space-y-1 border-t border-slate-700/60 pt-1">
+          <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <input type="checkbox" checked={!!w.enabled} onChange={(e) => setWater({ enabled: e.target.checked })} className="accent-cyan-400" />
+            <span className={lbl}>Valley water</span>
+          </label>
+          {w.enabled && (
+            <>
+              <Slider label="Water level" value={w.level ?? 0} min={-20} max={20} step={0.5} onChange={(v) => setWater({ level: v })} />
+              <Slider label="Opacity" value={w.opacity ?? 0.6} min={0.1} max={1} step={0.05} onChange={(v) => setWater({ opacity: v })} />
+              <ColorRow label="Water colour" value={w.color ?? '#2d6a8f'} onChange={(v) => setWater({ color: v })} />
+            </>
+          )}
+        </div>
+      );
+    })()}
   </div>
 );
 

@@ -5,6 +5,7 @@ import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
 import { resolveTextureUrl } from './textureLibrary';
 import { useGroundTextures } from './useGroundTextures';
 import { buildTerrainGeometry, loadHeightmap } from './heightfieldTerrain';
+import { TerrainWater } from './TerrainWater';
 
 // Phase 98c — walkable undulating terrain. The displaced PlaneGeometry IS the collision surface
 // (Rapier colliders="trimesh"), so visual and physics match exactly and the player can walk up/down
@@ -65,6 +66,8 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[size / 2, 0.5, size / 2]} position={[0, env.groundCatchY - 1, 0]} />
       </RigidBody>
+
+      <TerrainWater size={size} water={env.terrain.water} />
     </>
   );
 };

@@ -97,6 +97,7 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
       heightmapUrl: m.terrain?.heightmapUrl,
       heightmapAmplitude: m.terrain?.heightmapAmplitude ?? 0,
       heightmapInvert: m.terrain?.heightmapInvert ?? false,
+      water: m.terrain?.water,
     },
     groundCatchY:
       (m.groundType ?? 'default') === 'heightfield'
