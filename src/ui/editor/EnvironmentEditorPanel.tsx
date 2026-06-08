@@ -6,6 +6,7 @@ import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type GroundType, type Loc
 import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
 import { TEXTURE_SETS } from '../../game/world/textureLibrary';
+import { MATERIAL_SETS } from '../../game/world/gltfMaterial';
 
 // Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
 // locked time-of-day, plus a global default mode. Everything writes to editorEnvironmentStore and is
@@ -78,8 +79,23 @@ const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround'
   const clearMaps = () => setPg({ albedoUrl: undefined, normalUrl: undefined, roughnessUrl: undefined, aoUrl: undefined });
   return (
     <div className="mt-1 space-y-1">
+      {/* GLTF material picker (extracts a whole authored material's PBR maps). */}
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-slate-400">Surface texture · {TEXTURE_SETS.length}</span>
+        <span className="text-[10px] text-slate-400">GLTF material · {MATERIAL_SETS.length}</span>
+        {pg.gltfMaterialUrl && <button onClick={() => setPg({ gltfMaterialUrl: undefined })} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear material</button>}
+      </div>
+      {MATERIAL_SETS.length === 0 ? (
+        <p className="rounded bg-slate-900/60 px-2 py-1 text-[10px] leading-relaxed text-slate-500">Drop <code className="text-slate-400">.glb</code> materials into <code className="text-slate-400">src/assets/materials/</code> — they appear here automatically.</p>
+      ) : (
+        <div className="flex flex-wrap gap-1">
+          {MATERIAL_SETS.map((m) => (
+            <button key={m.key} onClick={() => setPg({ gltfMaterialUrl: m.key })} title={m.key} className={`rounded border px-2 py-1 text-[10px] ${pg.gltfMaterialUrl === m.key ? 'border-cyan-400 bg-cyan-600/30 text-cyan-100' : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'}`}>🧊 {m.label}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between pt-1">
+        <span className="text-[10px] text-slate-400">Image texture · {TEXTURE_SETS.length}</span>
         <button onClick={clearMaps} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear maps</button>
       </div>
       <TextureSetGrid activeKey={pg.albedoUrl} onPick={applySet} />

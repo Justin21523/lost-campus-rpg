@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import { TextureLoader, SRGBColorSpace, NoColorSpace, RepeatWrapping, type Texture } from 'three';
 import type { ResolvedEnvironment } from '../environment/resolveAreaEnvironment';
 import { resolveTextureUrl } from './textureLibrary';
+import { loadGltfMaterial, resolveMaterialUrl, type GltfMaterialMaps } from './gltfMaterial';
 
 // Phase 98c — shared PBR ground-texture loading (extracted from FlatPbrGround so the heightfield
 // terrain uses identical handling). Loads albedo/normal/roughness/ao by library key or URL, sets the
@@ -35,16 +36,35 @@ export interface GroundTextures {
 export function useGroundTextures(g: PbrGround): GroundTextures {
   const gl = useThree((s) => s.gl);
 
-  // Stored values may be a library key or a literal URL — resolve both to a loadable URL.
-  const albedo = useMemo(() => { const u = resolveTextureUrl(g.albedoUrl); return u ? loadTex(u, true) : null; }, [g.albedoUrl]);
-  const normal = useMemo(() => { const u = resolveTextureUrl(g.normalUrl); return u ? loadTex(u, false) : null; }, [g.normalUrl]);
-  const rough = useMemo(() => { const u = resolveTextureUrl(g.roughnessUrl); return u ? loadTex(u, false) : null; }, [g.roughnessUrl]);
-  const ao = useMemo(() => { const u = resolveTextureUrl(g.aoUrl); return u ? loadTex(u, false) : null; }, [g.aoUrl]);
+  // Optional whole-GLTF material as the base layer (async; image maps below override per slot).
+  const [gltf, setGltf] = useState<GltfMaterialMaps | null>(null);
+  useEffect(() => {
+    const u = g.gltfMaterialUrl ? resolveMaterialUrl(g.gltfMaterialUrl) : undefined;
+    if (!u) return;
+    let cancelled = false;
+    void loadGltfMaterial(u).then((m) => { if (!cancelled) setGltf(m); });
+    return () => { cancelled = true; };
+  }, [g.gltfMaterialUrl]);
+  const gm = g.gltfMaterialUrl ? gltf : null;
+
+  // Stored image values may be a library key or a literal URL — resolve both to a loadable URL.
+  const albedoImg = useMemo(() => { const u = resolveTextureUrl(g.albedoUrl); return u ? loadTex(u, true) : null; }, [g.albedoUrl]);
+  const normalImg = useMemo(() => { const u = resolveTextureUrl(g.normalUrl); return u ? loadTex(u, false) : null; }, [g.normalUrl]);
+  const roughImg = useMemo(() => { const u = resolveTextureUrl(g.roughnessUrl); return u ? loadTex(u, false) : null; }, [g.roughnessUrl]);
+  const aoImg = useMemo(() => { const u = resolveTextureUrl(g.aoUrl); return u ? loadTex(u, false) : null; }, [g.aoUrl]);
+
+  // Image map wins per slot; otherwise fall back to the GLTF material's map.
+  const albedo = albedoImg ?? gm?.map ?? null;
+  const normal = normalImg ?? gm?.normalMap ?? null;
+  const rough = roughImg ?? gm?.roughnessMap ?? null;
+  const ao = aoImg ?? gm?.aoMap ?? null;
 
   useEffect(() => {
     const maxAniso = gl.capabilities.getMaxAnisotropy();
     [albedo, normal, rough, ao].forEach((t) => {
       if (!t) return;
+      t.wrapS = RepeatWrapping;
+      t.wrapT = RepeatWrapping;
       t.repeat.set(g.repeat, g.repeat);
       t.anisotropy = maxAniso;
       t.needsUpdate = true;

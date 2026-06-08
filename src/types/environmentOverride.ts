@@ -31,7 +31,8 @@ export interface TerrainConfig {
 }
 
 export interface PbrGroundConfig {
-  albedoUrl?: string;     // base colour map (sRGB)
+  gltfMaterialUrl?: string; // a GLB material set (src/assets/materials) — supplies all maps as a base
+  albedoUrl?: string;     // base colour map (sRGB) — overrides the gltf base colour when set
   normalUrl?: string;     // tangent-space normal map (linear)
   roughnessUrl?: string;  // roughness map (linear)
   aoUrl?: string;         // ambient-occlusion map (linear, needs uv1)
