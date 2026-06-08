@@ -10,6 +10,22 @@ export type BackgroundMode = 'dynamic' | 'sky' | 'gradient' | 'solid';
 // Lock the area's lighting to one time-of-day so it never darkens with the clock/weather.
 export type LockTime = TimeOfDay | 'none';
 
+// Ground rendering: 'default' = existing GLB tiles + flat colour ZoneFloor; 'flatPbr' = a flat
+// three.js plane with a PBR material (textures referenced by path/URL from public/textures/).
+export type GroundType = 'default' | 'flatPbr';
+
+export interface PbrGroundConfig {
+  albedoUrl?: string;     // base colour map (sRGB)
+  normalUrl?: string;     // tangent-space normal map (linear)
+  roughnessUrl?: string;  // roughness map (linear)
+  aoUrl?: string;         // ambient-occlusion map (linear, needs uv1)
+  repeat?: number;        // uniform tiling, default 8
+  normalScale?: number;   // default 1
+  roughness?: number;     // scalar fallback / multiplier, default 1
+  metalness?: number;     // default 0
+  tint?: string;          // colour multiply, default '#ffffff'
+}
+
 export interface EnvironmentOverride {
   backgroundMode?: BackgroundMode;
 
@@ -41,6 +57,10 @@ export interface EnvironmentOverride {
 
   // Colour of the large ground-catch plane (falls back to the area theme's groundColor).
   groundCatchColor?: string;
+
+  // Ground surface (Phase 98b).
+  groundType?: GroundType;
+  pbrGround?: PbrGroundConfig;
 }
 
 // The stable, good-looking default applied to every OUTDOOR area when the global default mode is

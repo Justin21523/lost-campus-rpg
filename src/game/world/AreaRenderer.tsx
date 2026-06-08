@@ -36,6 +36,7 @@ import { RoadRenderer } from './RoadRenderer';
 import { DecorationRenderer } from './DecorationRenderer';
 import { SceneSetPieceLayer } from './SceneSetPieceLayer';
 import { TiledGroundLayer } from './TiledGroundLayer';
+import { FlatPbrGround } from './FlatPbrGround';
 import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
 import { objKey } from '../edit/sceneEditMerge';
 import { useSceneEditStore, useIsAreaClearActive, useIsAreaFullClearActive } from '../../stores/sceneEditStore';
@@ -108,6 +109,7 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       {/* ── Phase 86: GLB scene set-pieces + tiled ground (uses every model) ── */}
       <SceneSetPieceLayer areaId={def.areaId} />
       {!interior && <TiledGroundLayer areaId={def.areaId} />}
+      {!interior && <FlatPbrGround areaId={def.areaId} size={def.groundSize ?? 1000} />}
 
       {isNaturalOutdoor && !outdoor && (
         <>

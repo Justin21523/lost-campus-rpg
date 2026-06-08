@@ -1,4 +1,4 @@
-import type { BackgroundMode, EnvironmentOverride, LockTime } from '../../types/environmentOverride';
+import type { BackgroundMode, EnvironmentOverride, GroundType, LockTime, PbrGroundConfig } from '../../types/environmentOverride';
 import { DEFAULT_STABLE_OVERRIDE } from '../../types/environmentOverride';
 import { getEnvDefaultMode, getEnvironmentOverride } from '../../stores/editorEnvironmentStore';
 import { resolveAreaTheme } from './areaBiome';
@@ -33,6 +33,8 @@ export interface ResolvedEnvironment {
   directionalIntensity?: number;
   // ground
   groundCatchColor: string;
+  groundType: GroundType;
+  pbrGround: Required<Pick<PbrGroundConfig, 'repeat' | 'normalScale' | 'roughness' | 'metalness' | 'tint'>> & PbrGroundConfig;
 }
 
 export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
@@ -68,6 +70,18 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
     ambientIntensity: m.ambientIntensity,
     directionalIntensity: m.directionalIntensity,
     groundCatchColor: m.groundCatchColor ?? theme.groundColor,
+    groundType: m.groundType ?? 'default',
+    pbrGround: {
+      albedoUrl: m.pbrGround?.albedoUrl,
+      normalUrl: m.pbrGround?.normalUrl,
+      roughnessUrl: m.pbrGround?.roughnessUrl,
+      aoUrl: m.pbrGround?.aoUrl,
+      repeat: m.pbrGround?.repeat ?? 8,
+      normalScale: m.pbrGround?.normalScale ?? 1,
+      roughness: m.pbrGround?.roughness ?? 1,
+      metalness: m.pbrGround?.metalness ?? 0,
+      tint: m.pbrGround?.tint ?? '#ffffff',
+    },
   };
 }
 
