@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { resolveAreaEnvironment, type ResolvedEnvironment } from '../../game/environment/resolveAreaEnvironment';
-import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type GroundType, type LockTime } from '../../types/environmentOverride';
+import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type GroundType, type LockTime, type PbrPatch } from '../../types/environmentOverride';
 import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
 import { TEXTURE_SETS } from '../../game/world/textureLibrary';
@@ -116,6 +116,36 @@ const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround'
           <p className="text-[10px] leading-relaxed text-slate-600">Accepts a library key, a <code className="text-slate-400">public/</code> path, or a remote URL. A bad/empty value just shows the tint colour.</p>
         </div>
       </details>
+    </div>
+  );
+};
+
+// Placeable PBR patches/decals — overlapping textured blocks (size / position / rotation / scale).
+const PbrPatchControls = ({ patches, setPatches }: { patches: PbrPatch[]; setPatches: (p: PbrPatch[]) => void }) => {
+  const add = () => setPatches([...patches, { id: `patch_${Date.now().toString(36)}`, x: 0, z: 0, sizeX: 20, sizeZ: 20, rotationDeg: 0, repeat: 4 }]);
+  const setP = (i: number, p: Partial<PbrPatch>) => setPatches(patches.map((q, j) => (j === i ? { ...q, ...p } : q)));
+  return (
+    <div className="rounded-lg border border-amber-700/40 bg-slate-900/60 p-2">
+      <div className="mb-1 flex items-center justify-between">
+        <span className={lbl}>🧩 PBR patches · {patches.length}</span>
+        <button onClick={add} className="rounded-md border border-emerald-700/50 bg-emerald-700/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-700/30">+ Patch</button>
+      </div>
+      {patches.length === 0 && <p className="text-[10px] text-slate-500">Overlapping textured blocks on top of the ground. Add one, pick a texture, then set its size / position / rotation / tiling.</p>}
+      {patches.map((p, i) => (
+        <div key={p.id} className="mt-1 space-y-1 rounded bg-slate-950/40 p-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-slate-400">Patch {i}{p.albedoKey ? ` · ${p.albedoKey.split('/').pop()}` : ''}</span>
+            <button onClick={() => setPatches(patches.filter((_, j) => j !== i))} className="rounded px-1 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>
+          </div>
+          <TextureSetGrid activeKey={p.albedoKey} onPick={(set) => setP(i, { albedoKey: set.albedoKey, normalKey: set.normalKey, gltfMaterialUrl: undefined })} />
+          <Slider label="Pos X" value={p.x} min={-250} max={250} step={1} onChange={(v) => setP(i, { x: v })} />
+          <Slider label="Pos Z" value={p.z} min={-250} max={250} step={1} onChange={(v) => setP(i, { z: v })} />
+          <Slider label="Size X" value={p.sizeX} min={1} max={300} step={1} onChange={(v) => setP(i, { sizeX: v })} />
+          <Slider label="Size Z" value={p.sizeZ} min={1} max={300} step={1} onChange={(v) => setP(i, { sizeZ: v })} />
+          <Slider label="Rotation°" value={p.rotationDeg} min={0} max={360} step={5} onChange={(v) => setP(i, { rotationDeg: v })} />
+          <Slider label="Tiling / scale" value={p.repeat} min={1} max={48} step={1} onChange={(v) => setP(i, { repeat: v })} />
+        </div>
+      ))}
     </div>
   );
 };
@@ -314,6 +344,9 @@ export const EnvironmentEditorPanel = () => {
           )}
         </div>
       )}
+
+      {/* Placeable PBR patches — near the top so they're easy to reach. */}
+      {!env.isIndoor && <PbrPatchControls patches={env.pbrPatches} setPatches={(p) => patch({ pbrPatches: p })} />}
 
       {/* Background mode */}
       <div>

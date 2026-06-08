@@ -38,6 +38,7 @@ import { SceneSetPieceLayer } from './SceneSetPieceLayer';
 import { TiledGroundLayer } from './TiledGroundLayer';
 import { FlatPbrGround } from './FlatPbrGround';
 import { HeightfieldGround } from './HeightfieldGround';
+import { PbrPatchLayer } from './PbrPatchLayer';
 import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
@@ -120,6 +121,7 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       {!interior && <TiledGroundLayer areaId={def.areaId} />}
       {!interior && <FlatPbrGround areaId={def.areaId} size={def.groundSize ?? 1000} />}
       {!interior && <HeightfieldGround areaId={def.areaId} />}
+      {!interior && <PbrPatchLayer areaId={def.areaId} />}
 
       {isNaturalOutdoor && !outdoor && (
         <>

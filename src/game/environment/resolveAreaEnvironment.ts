@@ -1,4 +1,4 @@
-import type { BackgroundMode, EnvironmentOverride, GroundType, LockTime, PbrGroundConfig, TerrainConfig } from '../../types/environmentOverride';
+import type { BackgroundMode, EnvironmentOverride, GroundType, LockTime, PbrGroundConfig, PbrPatch, TerrainConfig } from '../../types/environmentOverride';
 import { DEFAULT_STABLE_OVERRIDE } from '../../types/environmentOverride';
 import { getEnvDefaultMode, getEnvironmentOverride } from '../../stores/editorEnvironmentStore';
 import { resolveAreaTheme } from './areaBiome';
@@ -38,6 +38,7 @@ export interface ResolvedEnvironment {
   terrain: Required<Pick<TerrainConfig, 'size' | 'segments' | 'amplitude' | 'frequency' | 'octaves' | 'seed' | 'baseOffset' | 'flattenRadius' | 'heightmapAmplitude' | 'heightmapInvert'>> & TerrainConfig;
   // Y of the distant ground-catch plane / terrain safety net — drops below valleys for heightfields.
   groundCatchY: number;
+  pbrPatches: PbrPatch[];
 }
 
 export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
@@ -107,6 +108,7 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
       (m.groundType ?? 'default') === 'heightfield'
         ? (m.terrain?.baseOffset ?? 0) - ((m.terrain?.amplitude ?? 3) + (m.terrain?.heightmapAmplitude ?? 0)) - 1
         : 0,
+    pbrPatches: m.pbrPatches ?? [],
   };
 }
 

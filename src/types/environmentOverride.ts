@@ -15,6 +15,21 @@ export type LockTime = TimeOfDay | 'none';
 // optional heightmap) with trimesh collision. Textures referenced by library key or path/URL.
 export type GroundType = 'default' | 'flatPbr' | 'heightfield';
 
+// A placeable PBR patch/decal — an overlapping textured rectangle on the ground (Phase 98d).
+export interface PbrPatch {
+  id: string;
+  albedoKey?: string;       // image texture-library key OR url
+  normalKey?: string;
+  gltfMaterialUrl?: string; // OR a GLB material
+  x: number;                // world centre X
+  z: number;                // world centre Z
+  sizeX: number;            // world size along X
+  sizeZ: number;            // world size along Z
+  rotationDeg: number;      // block rotation about Y
+  repeat: number;           // texture tiling / scale within the block
+  y?: number;               // height above the ground, default 0.05
+}
+
 // Heightfield terrain (Phase 98c) — parametric fBm noise + optional grayscale heightmap image.
 export interface TerrainConfig {
   size?: number;             // patch world size, default 400
@@ -121,6 +136,9 @@ export interface EnvironmentOverride {
   // Ground surface (Phase 98b).
   groundType?: GroundType;
   pbrGround?: PbrGroundConfig;
+
+  // Overlapping placeable PBR patches/decals on top of the ground (Phase 98d).
+  pbrPatches?: PbrPatch[];
 
   // Heightfield terrain (Phase 98c).
   terrain?: TerrainConfig;
