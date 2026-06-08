@@ -39,7 +39,7 @@ const SYSTEM: DockItem[] = [
 ];
 
 const DEV: DockItem[] = [
-  { id: 'systemHealth', label: 'System Health (F9)', icon: <Stethoscope className="h-5 w-5 text-cyan-300" /> },
+  { id: 'systemHealth', label: 'System Health (⇧F9)', icon: <Stethoscope className="h-5 w-5 text-cyan-300" /> },
   { id: 'aiTools', label: 'AI Tools', icon: <Wand2 className="h-5 w-5" /> },
   { id: 'manager', label: 'Yokai Mgr', icon: <Database className="h-5 w-5" /> },
   { id: 'modelStudio', label: 'Model Studio', icon: <FlaskConical className="h-5 w-5" /> },

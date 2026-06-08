@@ -16,7 +16,7 @@ import { useRandomEventStore } from '../../stores/randomEventStore';
 import { useGeneratedContentStore } from '../../stores/generatedContentStore';
 import { useGeneratedYokaiStore } from '../../stores/generatedYokaiStore';
 
-// Phase 97 — System Health Panel (F9, dev-only). A READ-ONLY integration dashboard that, on open,
+// Phase 97 — System Health Panel (Shift+F9, dev-only). A READ-ONLY integration dashboard that, on open,
 // inspects every major game system through its store/data entry point and reports a status row:
 // ok / warning / error / notConnected, plus the detected entry point, last error, and notes. Nothing
 // here mutates game state except the explicit "safe quick-test" buttons (ping LLM, refresh slots,
@@ -172,7 +172,7 @@ export const SystemHealthPanel = ({ isOpen, onClose }: { isOpen: boolean; onClos
     <div className="pointer-events-auto absolute inset-0 z-[85] flex items-center justify-center bg-black/60 px-4">
       <div className="flex max-h-[88vh] w-[56rem] max-w-[96vw] flex-col rounded-2xl border border-cyan-700/50 bg-slate-950/97 p-5 text-slate-200 shadow-2xl">
         <div className="mb-3 flex items-center gap-3">
-          <h3 className="flex-1 text-base font-bold text-cyan-100">🩺 System Health (F9)</h3>
+          <h3 className="flex-1 text-base font-bold text-cyan-100">🩺 System Health (⇧F9)</h3>
           <span className="text-[11px] text-slate-400">
             <span className="text-emerald-300">{counts.ok} ok</span> · <span className="text-amber-300">{counts.warning} warn</span> · <span className="text-red-300">{counts.error} err</span> · <span className="text-slate-400">{counts.notConnected} n/c</span>
           </span>

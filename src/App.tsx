@@ -324,12 +324,12 @@ const App: React.FC = () => {
       devKey('F7', 'llmDebug');
       devKey('F8', 'spawnDebug');
       devKey('F10', 'devData');
-      // Phase 97: F9 opens the System Health dashboard (integration audit). Model Studio moved to
-      // Shift+F9 (still reachable from the Dock). Both are dev-only.
+      // Phase 87: F9 opens the Blender-like Model Studio in its own window.
+      // Phase 97: Shift+F9 opens the System Health dashboard (integration audit). Both dev-only.
       if (isDeveloperToolsEnabled && e.code === 'F9' && !e.repeat && !isInEncounter) {
         e.preventDefault();
-        if (e.shiftKey) openModelStudioWindow();
-        else toggle('systemHealth');
+        if (e.shiftKey) toggle('systemHealth');
+        else openModelStudioWindow();
       }
       devKey('F11', 'activity'); // Phase 77: Random Activity debug panel
       // Phase 67/68: dev-only debug battles for the new battle core.
