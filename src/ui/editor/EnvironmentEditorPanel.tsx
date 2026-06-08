@@ -5,6 +5,7 @@ import { resolveAreaEnvironment } from '../../game/environment/resolveAreaEnviro
 import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type GroundType, type LockTime } from '../../types/environmentOverride';
 import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
+import { TEXTURE_SETS } from '../../game/world/textureLibrary';
 
 // Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
 // locked time-of-day, plus a global default mode. Everything writes to editorEnvironmentStore and is
@@ -172,18 +173,46 @@ export const EnvironmentEditorPanel = () => {
         {env.groundType === 'flatPbr' && (() => {
           const pg = env.pbrGround;
           const setPg = (p: Partial<typeof pg>) => patch({ pbrGround: { ...pg, ...p } });
+          const applySet = (s: typeof TEXTURE_SETS[number]) => setPg({ albedoUrl: s.albedoKey, normalUrl: s.normalKey, roughnessUrl: s.roughnessKey, aoUrl: s.aoKey });
+          const clearMaps = () => setPg({ albedoUrl: undefined, normalUrl: undefined, roughnessUrl: undefined, aoUrl: undefined });
           return (
             <div className="mt-1 space-y-1">
-              <TextRow label="Albedo" value={pg.albedoUrl ?? ''} placeholder="/textures/grass_albedo.jpg" onChange={(v) => setPg({ albedoUrl: v || undefined })} />
-              <TextRow label="Normal" value={pg.normalUrl ?? ''} placeholder="/textures/grass_normal.jpg" onChange={(v) => setPg({ normalUrl: v || undefined })} />
-              <TextRow label="Roughness" value={pg.roughnessUrl ?? ''} placeholder="/textures/grass_rough.jpg" onChange={(v) => setPg({ roughnessUrl: v || undefined })} />
-              <TextRow label="AO" value={pg.aoUrl ?? ''} placeholder="/textures/grass_ao.jpg" onChange={(v) => setPg({ aoUrl: v || undefined })} />
+              {/* Texture-set picker */}
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-slate-400">Texture library · {TEXTURE_SETS.length}</span>
+                <button onClick={clearMaps} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear maps</button>
+              </div>
+              {TEXTURE_SETS.length === 0 ? (
+                <p className="rounded bg-slate-900/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-500">Drop PBR maps into <code className="text-slate-400">src/assets/textures/</code> (e.g. <code className="text-slate-400">grass_albedo.jpg</code>, <code className="text-slate-400">grass_normal.jpg</code>) — they appear here automatically. See that folder's README for naming.</p>
+              ) : (
+                <div className="grid max-h-44 grid-cols-3 gap-1 overflow-auto rounded bg-slate-950/50 p-1">
+                  {TEXTURE_SETS.map((s) => {
+                    const active = !!pg.albedoUrl && pg.albedoUrl === s.albedoKey;
+                    return (
+                      <button key={s.id} onClick={() => applySet(s)} title={s.label} className={`group relative overflow-hidden rounded border ${active ? 'border-cyan-400' : 'border-slate-700 hover:border-slate-500'}`}>
+                        <img src={s.thumbUrl} loading="lazy" alt={s.label} className="h-14 w-full object-cover" />
+                        <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[9px] text-slate-200">{s.label}</span>
+                        <span className="absolute right-0.5 top-0.5 rounded bg-black/60 px-0.5 text-[8px] tracking-tight text-cyan-200">{[s.albedoKey && 'A', s.normalKey && 'N', s.roughnessKey && 'R', s.aoKey && 'O'].filter(Boolean).join('')}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <Slider label="Tiling" value={pg.repeat} min={1} max={64} step={1} onChange={(v) => setPg({ repeat: v })} />
               <Slider label="Normal scale" value={pg.normalScale} min={0} max={3} step={0.05} onChange={(v) => setPg({ normalScale: v })} />
               <Slider label="Roughness" value={pg.roughness} min={0} max={1} step={0.05} onChange={(v) => setPg({ roughness: v })} />
               <Slider label="Metalness" value={pg.metalness} min={0} max={1} step={0.05} onChange={(v) => setPg({ metalness: v })} />
               <ColorRow label="Tint" value={pg.tint} onChange={(v) => setPg({ tint: v })} />
-              <p className="text-[10px] leading-relaxed text-slate-600">Put PBR maps in <code className="text-slate-400">public/textures/</code> and reference <code className="text-slate-400">/textures/&lt;name&gt;</code>; remote URLs also work. A bad/empty URL just shows the tint colour.</p>
+              <details className="rounded bg-slate-900/40 px-2 py-1">
+                <summary className="cursor-pointer text-[10px] text-slate-400">Advanced — manual URLs / remote</summary>
+                <div className="mt-1 space-y-1">
+                  <TextRow label="Albedo" value={pg.albedoUrl ?? ''} placeholder="/textures/grass_albedo.jpg" onChange={(v) => setPg({ albedoUrl: v || undefined })} />
+                  <TextRow label="Normal" value={pg.normalUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ normalUrl: v || undefined })} />
+                  <TextRow label="Roughness" value={pg.roughnessUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ roughnessUrl: v || undefined })} />
+                  <TextRow label="AO" value={pg.aoUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ aoUrl: v || undefined })} />
+                  <p className="text-[10px] leading-relaxed text-slate-600">Accepts a library key, a <code className="text-slate-400">public/</code> path, or a remote URL. A bad/empty value just shows the tint colour.</p>
+                </div>
+              </details>
             </div>
           );
         })()}
