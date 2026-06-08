@@ -252,6 +252,28 @@ const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain'];
     {/* Splat multi-material */}
     <SplatControls t={t} setTerrain={setTerrain} />
 
+    {/* LOD */}
+    {(() => {
+      const l = t.lod ?? {};
+      const setLod = (p: Partial<NonNullable<typeof t.lod>>) => setTerrain({ lod: { ...l, ...p } });
+      return (
+        <div className="space-y-1 border-t border-slate-700/60 pt-1">
+          <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <input type="checkbox" checked={!!l.enabled} onChange={(e) => setLod({ enabled: e.target.checked })} className="accent-cyan-400" />
+            <span className={lbl}>Terrain LOD</span>
+          </label>
+          {l.enabled && (
+            <>
+              <Slider label="Far distance" value={l.far ?? 160} min={40} max={600} step={10} onChange={(v) => setLod({ far: v })} />
+              <Slider label="Near res" value={l.highSegments ?? t.segments} min={16} max={200} step={1} onChange={(v) => setLod({ highSegments: Math.round(v) })} />
+              <Slider label="Far res" value={l.lowSegments ?? 24} min={4} max={96} step={1} onChange={(v) => setLod({ lowSegments: Math.round(v) })} />
+              <p className="text-[10px] text-slate-600">Distant terrain uses fewer segments; collision is unaffected. LOD pauses while sculpting.</p>
+            </>
+          )}
+        </div>
+      );
+    })()}
+
     {/* Valley water */}
     {(() => {
       const w = t.water ?? {};

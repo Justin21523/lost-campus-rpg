@@ -100,6 +100,7 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
       water: m.terrain?.water,
       sculpt: m.terrain?.sculpt,
       splat: m.terrain?.splat,
+      lod: m.terrain?.lod,
     },
     groundCatchY:
       (m.groundType ?? 'default') === 'heightfield'

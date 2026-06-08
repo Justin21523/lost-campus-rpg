@@ -31,6 +31,14 @@ export interface TerrainConfig {
   water?: TerrainWaterConfig; // automatic valley water (Phase 98d)
   sculpt?: TerrainSculptData; // brush-sculpted height deltas layered over the noise (Phase 98d)
   splat?: TerrainSplatConfig; // multi-material blending (auto + painted) (Phase 98d)
+  lod?: TerrainLodConfig;     // distance-based visual resolution (Phase 98d)
+}
+
+export interface TerrainLodConfig {
+  enabled?: boolean;
+  far?: number;          // distance (world units) to switch to the low-res mesh, default 160
+  highSegments?: number; // near resolution, default = terrain segments
+  lowSegments?: number;  // far resolution, default 24
 }
 
 export interface TerrainSculptData {

@@ -2,6 +2,7 @@
    Three.js BufferGeometry / cursor mesh (standard R3F pattern); the data lives outside React state. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
+import { Detailed } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { DoubleSide, type Mesh } from 'three';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
@@ -90,6 +91,18 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
     applyLive();
   }, [sculptData, sculptResStored, applyLive]);
 
+  // LOD — separate high/low visual geometries (built from committed sculpt); the collider mesh stays
+  // the medium-res `geom`. LOD pauses while sculpting so the single live mesh gives instant feedback.
+  const lod = env.terrain.lod;
+  const lodOn = !!lod?.enabled;
+  const sculptGridMemo = useMemo<SculptGrid>(
+    () => ({ res: sculptResStored, data: sculptData ? decodeFloat32(sculptData, sculptResStored * sculptResStored) : new Float32Array(sculptResStored * sculptResStored) }),
+    [sculptData, sculptResStored],
+  );
+  const highGeom = useMemo(() => (lodOn ? buildTerrainGeometry(cfg, img, sculptGridMemo, lod?.highSegments ?? cfg.segments) : null), [lodOn, cfg, img, sculptGridMemo, lod?.highSegments]);
+  const lowGeom = useMemo(() => (lodOn ? buildTerrainGeometry(cfg, img, sculptGridMemo, lod?.lowSegments ?? 24) : null), [lodOn, cfg, img, sculptGridMemo, lod?.lowSegments]);
+  useEffect(() => () => { highGeom?.dispose(); lowGeom?.dispose(); }, [highGeom, lowGeom]);
+
   // Splat (multi-material) — supplies a blended material + paint function when enabled.
   const onCommitWeights = useCallback((wres: number, base64: string) => {
     setOverride(areaId, { terrain: { ...env.terrain, splat: { ...env.terrain.splat, mode: 'paint', res: wres, weights: base64 } } });
@@ -147,26 +160,38 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   const g = env.pbrGround;
   const { albedo, normal, rough, ao } = tex;
   const splatMat = splat.material;
+  const showLod = lodOn && !toolActive && !!highGeom && !!lowGeom;
+  // Material descriptor reused by the collider mesh + LOD meshes.
+  const matChild = splatMat ? null : (
+    <meshStandardMaterial
+      key={`${!!albedo}-${!!normal}-${!!rough}-${!!ao}`}
+      color={g.tint}
+      map={albedo ?? undefined}
+      normalMap={normal ?? undefined}
+      roughnessMap={rough ?? undefined}
+      aoMap={ao ?? undefined}
+      roughness={g.roughness}
+      metalness={g.metalness}
+      normalScale={[g.normalScale, g.normalScale]}
+    />
+  );
 
   return (
     <>
       <RigidBody key={colliderV} type="fixed" colliders="trimesh">
-        <mesh geometry={geom} material={splatMat ?? undefined} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
-          {!splatMat && (
-            <meshStandardMaterial
-              key={`${!!albedo}-${!!normal}-${!!rough}-${!!ao}`}
-              color={g.tint}
-              map={albedo ?? undefined}
-              normalMap={normal ?? undefined}
-              roughnessMap={rough ?? undefined}
-              aoMap={ao ?? undefined}
-              roughness={g.roughness}
-              metalness={g.metalness}
-              normalScale={[g.normalScale, g.normalScale]}
-            />
-          )}
+        {/* Collider + (when LOD is off / sculpting) the visible surface. */}
+        <mesh geometry={geom} material={splatMat ?? undefined} visible={!showLod} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
+          {matChild}
         </mesh>
       </RigidBody>
+
+      {/* Visual LOD (near high-res, far low-res). Collider stays the medium mesh above. */}
+      {showLod && (
+        <Detailed distances={[0, lod?.far ?? 160]}>
+          <mesh geometry={highGeom!} material={splatMat ?? undefined} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>{matChild}</mesh>
+          <mesh geometry={lowGeom!} material={splatMat ?? undefined} receiveShadow>{matChild}</mesh>
+        </Detailed>
+      )}
 
       {/* Deep flat safety net — catches a fall past the terrain patch edge. */}
       <RigidBody type="fixed" colliders={false}>
