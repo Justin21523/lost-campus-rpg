@@ -7,7 +7,8 @@ import { usePbrPatchEditStore } from '../../stores/pbrPatchEditStore';
 import { useUiStore } from '../../stores/uiStore';
 import { resolveAreaEnvironment, type ResolvedEnvironment } from '../environment/resolveAreaEnvironment';
 import { useGroundTextures } from './useGroundTextures';
-import { sampleHeight, type SculptGrid } from './heightfieldTerrain';
+import { sampleHeight, loadHeightmap, type SculptGrid } from './heightfieldTerrain';
+import { resolveTextureUrl } from './textureLibrary';
 import { decodeFloat32 } from './terrainCodec';
 
 const SCULPT_RES = 129;
@@ -17,7 +18,7 @@ const PATCH_SEG = 24;
 // its Y-rotation is clean). On heightfield terrain a patch drapes over the surface (Part 3): its plane
 // is subdivided and each vertex displaced to the terrain height (noise + sculpt). In Edit Mode a patch
 // is click-selectable + gizmo-editable (W/E/R move/rotate/scale). Visual only.
-const Patch = ({ p, areaId, hf, terrain, sculpt }: { p: PbrPatch; areaId: string; hf: boolean; terrain: ResolvedEnvironment['terrain']; sculpt: SculptGrid | null }) => {
+const Patch = ({ p, areaId, hf, terrain, sculpt, hmImg }: { p: PbrPatch; areaId: string; hf: boolean; terrain: ResolvedEnvironment['terrain']; sculpt: SculptGrid | null; hmImg: ImageData | null }) => {
   const pg = useMemo(
     () => ({ albedoUrl: p.albedoKey, normalUrl: p.normalKey, gltfMaterialUrl: p.gltfMaterialUrl, repeat: p.repeat, rotationDeg: 0, normalScale: 1, roughness: 1, metalness: 0, tint: '#ffffff' as string }),
     [p.albedoKey, p.normalKey, p.gltfMaterialUrl, p.repeat],
@@ -42,7 +43,7 @@ const Patch = ({ p, areaId, hf, terrain, sculpt }: { p: PbrPatch; areaId: string
         const u = pos.getX(i); const v = pos.getY(i); // plane-local; group-local XZ after -90°X is (u, -v)
         const wx = p.x + u * c + -v * s;
         const wz = p.z - u * s + -v * c;
-        const h = sampleHeight(wx, wz, terrain, null, sculpt);
+        const h = sampleHeight(wx, wz, terrain, hmImg, sculpt);
         pos.setZ(i, h + 0.06 - py); // plane Z → group-local Y after the mesh's -90°X rotation
       }
       pos.needsUpdate = true;
@@ -50,7 +51,7 @@ const Patch = ({ p, areaId, hf, terrain, sculpt }: { p: PbrPatch; areaId: string
     }
     g.setAttribute('uv1', g.getAttribute('uv').clone());
     return g;
-  }, [conform, sculpt, terrain, p.sizeX, p.sizeZ, p.rotationDeg, p.x, p.z, p.y]);
+  }, [conform, sculpt, hmImg, terrain, p.sizeX, p.sizeZ, p.rotationDeg, p.x, p.z, p.y]);
   useEffect(() => () => geom.dispose(), [geom]);
 
   // On gizmo release, bake the group's transform back into the patch (x/z + Y rotation + scale→size).
@@ -113,6 +114,17 @@ export const PbrPatchLayer = ({ areaId }: { areaId: string }) => {
     return { res: sculptRes, data: sculptData ? decodeFloat32(sculptData, sculptRes * sculptRes) : new Float32Array(sculptRes * sculptRes) };
   }, [hf, sculptData, sculptRes]);
 
+  // Heightmap-driven relief (cached — already loaded by HeightfieldGround), so patches drape over it too.
+  const [hmRaw, setHmRaw] = useState<ImageData | null>(null);
+  useEffect(() => {
+    const url = hf && t.heightmapUrl && t.heightmapAmplitude ? resolveTextureUrl(t.heightmapUrl) : undefined;
+    if (!url) return;
+    let cancelled = false;
+    void loadHeightmap(url).then((d) => { if (!cancelled) setHmRaw(d); });
+    return () => { cancelled = true; };
+  }, [hf, t.heightmapUrl, t.heightmapAmplitude]);
+  const hmImg = hf && t.heightmapUrl && t.heightmapAmplitude ? hmRaw : null;
+
   if (env.isIndoor || env.pbrPatches.length === 0) return null;
-  return <>{env.pbrPatches.map((p) => <Patch key={p.id} p={p} areaId={areaId} hf={hf} terrain={terrain} sculpt={sculpt} />)}</>;
+  return <>{env.pbrPatches.map((p) => <Patch key={p.id} p={p} areaId={areaId} hf={hf} terrain={terrain} sculpt={sculpt} hmImg={hmImg} />)}</>;
 };
