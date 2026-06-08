@@ -66,6 +66,7 @@ import { DispatchResultToast } from './ui/DispatchResultToast';
 import { BossStrategyPanel } from './ui/BossStrategyPanel';
 import { YokaiManagerPanel } from './ui/YokaiManagerPanel';
 import { ModelStudioPanel } from './ui/ModelStudioPanel';
+import { SystemHealthPanel } from './ui/debug/SystemHealthPanel';
 import { YokaiInteractionPanel } from './ui/YokaiInteractionPanel';
 import { FriendshipPanel } from './ui/FriendshipPanel';
 import { RecruitmentResultToast } from './ui/RecruitmentResultToast';
@@ -323,10 +324,12 @@ const App: React.FC = () => {
       devKey('F7', 'llmDebug');
       devKey('F8', 'spawnDebug');
       devKey('F10', 'devData');
-      // Phase 87: F9 opens the Blender-like Model Studio in its own window.
+      // Phase 97: F9 opens the System Health dashboard (integration audit). Model Studio moved to
+      // Shift+F9 (still reachable from the Dock). Both are dev-only.
       if (isDeveloperToolsEnabled && e.code === 'F9' && !e.repeat && !isInEncounter) {
         e.preventDefault();
-        openModelStudioWindow();
+        if (e.shiftKey) openModelStudioWindow();
+        else toggle('systemHealth');
       }
       devKey('F11', 'activity'); // Phase 77: Random Activity debug panel
       // Phase 67/68: dev-only debug battles for the new battle core.
@@ -437,6 +440,9 @@ const App: React.FC = () => {
       )}
       {isDeveloperToolsEnabled && (
         <ModelStudioPanel isOpen={activePanel === 'modelStudio'} onClose={closePanel} />
+      )}
+      {isDeveloperToolsEnabled && (
+        <SystemHealthPanel isOpen={activePanel === 'systemHealth'} onClose={closePanel} />
       )}
       {isDeveloperToolsEnabled && activePanel === 'contentFiles' && <ContentFilesPanel />}
       <DataFolderAutoLoader />

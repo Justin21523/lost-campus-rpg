@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Backpack, BookOpen, CalendarCheck, Database, Download, FlaskConical, Gauge, HelpCircle,
-  Map as MapIcon, Save, ScrollText, Settings, Skull, Sparkles, Swords, Truck, Users, Bug, Bell, Wand2, LayoutGrid, MonitorCog, Ghost, HardDriveDownload,
+  Map as MapIcon, Save, ScrollText, Settings, Skull, Sparkles, Swords, Truck, Users, Bug, Bell, Wand2, LayoutGrid, MonitorCog, Ghost, HardDriveDownload, Stethoscope,
 } from 'lucide-react';
 import { useUiStore, type PanelId } from '../stores/uiStore';
 import { useSaveStore } from '../stores/saveStore';
@@ -39,6 +39,7 @@ const SYSTEM: DockItem[] = [
 ];
 
 const DEV: DockItem[] = [
+  { id: 'systemHealth', label: 'System Health (F9)', icon: <Stethoscope className="h-5 w-5 text-cyan-300" /> },
   { id: 'aiTools', label: 'AI Tools', icon: <Wand2 className="h-5 w-5" /> },
   { id: 'manager', label: 'Yokai Mgr', icon: <Database className="h-5 w-5" /> },
   { id: 'modelStudio', label: 'Model Studio', icon: <FlaskConical className="h-5 w-5" /> },

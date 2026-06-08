@@ -11,8 +11,8 @@ const YOKAI_KEYS: [string, string][] = [
   ['G', 'Yokai roster'], ['V', 'Team / wheel'], ['F', 'Dispatch'], ['X', 'Boss strategy'], ['H', 'Friends'],
 ];
 const DEV_KEYS: [string, string][] = [
-  ['`', 'AI Tools hub'], ['F2', 'World Pack Gen'], ['F8', 'Spawns'], ['F9', 'Model Studio'],
-  ['F10', 'Dev Data'], ['T', 'Time'], ['U', 'Weather'], ['Y', 'Yokai Manager'],
+  ['`', 'AI Tools hub'], ['F2', 'World Pack Gen'], ['F8', 'Spawns'], ['F9', 'System Health'],
+  ['⇧F9', 'Model Studio'], ['F10', 'Dev Data'], ['T', 'Time'], ['U', 'Weather'], ['Y', 'Yokai Manager'],
 ];
 
 const KeyRow = ({ k, label }: { k: string; label: string }) => (

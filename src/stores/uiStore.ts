@@ -20,6 +20,7 @@ export type PanelId =
   // dev-only
   | 'manager'
   | 'spawnDebug'
+  | 'systemHealth'
   | 'modelStudio'
   | 'devData'
   | 'contentFiles'
