@@ -7,6 +7,7 @@ import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
 import { TEXTURE_SETS } from '../../game/world/textureLibrary';
 import { MATERIAL_SETS } from '../../game/world/gltfMaterial';
+import { TerrainToolsBar } from './TerrainToolsBar';
 
 // Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
 // locked time-of-day, plus a global default mode. Everything writes to editorEnvironmentStore and is
@@ -295,6 +296,22 @@ export const EnvironmentEditorPanel = () => {
         {overrides[areaId] ? <span className="rounded bg-emerald-700/30 px-1.5 py-0.5 text-[10px] text-emerald-200">overridden</span> : <span className="rounded bg-slate-700/50 px-1.5 py-0.5 text-[10px] text-slate-400">default</span>}
       </div>
       {env.isIndoor && <p className="rounded bg-amber-900/30 px-2 py-1 text-[11px] text-amber-200">This is an indoor area — it keeps its own interior look (no sky). Settings below have limited effect.</p>}
+
+      {/* Terrain tools — ALWAYS at the top of the panel so they're reachable any time. */}
+      {!env.isIndoor && (
+        <div className="rounded-lg border border-cyan-700/40 bg-slate-900/60 p-2">
+          <div className="mb-1 flex items-center justify-between">
+            <span className={lbl}>🏔 Terrain tools</span>
+            {env.groundType !== 'heightfield' && (
+              <button onClick={() => patch({ groundType: 'heightfield' })} className="rounded-md border border-cyan-700/50 bg-cyan-700/25 px-2 py-0.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-700/35">Enable heightfield</button>
+            )}
+          </div>
+          <TerrainToolsBar layerCount={(env.terrain.splat?.layers ?? []).length} onResetSculpt={() => patch({ terrain: { ...env.terrain, sculpt: undefined } })} />
+          {env.groundType !== 'heightfield' && (
+            <p className="mt-1 text-[10px] leading-relaxed text-amber-300/80">Ground is not Heightfield yet — click <b>Enable heightfield</b> above, then sculpt.</p>
+          )}
+        </div>
+      )}
 
       {/* Background mode */}
       <div>

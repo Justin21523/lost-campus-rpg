@@ -1,14 +1,30 @@
 # Ground / terrain GLTF materials
 
-Drop `.glb` / `.gltf` files here. They are **auto-discovered** at build time
-(`import.meta.glob` in `src/game/world/gltfMaterial.ts`) and appear in the in-editor
-**GLTF material** picker (F1 → 🌤 Environment → Ground = Flat PBR / Heightfield → Surface).
+Drop material files here. They are auto-discovered and appear in the in-editor **GLTF material**
+picker (F1 → 🌤 Environment → Surface). Picking one extracts its first material's PBR maps.
 
-When you pick one, its first `MeshStandardMaterial`'s PBR texture maps (base colour, normal,
-roughness, metalness, ambient occlusion) are extracted and applied to the ground / terrain — so
-you can reuse a whole authored material instead of wiring individual image files.
+## IMPORTANT: include the textures!
 
-- Subfolders are fine (e.g. `rock/granite.glb`); the relative path is the stable key stored in the
-  area's Environment override.
-- A material that fails to load (or has no standard material) falls back soft to the tint colour.
-- For plain image maps (albedo/normal/roughness/ao) use `src/assets/textures/` instead.
+A **multi-file `.gltf`** references its data + images by relative path, e.g.:
+
+```
+gravel_4k.gltf        ← references "textures/gravel_diff_4k.jpg", "gravel.bin", ...
+gravel.bin
+textures/
+  gravel_diff_4k.jpg
+  gravel_nor_gl_4k.jpg
+  gravel_arm_4k.jpg
+```
+
+You must copy the **whole export** — the `.gltf`, the `.bin`, AND the `textures/` subfolder. If only
+the `.gltf` + `.bin` are present (no image files), there are no PBR maps to load and the ground shows
+only a flat colour. The loader rewrites those relative references to the bundled assets automatically
+**as long as the image files are present in this folder.**
+
+## Easier options
+
+- **Use a self-contained `.glb`** (single file with geometry + textures embedded) — no sibling files
+  to worry about.
+- **Or skip GLTF entirely** and put the individual map images (`*_diff/_albedo`, `*_nor/_normal`,
+  `*_rough`, `*_ao`) into `src/assets/textures/` — the image texture picker (98b) is simpler and works
+  without any `.gltf`. (Note: Poly Haven's `_arm` map packs AO+Roughness+Metalness into R/G/B.)
