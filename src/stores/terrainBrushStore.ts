@@ -22,9 +22,11 @@ interface TerrainBrushState {
   paintLayer: number; // 0..3 (splat layer to paint / fill)
   terraceStep: number; // 'terrace' step height
   targetLevel: number; // 'setLevel' target Y
+  shiftHeld: boolean;  // Shift held → temporarily yield drag to the camera (orbit/pan) instead of brush
   regions: TerrainRegion[];
   pendingApply: { kind: RegionApplyKind; layer: number; nonce: number };
   setTool: (t: TerrainTool) => void;
+  setShiftHeld: (v: boolean) => void;
   setRadius: (r: number) => void;
   setStrength: (s: number) => void;
   setPaintLayer: (i: number) => void;
@@ -42,9 +44,11 @@ export const useTerrainBrushStore = create<TerrainBrushState>((set) => ({
   paintLayer: 0,
   terraceStep: 1,
   targetLevel: 0,
+  shiftHeld: false,
   regions: [],
   pendingApply: { kind: 'fillLayer', layer: 0, nonce: 0 },
   setTool: (tool) => set({ tool }),
+  setShiftHeld: (shiftHeld) => set({ shiftHeld }),
   setRadius: (radius) => set({ radius }),
   setStrength: (strength) => set({ strength }),
   setPaintLayer: (paintLayer) => set({ paintLayer }),

@@ -19,6 +19,7 @@ export const FollowCamera = () => {
   // Phase 98d — suspend camera rotation while a terrain brush/selection tool is active so left-drag
   // edits the terrain instead of orbiting.
   const terrainTool = useTerrainBrushStore((state) => state.tool);
+  const terrainShiftHeld = useTerrainBrushStore((state) => state.shiftHeld);
   const gl = useThree((state) => state.gl);
 
   // Phase C — pointer-lock "mouse-look": double-click the canvas to hide the cursor and
@@ -114,7 +115,7 @@ export const FollowCamera = () => {
       minDistance={editMode ? 0.5 : 5}
       maxDistance={editMode ? Infinity : 16}
       enablePan={editMode}
-      enableRotate={!(editMode && terrainTool !== 'none')}
+      enableRotate={!(editMode && terrainTool !== 'none') || terrainShiftHeld}
       enableDamping
       dampingFactor={0.1}
     />

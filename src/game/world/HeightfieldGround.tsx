@@ -183,7 +183,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   }, [pendingNonce]);
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!toolActive) return;
+    if (!toolActive || e.shiftKey) return; // Shift → let the camera orbit/pan instead of editing
     e.stopPropagation();
     draggingRef.current = true;
     gl.domElement.style.cursor = 'crosshair';
@@ -192,11 +192,20 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   };
   const onMove = (e: ThreeEvent<PointerEvent>) => {
     if (cursorRef.current) cursorRef.current.position.set(e.point.x, e.point.y + 0.06, e.point.z);
-    if (!toolActive || !draggingRef.current) return;
+    if (!toolActive || !draggingRef.current || e.shiftKey) return;
     e.stopPropagation();
     if (tool === 'select') { const s = rectStartRef.current; if (s) setPendingRect({ x0: s.x, z0: s.z, x1: e.point.x, z1: e.point.z }); return; }
     dab(e.point.x, e.point.z);
   };
+
+  // Track Shift so the camera can temporarily take over the drag (FollowCamera reads shiftHeld).
+  useEffect(() => {
+    const kd = (e: KeyboardEvent) => { if (e.key === 'Shift') useTerrainBrushStore.getState().setShiftHeld(true); };
+    const ku = (e: KeyboardEvent) => { if (e.key === 'Shift') useTerrainBrushStore.getState().setShiftHeld(false); };
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); useTerrainBrushStore.getState().setShiftHeld(false); };
+  }, []);
 
   if (env.isIndoor || env.groundType !== 'heightfield') return null;
 
