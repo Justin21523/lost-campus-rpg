@@ -147,7 +147,7 @@ const SplatControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain']; s
                 <span className="text-[10px] text-slate-400">Layer {i} {l.albedoKey ? `· ${l.albedoKey.split('/').pop()}` : l.gltfMaterialUrl ? `· ${l.gltfMaterialUrl.split('/').pop()}` : ''}</span>
                 <button onClick={() => setSplat({ layers: layers.filter((_, j) => j !== i) })} className="rounded px-1 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>
               </div>
-              <TextureSetGrid activeKey={l.albedoKey} onPick={(set) => setLayer(i, { albedoKey: set.albedoKey, gltfMaterialUrl: undefined })} />
+              <TextureSetGrid activeKey={l.albedoKey} onPick={(set) => setLayer(i, { albedoKey: set.albedoKey, normalKey: set.normalKey, gltfMaterialUrl: undefined })} />
               {MATERIAL_SETS.length > 0 && (
                 <div className="flex max-h-20 flex-wrap gap-1 overflow-auto rounded bg-slate-950/40 p-1">
                   {MATERIAL_SETS.map((m) => (

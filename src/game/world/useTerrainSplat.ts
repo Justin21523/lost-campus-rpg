@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/immutability, react-hooks/refs -- imperative weight-texture mutation for
    live painting + reads the sculpt ref when auto-baking weights (data lives outside React state). */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { TextureLoader, SRGBColorSpace, type Texture, type MeshStandardMaterial } from 'three';
+import { TextureLoader, SRGBColorSpace, NoColorSpace, type Texture, type MeshStandardMaterial } from 'three';
 import type { ResolvedEnvironment } from '../environment/resolveAreaEnvironment';
 import { resolveTextureUrl } from './textureLibrary';
 import { loadGltfMaterial, resolveMaterialUrl } from './gltfMaterial';
@@ -10,13 +10,14 @@ import { decodeUint8, encodeUint8 } from './terrainCodec';
 import type { SculptGrid } from './heightfieldTerrain';
 
 const texLoader = new TextureLoader();
-const albedoCache = new Map<string, Texture>();
-function loadAlbedo(url: string): Texture {
-  const hit = albedoCache.get(url);
+const texCache = new Map<string, Texture>();
+function loadMap(url: string, srgb: boolean): Texture {
+  const key = `${url}|${srgb ? 's' : 'l'}`;
+  const hit = texCache.get(key);
   if (hit) return hit;
   const t = texLoader.load(url);
-  t.colorSpace = SRGBColorSpace;
-  albedoCache.set(url, t);
+  t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+  texCache.set(key, t);
   return t;
 }
 
@@ -49,21 +50,24 @@ export function useTerrainSplat(
   const bandHigh = splat?.bandHigh ?? 6;
   const slopeRock = splat?.slopeRock ?? 0.45;
 
-  // Load each layer's albedo (image key/url, or a GLTF material's base map).
-  const layersKey = JSON.stringify(layers.map((l) => [l.albedoKey, l.gltfMaterialUrl]));
+  // Load each layer's albedo + normal (image key/url, or a GLTF material's maps).
+  const layersKey = JSON.stringify(layers.map((l) => [l.albedoKey, l.normalKey, l.gltfMaterialUrl]));
   const [layerTex, setLayerTex] = useState<(Texture | null)[]>([null, null, null, null]);
+  const [normalTex, setNormalTex] = useState<(Texture | null)[]>([null, null, null, null]);
   useEffect(() => {
     let cancelled = false;
-    const out: (Texture | null)[] = [null, null, null, null];
+    const alb: (Texture | null)[] = [null, null, null, null];
+    const nrm: (Texture | null)[] = [null, null, null, null];
     const jobs: Promise<void>[] = [];
     layers.slice(0, 4).forEach((l, i) => {
       const imgUrl = resolveTextureUrl(l.albedoKey);
-      if (imgUrl) { out[i] = loadAlbedo(imgUrl); return; }
+      const nUrl = resolveTextureUrl(l.normalKey);
+      if (nUrl) nrm[i] = loadMap(nUrl, false);
+      if (imgUrl) { alb[i] = loadMap(imgUrl, true); return; }
       const gUrl = l.gltfMaterialUrl ? resolveMaterialUrl(l.gltfMaterialUrl) : undefined;
-      if (gUrl) jobs.push(loadGltfMaterial(gUrl).then((m) => { out[i] = m?.map ?? null; }));
+      if (gUrl) jobs.push(loadGltfMaterial(gUrl).then((m) => { alb[i] = m?.map ?? null; if (!nrm[i]) nrm[i] = m?.normalMap ?? null; }));
     });
-    // Promise.all([]) still resolves on a microtask, so the all-image case is async too.
-    void Promise.all(jobs).then(() => { if (!cancelled) setLayerTex([...out]); });
+    void Promise.all(jobs).then(() => { if (!cancelled) { setLayerTex([...alb]); setNormalTex([...nrm]); } });
     return () => { cancelled = true; };
   }, [layersKey, layers]);
 
@@ -80,7 +84,7 @@ export function useTerrainSplat(
   const repeats = useMemo(() => layers.slice(0, 4).map((l) => l.repeat ?? 8), [layers]);
   const rotations = useMemo(() => layers.slice(0, 4).map((l) => ((l.rotationDeg ?? 0) * Math.PI) / 180), [layers]);
   const material = useSplatMaterial({
-    layers: layerTex, repeats, rotations, weights: weights.tex, count,
+    layers: layerTex, normals: normalTex, repeats, rotations, weights: weights.tex, count,
     tint: env.pbrGround.tint, roughness: env.pbrGround.roughness, metalness: env.pbrGround.metalness,
   });
 

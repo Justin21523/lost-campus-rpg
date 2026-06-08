@@ -68,9 +68,10 @@ export function makeWeightTexture(data: Uint8Array, res: number): DataTexture {
 }
 
 interface SplatParams {
-  layers: (Texture | null)[]; // up to 4 albedo textures
-  repeats: number[];          // tiling per layer
-  rotations: number[];        // UV rotation per layer (radians)
+  layers: (Texture | null)[];  // up to 4 albedo textures
+  normals: (Texture | null)[]; // up to 4 normal maps (optional per layer)
+  repeats: number[];           // tiling per layer
+  rotations: number[];         // UV rotation per layer (radians)
   weights: DataTexture;
   count: number;
   tint: string;
@@ -86,22 +87,41 @@ export function useSplatMaterial(p: SplatParams): MeshStandardMaterial {
     const white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat, UnsignedByteType);
     white.needsUpdate = true;
     m.map = white;
+    // A flat (0,0,1) normal map enables the tangent-space normal path (gives us `tbn` + `normalScale`);
+    // it's also the default for layers without their own normal map.
+    const flatN = new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, RGBAFormat, UnsignedByteType);
+    flatN.needsUpdate = true;
+    m.normalMap = flatN;
+    m.userData.flatN = flatN;
+    m.userData.white = white;
     const u: Record<string, IUniform> = {
       uW: { value: null }, uL0: { value: null }, uL1: { value: null }, uL2: { value: null }, uL3: { value: null },
+      uN0: { value: flatN }, uN1: { value: flatN }, uN2: { value: flatN }, uN3: { value: flatN },
       uRep: { value: new Vector4(8, 8, 8, 8) }, uRot: { value: new Vector4(0, 0, 0, 0) }, uCount: { value: 1 },
     };
     m.userData.u = u;
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, u);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uW;uniform sampler2D uL0;uniform sampler2D uL1;uniform sampler2D uL2;uniform sampler2D uL3;uniform vec4 uRep;uniform vec4 uRot;uniform int uCount;\nvec2 splatUv(vec2 uv,float a,float r){float c=cos(a),s=sin(a);vec2 p=uv-0.5;p=vec2(p.x*c-p.y*s,p.x*s+p.y*c)+0.5;return p*r;}')
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uW;uniform sampler2D uL0;uniform sampler2D uL1;uniform sampler2D uL2;uniform sampler2D uL3;uniform sampler2D uN0;uniform sampler2D uN1;uniform sampler2D uN2;uniform sampler2D uN3;uniform vec4 uRep;uniform vec4 uRot;uniform int uCount;\nvec2 splatUv(vec2 uv,float a,float r){float c=cos(a),s=sin(a);vec2 p=uv-0.5;p=vec2(p.x*c-p.y*s,p.x*s+p.y*c)+0.5;return p*r;}\nvec3 rotN(vec3 n,float a){float c=cos(a),s=sin(a);return vec3(n.x*c-n.y*s,n.x*s+n.y*c,n.z);}')
         .replace('#include <map_fragment>', [
           'vec4 sw = texture2D(uW, vMapUv);',
-          'vec3 sc = texture2D(uL0, splatUv(vMapUv,uRot.x,uRep.x)).rgb*sw.r; float wsum=sw.r;',
-          'if(uCount>1){ sc+=texture2D(uL1, splatUv(vMapUv,uRot.y,uRep.y)).rgb*sw.g; wsum+=sw.g; }',
-          'if(uCount>2){ sc+=texture2D(uL2, splatUv(vMapUv,uRot.z,uRep.z)).rgb*sw.b; wsum+=sw.b; }',
-          'if(uCount>3){ sc+=texture2D(uL3, splatUv(vMapUv,uRot.w,uRep.w)).rgb*sw.a; wsum+=sw.a; }',
+          'float wsum = sw.r + (uCount>1?sw.g:0.0) + (uCount>2?sw.b:0.0) + (uCount>3?sw.a:0.0);',
+          'vec3 sc = texture2D(uL0, splatUv(vMapUv,uRot.x,uRep.x)).rgb*sw.r;',
+          'if(uCount>1){ sc+=texture2D(uL1, splatUv(vMapUv,uRot.y,uRep.y)).rgb*sw.g; }',
+          'if(uCount>2){ sc+=texture2D(uL2, splatUv(vMapUv,uRot.z,uRep.z)).rgb*sw.b; }',
+          'if(uCount>3){ sc+=texture2D(uL3, splatUv(vMapUv,uRot.w,uRep.w)).rgb*sw.a; }',
           'if(wsum>0.001){ diffuseColor.rgb *= sc/wsum; }',
+        ].join('\n'))
+        // Blend per-layer normal maps (rotated so the bump direction follows the UV rotation).
+        .replace('#include <normal_fragment_maps>', [
+          'vec3 mapN = rotN(texture2D(uN0, splatUv(vNormalMapUv,uRot.x,uRep.x)).xyz*2.0-1.0, uRot.x)*sw.r;',
+          'if(uCount>1){ mapN += rotN(texture2D(uN1, splatUv(vNormalMapUv,uRot.y,uRep.y)).xyz*2.0-1.0, uRot.y)*sw.g; }',
+          'if(uCount>2){ mapN += rotN(texture2D(uN2, splatUv(vNormalMapUv,uRot.z,uRep.z)).xyz*2.0-1.0, uRot.z)*sw.b; }',
+          'if(uCount>3){ mapN += rotN(texture2D(uN3, splatUv(vNormalMapUv,uRot.w,uRep.w)).xyz*2.0-1.0, uRot.w)*sw.a; }',
+          'mapN = (wsum>0.001) ? mapN/wsum : vec3(0.0,0.0,1.0);',
+          'mapN.xy *= normalScale;',
+          'normal = normalize( tbn * mapN );',
         ].join('\n'));
     };
     return m;
@@ -113,11 +133,17 @@ export function useSplatMaterial(p: SplatParams): MeshStandardMaterial {
       if (t) { t.wrapS = RepeatWrapping; t.wrapT = RepeatWrapping; t.needsUpdate = true; }
       return t;
     };
+    const flatN = mat.userData.flatN as Texture;
+    const white = mat.userData.white as Texture;
     u.uW.value = p.weights;
-    u.uL0.value = setTex(p.layers[0] ?? null);
-    u.uL1.value = setTex(p.layers[1] ?? null);
-    u.uL2.value = setTex(p.layers[2] ?? null);
-    u.uL3.value = setTex(p.layers[3] ?? null);
+    u.uL0.value = setTex(p.layers[0] ?? null) ?? white;
+    u.uL1.value = setTex(p.layers[1] ?? null) ?? white;
+    u.uL2.value = setTex(p.layers[2] ?? null) ?? white;
+    u.uL3.value = setTex(p.layers[3] ?? null) ?? white;
+    u.uN0.value = setTex(p.normals[0] ?? null) ?? flatN;
+    u.uN1.value = setTex(p.normals[1] ?? null) ?? flatN;
+    u.uN2.value = setTex(p.normals[2] ?? null) ?? flatN;
+    u.uN3.value = setTex(p.normals[3] ?? null) ?? flatN;
     u.uRep.value = new Vector4(p.repeats[0] ?? 8, p.repeats[1] ?? 8, p.repeats[2] ?? 8, p.repeats[3] ?? 8);
     u.uRot.value = new Vector4(p.rotations[0] ?? 0, p.rotations[1] ?? 0, p.rotations[2] ?? 0, p.rotations[3] ?? 0);
     u.uCount.value = p.count;
@@ -125,7 +151,7 @@ export function useSplatMaterial(p: SplatParams): MeshStandardMaterial {
     mat.roughness = p.roughness;
     mat.metalness = p.metalness;
     mat.needsUpdate = true;
-  }, [mat, p.weights, p.layers, p.repeats, p.rotations, p.count, p.tint, p.roughness, p.metalness]);
+  }, [mat, p.weights, p.layers, p.normals, p.repeats, p.rotations, p.count, p.tint, p.roughness, p.metalness]);
 
   useEffect(() => () => mat.dispose(), [mat]);
   return mat;
