@@ -71,6 +71,14 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
   };
 }
 
+// The stable scene.background colour behind the backdrop dome (kept sensible per mode so the
+// horizon/fog never shows a wrong colour). DynamicAmbience writes this when mode !== 'dynamic'.
+export function resolvedBackgroundColor(env: ResolvedEnvironment): string {
+  if (env.backgroundMode === 'solid') return env.solidColor;
+  if (env.backgroundMode === 'gradient') return env.gradientBottom;
+  return env.gradientBottom; // sky → horizon tint behind the dome
+}
+
 // Convert sun elevation/azimuth (degrees) to a drei <Sky> sunPosition vector.
 export function sunPositionFrom(elevationDeg: number, azimuthDeg: number): [number, number, number] {
   const el = (elevationDeg * Math.PI) / 180;

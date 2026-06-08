@@ -7,6 +7,9 @@ import { isIndoorBiome } from '../environment/environmentTheme';
 import { resolveAreaTheme } from '../environment/areaBiome';
 import { applyBiomeTint, getIndoorAmbience, getInterpolatedAmbience } from './worldAmbience';
 import { useGraphicsSettingsStore } from '../../stores/graphicsSettingsStore';
+import { resolveAreaEnvironment, resolvedBackgroundColor } from '../environment/resolveAreaEnvironment';
+import { LOCK_TIME_MINUTE } from '../../types/environmentOverride';
+import { EnvironmentBackdrop } from './EnvironmentBackdrop';
 
 // Drives the real-time day/night cycle. Each frame it advances the world clock
 // and writes the interpolated ambience straight into the light/fog/background
@@ -25,24 +28,36 @@ export const DynamicAmbience = () => {
   useFrame((_, delta) => {
     useWorldClockStore.getState().tickTime(delta);
     const { timeMinutes, weather } = useWorldClockStore.getState();
-    const theme = resolveAreaTheme(usePlayerStore.getState().currentAreaId);
-    const a = isIndoorBiome(theme.biomeType)
-      ? getIndoorAmbience(theme)
-      : applyBiomeTint(getInterpolatedAmbience(timeMinutes, weather), theme);
+    const areaId = usePlayerStore.getState().currentAreaId;
+    const theme = resolveAreaTheme(areaId);
+    const env = resolveAreaEnvironment(areaId);
+    const indoor = isIndoorBiome(theme.biomeType);
 
-    bgRef.current?.set(a.skyColor);
+    // Lighting source: indoor keeps fixed indoor ambience; otherwise a locked time-of-day pins the
+    // look (never darkens with the clock/weather), else the live day/night + weather cycle runs.
+    const a = indoor
+      ? getIndoorAmbience(theme)
+      : env.lockTimeOfDay !== 'none'
+        ? applyBiomeTint(getInterpolatedAmbience(LOCK_TIME_MINUTE[env.lockTimeOfDay], 'clear'), theme)
+        : applyBiomeTint(getInterpolatedAmbience(timeMinutes, weather), theme);
+
+    // Background: when a non-dynamic backdrop (Sky/gradient/solid) owns the view, pin scene.background
+    // to a stable colour behind it; otherwise track the live sky colour as before.
+    const bg = !indoor && env.backgroundMode !== 'dynamic' ? resolvedBackgroundColor(env) : a.skyColor;
+    bgRef.current?.set(bg);
     if (fogRef.current) {
-      fogRef.current.color.set(a.skyColor);
-      fogRef.current.near = a.fogNear;
-      fogRef.current.far = a.fogFar;
+      const fogOff = !indoor && env.fogEnabled === false;
+      fogRef.current.color.set(env.fogColor ?? bg);
+      fogRef.current.near = fogOff ? 4000 : env.fogNear ?? a.fogNear;
+      fogRef.current.far = fogOff ? 8000 : env.fogFar ?? a.fogFar;
     }
     if (ambientRef.current) {
       ambientRef.current.color.set(a.ambient.color);
-      ambientRef.current.intensity = a.ambient.intensity;
+      ambientRef.current.intensity = a.ambient.intensity * (env.ambientIntensity ?? 1);
     }
     if (dirRef.current) {
       dirRef.current.color.set(a.directional.color);
-      dirRef.current.intensity = a.directional.intensity;
+      dirRef.current.intensity = a.directional.intensity * (env.directionalIntensity ?? 1);
       // Move the "sun" with time-of-day; keep it above the horizon so night still casts soft light.
       dirRef.current.position.set(
         a.sunPosition[0] * 0.5,
@@ -89,6 +104,7 @@ export const DynamicAmbience = () => {
         shadow-camera-bottom={-shadowRadius}
         shadow-bias={-0.0005}
       />
+      <EnvironmentBackdrop />
     </>
   );
 };
