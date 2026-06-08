@@ -31,6 +31,8 @@ import { EditorHubPanel } from './ui/EditorHubPanel';
 import { useUiStore } from './stores/uiStore';
 import { useSceneEditStore } from './stores/sceneEditStore';
 import { useTerrainHistoryStore } from './stores/terrainHistoryStore';
+import { usePbrPatchEditStore } from './stores/pbrPatchEditStore';
+import { useEditorEnvironmentStore } from './stores/editorEnvironmentStore';
 import { InteractionHandler } from './game/interaction/InteractionHandler';
 import { AutoGenerationDriver } from './game/generation/AutoGenerationDriver';
 import { BattleOverlay } from './ui/BattleOverlay';
@@ -230,6 +232,32 @@ const App: React.FC = () => {
         const tag = (document.activeElement?.tagName ?? '').toLowerCase();
         const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
         if (!e.repeat && !typing) {
+          // PBR patch shortcuts take priority while a patch is selected (Delete / Shift+D / W / E).
+          const patchSel = usePbrPatchEditStore.getState().selectedId;
+          if (patchSel && !(e.code === 'KeyZ' && (e.ctrlKey || e.metaKey))) {
+            const env = useEditorEnvironmentStore.getState();
+            const pArea = usePlayerStore.getState().currentAreaId;
+            const cur = env.overrides[pArea]?.pbrPatches ?? [];
+            if (e.code === 'Delete' || e.code === 'Backspace') {
+              e.preventDefault();
+              env.setOverride(pArea, { pbrPatches: cur.filter((q) => q.id !== patchSel) });
+              usePbrPatchEditStore.getState().select(null);
+              return;
+            }
+            if (e.code === 'KeyD' && e.shiftKey) {
+              e.preventDefault();
+              const src = cur.find((q) => q.id === patchSel);
+              if (src) {
+                const id = `patch_${Date.now().toString(36)}`;
+                env.setOverride(pArea, { pbrPatches: [...cur, { ...src, id, x: src.x + 10, z: src.z + 10 }] });
+                usePbrPatchEditStore.getState().select(id);
+              }
+              return;
+            }
+            if (e.code === 'KeyW') { usePbrPatchEditStore.getState().setMode('translate'); return; }
+            if (e.code === 'KeyE') { usePbrPatchEditStore.getState().setMode('rotate'); return; }
+            if (e.code === 'Escape') { usePbrPatchEditStore.getState().select(null); return; }
+          }
           if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             // Prefer undoing terrain sculpt/paint/region edits, else fall back to placement undo.

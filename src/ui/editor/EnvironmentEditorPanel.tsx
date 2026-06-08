@@ -7,6 +7,7 @@ import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
 import { TEXTURE_SETS } from '../../game/world/textureLibrary';
 import { MATERIAL_SETS } from '../../game/world/gltfMaterial';
+import { usePbrPatchEditStore } from '../../stores/pbrPatchEditStore';
 import { TerrainToolsBar } from './TerrainToolsBar';
 
 // Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
@@ -52,23 +53,29 @@ const TextRow = ({ label, value, placeholder, onChange }: { label: string; value
   </label>
 );
 
-// Reusable thumbnail grid of texture sets. `onPick` receives the chosen set; `activeKey` highlights.
+// Reusable, searchable thumbnail grid of texture sets. `onPick` receives the chosen set; `activeKey`
+// highlights the current one. A search box lets you switch between the ~100 textures at any time.
 const TextureSetGrid = ({ activeKey, onPick }: { activeKey?: string; onPick: (s: typeof TEXTURE_SETS[number]) => void }) => {
+  const [q, setQ] = useState('');
   if (TEXTURE_SETS.length === 0) {
-    return <p className="rounded bg-slate-900/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-500">Drop PBR maps into <code className="text-slate-400">src/assets/textures/</code> (e.g. <code className="text-slate-400">grass_albedo.jpg</code>, <code className="text-slate-400">grass_normal.jpg</code>) — they appear here automatically. See that folder's README for naming.</p>;
+    return <p className="rounded bg-slate-900/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-500">Drop PBR maps into <code className="text-slate-400">src/assets/textures/</code> (e.g. <code className="text-slate-400">grass_diff_4k.jpg</code>, <code className="text-slate-400">grass_nor_gl_4k.jpg</code>) — they appear here automatically.</p>;
   }
+  const filtered = q.trim() ? TEXTURE_SETS.filter((s) => s.label.toLowerCase().includes(q.trim().toLowerCase())) : TEXTURE_SETS;
   return (
-    <div className="grid max-h-44 grid-cols-3 gap-1 overflow-auto rounded bg-slate-950/50 p-1">
-      {TEXTURE_SETS.map((s) => {
-        const active = !!activeKey && (activeKey === s.albedoKey || activeKey === s.heightKey);
-        return (
-          <button key={s.id} onClick={() => onPick(s)} title={s.label} className={`group relative overflow-hidden rounded border ${active ? 'border-cyan-400' : 'border-slate-700 hover:border-slate-500'}`}>
-            <img src={s.thumbUrl} loading="lazy" alt={s.label} className="h-14 w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[9px] text-slate-200">{s.label}</span>
-            <span className="absolute right-0.5 top-0.5 rounded bg-black/60 px-0.5 text-[8px] tracking-tight text-cyan-200">{[s.albedoKey && 'A', s.normalKey && 'N', s.roughnessKey && 'R', s.aoKey && 'O', s.heightKey && 'H'].filter(Boolean).join('')}</span>
-          </button>
-        );
-      })}
+    <div className="space-y-1">
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`🔍 search ${TEXTURE_SETS.length} textures…`} className={`w-full ${inp}`} />
+      <div className="grid max-h-52 grid-cols-3 gap-1 overflow-auto rounded bg-slate-950/50 p-1">
+        {filtered.map((s) => {
+          const active = !!activeKey && (activeKey === s.albedoKey || activeKey === s.heightKey);
+          return (
+            <button key={s.id} onClick={() => onPick(s)} title={s.label} className={`group relative overflow-hidden rounded border ${active ? 'border-cyan-400 ring-1 ring-cyan-400' : 'border-slate-700 hover:border-slate-400'}`}>
+              <img src={s.thumbUrl} loading="lazy" alt={s.label} className="h-16 w-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[9px] text-slate-100">{s.label}</span>
+            </button>
+          );
+        })}
+        {filtered.length === 0 && <p className="col-span-3 px-2 py-1 text-[10px] text-slate-500">No texture matches “{q}”.</p>}
+      </div>
     </div>
   );
 };
@@ -122,28 +129,41 @@ const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround'
 
 // Placeable PBR patches/decals — overlapping textured blocks (size / position / rotation / scale).
 const PbrPatchControls = ({ patches, setPatches }: { patches: PbrPatch[]; setPatches: (p: PbrPatch[]) => void }) => {
-  const add = () => setPatches([...patches, { id: `patch_${Date.now().toString(36)}`, x: 0, z: 0, sizeX: 20, sizeZ: 20, rotationDeg: 0, repeat: 4 }]);
+  const [count, setCount] = useState(1);
+  const selectedId = usePbrPatchEditStore((s) => s.selectedId);
+  const newPatch = (i: number, base?: PbrPatch): PbrPatch => ({
+    id: `patch_${Date.now().toString(36)}${i}`,
+    albedoKey: base?.albedoKey, normalKey: base?.normalKey, gltfMaterialUrl: base?.gltfMaterialUrl,
+    x: (base?.x ?? 0) + i * 12, z: (base?.z ?? 0) + (base ? 12 : 0), sizeX: base?.sizeX ?? 20, sizeZ: base?.sizeZ ?? 20,
+    rotationDeg: base?.rotationDeg ?? 0, repeat: base?.repeat ?? 4,
+  });
+  const addN = () => { const next = [...patches]; for (let i = 0; i < Math.max(1, count); i++) next.push(newPatch(i)); setPatches(next); };
+  const dup = (i: number) => { const c = newPatch(1, patches[i]); setPatches([...patches, c]); usePbrPatchEditStore.getState().select(c.id); };
   const setP = (i: number, p: Partial<PbrPatch>) => setPatches(patches.map((q, j) => (j === i ? { ...q, ...p } : q)));
   return (
     <div className="rounded-lg border border-amber-700/40 bg-slate-900/60 p-2">
-      <div className="mb-1 flex items-center justify-between">
+      <div className="mb-1 flex flex-wrap items-center gap-1">
         <span className={lbl}>🧩 PBR patches · {patches.length}</span>
-        <button onClick={add} className="rounded-md border border-emerald-700/50 bg-emerald-700/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-700/30">+ Patch</button>
+        <label className="ml-auto flex items-center gap-1 text-[10px] text-slate-400">×<input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Math.max(1, parseInt(e.target.value, 10) || 1))} className={`w-12 ${inp}`} /></label>
+        <button onClick={addN} className="rounded-md border border-emerald-700/50 bg-emerald-700/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-700/30">+ Add</button>
       </div>
-      {patches.length === 0 && <p className="text-[10px] text-slate-500">Overlapping textured blocks on top of the ground. Add one, pick a texture, then set its size / position / rotation / tiling.</p>}
+      <p className="mb-1 text-[10px] text-slate-500">Stack different PBR blocks on the ground. In 3D: click a block to select, drag the gizmo to move (W) / rotate (E), Shift+D duplicate, Del delete.</p>
       {patches.map((p, i) => (
-        <div key={p.id} className="mt-1 space-y-1 rounded bg-slate-950/40 p-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-slate-400">Patch {i}{p.albedoKey ? ` · ${p.albedoKey.split('/').pop()}` : ''}</span>
-            <button onClick={() => setPatches(patches.filter((_, j) => j !== i))} className="rounded px-1 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>
+        <div key={p.id} className={`mt-1 space-y-1 rounded p-1 ${selectedId === p.id ? 'bg-cyan-900/30 ring-1 ring-cyan-500/50' : 'bg-slate-950/40'}`}>
+          <div className="flex items-center gap-1">
+            <button onClick={() => usePbrPatchEditStore.getState().select(p.id)} className="flex-1 text-left text-[10px] text-slate-300 hover:text-cyan-200">Patch {i}{p.albedoKey ? ` · ${p.albedoKey.split('/').pop()}` : ''}{selectedId === p.id ? ' ◀ selected' : ''}</button>
+            <button onClick={() => dup(i)} className="rounded px-1 text-[10px] text-emerald-300 hover:bg-emerald-700/30" title="Duplicate">⧉</button>
+            <button onClick={() => { setPatches(patches.filter((_, j) => j !== i)); if (selectedId === p.id) usePbrPatchEditStore.getState().select(null); }} className="rounded px-1 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>
           </div>
           <TextureSetGrid activeKey={p.albedoKey} onPick={(set) => setP(i, { albedoKey: set.albedoKey, normalKey: set.normalKey, gltfMaterialUrl: undefined })} />
-          <Slider label="Pos X" value={p.x} min={-250} max={250} step={1} onChange={(v) => setP(i, { x: v })} />
-          <Slider label="Pos Z" value={p.z} min={-250} max={250} step={1} onChange={(v) => setP(i, { z: v })} />
-          <Slider label="Size X" value={p.sizeX} min={1} max={300} step={1} onChange={(v) => setP(i, { sizeX: v })} />
-          <Slider label="Size Z" value={p.sizeZ} min={1} max={300} step={1} onChange={(v) => setP(i, { sizeZ: v })} />
-          <Slider label="Rotation°" value={p.rotationDeg} min={0} max={360} step={5} onChange={(v) => setP(i, { rotationDeg: v })} />
-          <Slider label="Tiling / scale" value={p.repeat} min={1} max={48} step={1} onChange={(v) => setP(i, { repeat: v })} />
+          <div className="grid grid-cols-2 gap-x-2">
+            <Slider label="Pos X" value={p.x} min={-250} max={250} step={1} onChange={(v) => setP(i, { x: v })} />
+            <Slider label="Pos Z" value={p.z} min={-250} max={250} step={1} onChange={(v) => setP(i, { z: v })} />
+            <Slider label="Size X" value={p.sizeX} min={1} max={300} step={1} onChange={(v) => setP(i, { sizeX: v })} />
+            <Slider label="Size Z" value={p.sizeZ} min={1} max={300} step={1} onChange={(v) => setP(i, { sizeZ: v })} />
+            <Slider label="Rotation°" value={p.rotationDeg} min={0} max={360} step={5} onChange={(v) => setP(i, { rotationDeg: v })} />
+            <Slider label="Tiling" value={p.repeat} min={1} max={48} step={1} onChange={(v) => setP(i, { repeat: v })} />
+          </div>
         </div>
       ))}
     </div>
