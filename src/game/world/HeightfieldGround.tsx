@@ -116,6 +116,13 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   const splat = useTerrainSplat(env, cfg, img, sculptRef, onCommitWeights);
 
   const [colliderV, setColliderV] = useState(0);
+  // Debounce the trimesh collider rebuild: the visual mesh updates live with `geom`, but the RigidBody
+  // only remounts ~250ms after the last param change, so dragging a slider doesn't rebuild every tick.
+  const [colliderGeomId, setColliderGeomId] = useState(geom.uuid);
+  useEffect(() => {
+    const t = setTimeout(() => setColliderGeomId(geom.uuid), 250);
+    return () => clearTimeout(t);
+  }, [geom.uuid]);
   const draggingRef = useRef(false);
   const cursorRef = useRef<Mesh>(null);
 
@@ -232,7 +239,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
     <>
       {/* Key on the geometry uuid (+ a manual bump) so the trimesh collider rebuilds whenever the
           surface changes (param edits, sculpt commit) — keeping collision aligned with the visual. */}
-      <RigidBody key={`${geom.uuid}_${colliderV}`} type="fixed" colliders="trimesh">
+      <RigidBody key={`${colliderGeomId}_${colliderV}`} type="fixed" colliders="trimesh">
         {/* Collider + (when LOD is off / sculpting) the visible surface. */}
         <mesh geometry={geom} material={splatMat ?? undefined} visible={!showLod} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
           {matChild}

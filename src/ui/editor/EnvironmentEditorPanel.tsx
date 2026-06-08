@@ -186,6 +186,10 @@ const PbrPatchControls = ({ patches, setPatches }: { patches: PbrPatch[]; setPat
             <Slider label="Rotation°" value={p.rotationDeg} min={0} max={360} step={5} onChange={(v) => setP(i, { rotationDeg: v })} />
             <Slider label="Tiling" value={p.repeat} min={1} max={48} step={1} onChange={(v) => setP(i, { repeat: v })} />
           </div>
+          <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <input type="checkbox" checked={p.conform !== false} onChange={(e) => setP(i, { conform: e.target.checked })} className="accent-cyan-400" />
+            <span>Conform to terrain (drape over heightfield)</span>
+          </label>
         </div>
       ))}
     </div>
@@ -376,9 +380,16 @@ export const EnvironmentEditorPanel = () => {
         <div className="rounded-lg border border-cyan-700/40 bg-slate-900/60 p-2">
           <div className="mb-1 flex items-center justify-between">
             <span className={lbl}>🏔 Terrain tools</span>
-            {env.groundType !== 'heightfield' && (
-              <button onClick={() => patch({ groundType: 'heightfield' })} className="rounded-md border border-cyan-700/50 bg-cyan-700/25 px-2 py-0.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-700/35">Enable heightfield</button>
-            )}
+            <div className="flex gap-1">
+              {env.groundType !== 'heightfield' && (
+                <button onClick={() => patch({ groundType: 'heightfield' })} className="rounded-md border border-cyan-700/50 bg-cyan-700/25 px-2 py-0.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-700/35">Enable heightfield</button>
+              )}
+              <button
+                onClick={() => patch({ groundType: 'heightfield', terrain: { ...env.terrain, amplitude: 0, flattenRadius: 0, heightmapAmplitude: 0, splat: { ...env.terrain.splat, enabled: true, layers: env.terrain.splat?.layers?.length ? env.terrain.splat.layers : [{ repeat: 8 }] } } })}
+                title="Flat walkable ground with per-region splat materials"
+                className="rounded-md border border-amber-700/50 bg-amber-700/25 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-700/35"
+              >Flat ground + regions</button>
+            </div>
           </div>
           <TerrainToolsBar layerCount={(env.terrain.splat?.layers ?? []).length} onResetSculpt={() => patch({ terrain: { ...env.terrain, sculpt: undefined } })} />
           {env.groundType !== 'heightfield' && (

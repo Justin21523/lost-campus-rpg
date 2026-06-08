@@ -28,6 +28,7 @@ export interface PbrPatch {
   rotationDeg: number;      // block rotation about Y
   repeat: number;           // texture tiling / scale within the block
   y?: number;               // height above the ground, default 0.05
+  conform?: boolean;        // drape over heightfield terrain (default true); flat otherwise
 }
 
 // Heightfield terrain (Phase 98c) — parametric fBm noise + optional grayscale heightmap image.

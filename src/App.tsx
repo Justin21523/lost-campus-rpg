@@ -259,7 +259,10 @@ const App: React.FC = () => {
             if (e.code === 'KeyR') { usePbrPatchEditStore.getState().setMode('scale'); return; }
             if (e.code === 'Escape') { usePbrPatchEditStore.getState().select(null); return; }
           }
-          if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
+          if ((e.code === 'KeyZ' && e.shiftKey && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyY' && (e.ctrlKey || e.metaKey))) {
+            e.preventDefault();
+            useTerrainHistoryStore.getState().redo(); // redo terrain edits
+          } else if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             // Prefer undoing terrain sculpt/paint/region edits, else fall back to placement undo.
             if (!useTerrainHistoryStore.getState().undo()) useSceneEditStore.getState().undo();
