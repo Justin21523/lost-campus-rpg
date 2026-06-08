@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { resolveAreaEnvironment } from '../../game/environment/resolveAreaEnvironment';
-import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type LockTime } from '../../types/environmentOverride';
+import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type GroundType, type LockTime } from '../../types/environmentOverride';
 import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
 
@@ -17,6 +17,10 @@ const BG_MODES: { id: BackgroundMode; label: string }[] = [
   { id: 'dynamic', label: '🕓 Dynamic day/night' },
 ];
 const LOCK_TIMES: LockTime[] = ['none', 'dawn', 'day', 'evening', 'night'];
+const GROUND_TYPES: { id: GroundType; label: string }[] = [
+  { id: 'default', label: '🧱 Default (GLB tiles + colour)' },
+  { id: 'flatPbr', label: '🟫 Flat PBR plane' },
+];
 
 const lbl = 'text-[10px] font-bold uppercase tracking-wider text-cyan-300';
 const inp = 'rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-100';
@@ -34,6 +38,13 @@ const ColorRow = ({ label, value, onChange }: { label: string; value: string; on
     <span className="w-28 shrink-0">{label}</span>
     <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-6 w-10 rounded bg-transparent" />
     <input value={value} onChange={(e) => onChange(e.target.value)} className={`w-24 ${inp}`} />
+  </label>
+);
+
+const TextRow = ({ label, value, placeholder, onChange }: { label: string; value: string; placeholder?: string; onChange: (v: string) => void }) => (
+  <label className="flex items-center gap-2 text-[11px] text-slate-300">
+    <span className="w-20 shrink-0">{label}</span>
+    <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`flex-1 ${inp}`} />
   </label>
 );
 
@@ -148,6 +159,34 @@ export const EnvironmentEditorPanel = () => {
         <Slider label="Ambient ×" value={env.ambientIntensity ?? 1} min={0} max={2} step={0.05} onChange={(v) => patch({ ambientIntensity: v })} />
         <Slider label="Directional ×" value={env.directionalIntensity ?? 1} min={0} max={2} step={0.05} onChange={(v) => patch({ directionalIntensity: v })} />
         <ColorRow label="Ground catch" value={env.groundCatchColor} onChange={(v) => patch({ groundCatchColor: v })} />
+      </div>
+
+      {/* Ground surface (Phase 98b) */}
+      <div className="space-y-1 rounded-lg border border-slate-700 bg-slate-900/40 p-2">
+        <span className={lbl}>Ground surface</span>
+        <div className="grid grid-cols-2 gap-1">
+          {GROUND_TYPES.map((t) => (
+            <button key={t.id} onClick={() => patch({ groundType: t.id })} className={`rounded px-2 py-1 text-[11px] ${env.groundType === t.id ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>{t.label}</button>
+          ))}
+        </div>
+        {env.groundType === 'flatPbr' && (() => {
+          const pg = env.pbrGround;
+          const setPg = (p: Partial<typeof pg>) => patch({ pbrGround: { ...pg, ...p } });
+          return (
+            <div className="mt-1 space-y-1">
+              <TextRow label="Albedo" value={pg.albedoUrl ?? ''} placeholder="/textures/grass_albedo.jpg" onChange={(v) => setPg({ albedoUrl: v || undefined })} />
+              <TextRow label="Normal" value={pg.normalUrl ?? ''} placeholder="/textures/grass_normal.jpg" onChange={(v) => setPg({ normalUrl: v || undefined })} />
+              <TextRow label="Roughness" value={pg.roughnessUrl ?? ''} placeholder="/textures/grass_rough.jpg" onChange={(v) => setPg({ roughnessUrl: v || undefined })} />
+              <TextRow label="AO" value={pg.aoUrl ?? ''} placeholder="/textures/grass_ao.jpg" onChange={(v) => setPg({ aoUrl: v || undefined })} />
+              <Slider label="Tiling" value={pg.repeat} min={1} max={64} step={1} onChange={(v) => setPg({ repeat: v })} />
+              <Slider label="Normal scale" value={pg.normalScale} min={0} max={3} step={0.05} onChange={(v) => setPg({ normalScale: v })} />
+              <Slider label="Roughness" value={pg.roughness} min={0} max={1} step={0.05} onChange={(v) => setPg({ roughness: v })} />
+              <Slider label="Metalness" value={pg.metalness} min={0} max={1} step={0.05} onChange={(v) => setPg({ metalness: v })} />
+              <ColorRow label="Tint" value={pg.tint} onChange={(v) => setPg({ tint: v })} />
+              <p className="text-[10px] leading-relaxed text-slate-600">Put PBR maps in <code className="text-slate-400">public/textures/</code> and reference <code className="text-slate-400">/textures/&lt;name&gt;</code>; remote URLs also work. A bad/empty URL just shows the tint colour.</p>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Actions */}
