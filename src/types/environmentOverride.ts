@@ -49,7 +49,8 @@ export interface TerrainSculptData {
 export interface TerrainSplatLayer {
   albedoKey?: string;       // image texture-library key OR url
   gltfMaterialUrl?: string; // OR a GLB material (its base-colour map is used)
-  repeat?: number;          // tiling, default 8
+  repeat?: number;          // tiling / scale, default 8
+  rotationDeg?: number;     // UV rotation in degrees, default 0
 }
 
 export interface TerrainSplatConfig {

@@ -155,7 +155,8 @@ const SplatControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain']; s
                   ))}
                 </div>
               )}
-              <Slider label="Tiling" value={l.repeat ?? 8} min={1} max={64} step={1} onChange={(v) => setLayer(i, { repeat: v })} />
+              <Slider label="Tiling / scale" value={l.repeat ?? 8} min={1} max={64} step={1} onChange={(v) => setLayer(i, { repeat: v })} />
+              <Slider label="Rotation°" value={l.rotationDeg ?? 0} min={0} max={360} step={5} onChange={(v) => setLayer(i, { rotationDeg: v })} />
             </div>
           ))}
           {mode === 'auto' && (

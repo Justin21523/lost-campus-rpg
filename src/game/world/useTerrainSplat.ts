@@ -78,8 +78,9 @@ export function useTerrainSplat(
   useEffect(() => () => weights.tex.dispose(), [weights]);
 
   const repeats = useMemo(() => layers.slice(0, 4).map((l) => l.repeat ?? 8), [layers]);
+  const rotations = useMemo(() => layers.slice(0, 4).map((l) => ((l.rotationDeg ?? 0) * Math.PI) / 180), [layers]);
   const material = useSplatMaterial({
-    layers: layerTex, repeats, weights: weights.tex, count,
+    layers: layerTex, repeats, rotations, weights: weights.tex, count,
     tint: env.pbrGround.tint, roughness: env.pbrGround.roughness, metalness: env.pbrGround.metalness,
   });
 
