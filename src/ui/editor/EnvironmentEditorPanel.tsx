@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import { usePlayerStore } from '../../stores/playerStore';
+import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
+import { resolveAreaEnvironment } from '../../game/environment/resolveAreaEnvironment';
+import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type LockTime } from '../../types/environmentOverride';
+import { SEED_AREAS } from '../../data/areas';
+import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
+
+// Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
+// locked time-of-day, plus a global default mode. Everything writes to editorEnvironmentStore and is
+// read live by EnvironmentBackdrop + DynamicAmbience, so changes show in the scene immediately.
+
+const BG_MODES: { id: BackgroundMode; label: string }[] = [
+  { id: 'sky', label: '☀ Sky dome' },
+  { id: 'gradient', label: '▤ Gradient' },
+  { id: 'solid', label: '■ Solid' },
+  { id: 'dynamic', label: '🕓 Dynamic day/night' },
+];
+const LOCK_TIMES: LockTime[] = ['none', 'dawn', 'day', 'evening', 'night'];
+
+const lbl = 'text-[10px] font-bold uppercase tracking-wider text-cyan-300';
+const inp = 'rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-100';
+
+const Slider = ({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) => (
+  <label className="flex items-center gap-2 text-[11px] text-slate-300">
+    <span className="w-28 shrink-0">{label}</span>
+    <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} className="flex-1 accent-cyan-400" />
+    <span className="w-12 shrink-0 text-right tabular-nums text-slate-400">{value.toFixed(step < 1 ? 2 : 0)}</span>
+  </label>
+);
+
+const ColorRow = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
+  <label className="flex items-center gap-2 text-[11px] text-slate-300">
+    <span className="w-28 shrink-0">{label}</span>
+    <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-6 w-10 rounded bg-transparent" />
+    <input value={value} onChange={(e) => onChange(e.target.value)} className={`w-24 ${inp}`} />
+  </label>
+);
+
+export const EnvironmentEditorPanel = () => {
+  const currentAreaId = usePlayerStore((s) => s.currentAreaId);
+  const overrides = useEditorEnvironmentStore((s) => s.overrides);
+  const defaultMode = useEditorEnvironmentStore((s) => s.defaultMode);
+  const setOverride = useEditorEnvironmentStore((s) => s.setOverride);
+  const resetArea = useEditorEnvironmentStore((s) => s.resetArea);
+  const setDefaultMode = useEditorEnvironmentStore((s) => s.setDefaultMode);
+
+  const areas = (() => {
+    const map = new Map<string, string>();
+    SEED_AREAS.forEach((a) => map.set(a.id, a.name));
+    getGeneratedAreas().forEach((a) => { if (!map.has(a.id)) map.set(a.id, a.name ?? a.id); });
+    return [...map.entries()].map(([id, name]) => ({ id, name }));
+  })();
+
+  const [areaId, setAreaId] = useState<string>(currentAreaId);
+  const env = resolveAreaEnvironment(areaId);
+  const patch = (p: Parameters<typeof setOverride>[1]) => setOverride(areaId, p);
+
+  return (
+    <div className="space-y-3 text-xs">
+      {/* Global default */}
+      <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 p-2">
+        <span className={lbl}>Global default</span>
+        <div className="flex gap-1">
+          {(['stableSky', 'dynamic'] as const).map((m) => (
+            <button key={m} onClick={() => setDefaultMode(m)} className={`rounded px-2 py-1 text-[11px] ${defaultMode === m ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>
+              {m === 'stableSky' ? 'Stable Sky (recommended)' : 'Dynamic day/night'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Area picker */}
+      <div className="flex items-center gap-2">
+        <span className={lbl}>Area</span>
+        <select value={areaId} onChange={(e) => setAreaId(e.target.value)} className={`flex-1 ${inp}`}>
+          {areas.map((a) => <option key={a.id} value={a.id}>{a.name}{a.id === currentAreaId ? ' ◀ here' : ''}</option>)}
+        </select>
+        {overrides[areaId] ? <span className="rounded bg-emerald-700/30 px-1.5 py-0.5 text-[10px] text-emerald-200">overridden</span> : <span className="rounded bg-slate-700/50 px-1.5 py-0.5 text-[10px] text-slate-400">default</span>}
+      </div>
+      {env.isIndoor && <p className="rounded bg-amber-900/30 px-2 py-1 text-[11px] text-amber-200">This is an indoor area — it keeps its own interior look (no sky). Settings below have limited effect.</p>}
+
+      {/* Background mode */}
+      <div>
+        <span className={lbl}>Background</span>
+        <div className="mt-1 grid grid-cols-2 gap-1">
+          {BG_MODES.map((m) => (
+            <button key={m.id} onClick={() => patch({ backgroundMode: m.id })} className={`rounded px-2 py-1 text-[11px] ${env.backgroundMode === m.id ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>{m.label}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Sky controls */}
+      {env.backgroundMode === 'sky' && (
+        <div className="space-y-1 rounded-lg border border-slate-700 bg-slate-900/40 p-2">
+          <span className={lbl}>Sky</span>
+          <Slider label="Sun elevation°" value={env.sunElevationDeg} min={-5} max={90} step={1} onChange={(v) => patch({ sunElevationDeg: v })} />
+          <Slider label="Sun azimuth°" value={env.sunAzimuthDeg} min={0} max={360} step={1} onChange={(v) => patch({ sunAzimuthDeg: v })} />
+          <Slider label="Turbidity" value={env.turbidity} min={0} max={20} step={0.5} onChange={(v) => patch({ turbidity: v })} />
+          <Slider label="Rayleigh" value={env.rayleigh} min={0} max={4} step={0.1} onChange={(v) => patch({ rayleigh: v })} />
+        </div>
+      )}
+
+      {/* Gradient controls */}
+      {env.backgroundMode === 'gradient' && (
+        <div className="space-y-1 rounded-lg border border-slate-700 bg-slate-900/40 p-2">
+          <span className={lbl}>Gradient</span>
+          <ColorRow label="Top" value={env.gradientTop} onChange={(v) => patch({ gradientTop: v })} />
+          <ColorRow label="Bottom" value={env.gradientBottom} onChange={(v) => patch({ gradientBottom: v })} />
+        </div>
+      )}
+
+      {/* Solid control */}
+      {env.backgroundMode === 'solid' && (
+        <div className="space-y-1 rounded-lg border border-slate-700 bg-slate-900/40 p-2">
+          <span className={lbl}>Solid colour</span>
+          <ColorRow label="Background" value={env.solidColor} onChange={(v) => patch({ solidColor: v })} />
+        </div>
+      )}
+
+      {/* Locked time-of-day */}
+      <div className="flex items-center gap-2">
+        <span className={lbl}>Lock time</span>
+        <select value={env.lockTimeOfDay} onChange={(e) => patch({ lockTimeOfDay: e.target.value as LockTime })} className={inp}>
+          {LOCK_TIMES.map((t) => <option key={t} value={t}>{t === 'none' ? 'follow clock' : t}</option>)}
+        </select>
+        <span className="text-[10px] text-slate-500">pin lighting so it never darkens</span>
+      </div>
+
+      {/* Fog */}
+      <div className="space-y-1 rounded-lg border border-slate-700 bg-slate-900/40 p-2">
+        <label className="flex items-center gap-2 text-[11px] text-slate-300">
+          <input type="checkbox" checked={env.fogEnabled} onChange={(e) => patch({ fogEnabled: e.target.checked })} className="accent-cyan-400" />
+          <span className={lbl}>Fog enabled</span>
+        </label>
+        {env.fogEnabled && (
+          <>
+            <ColorRow label="Fog colour" value={env.fogColor ?? env.gradientBottom} onChange={(v) => patch({ fogColor: v })} />
+            <Slider label="Fog near" value={env.fogNear ?? 60} min={0} max={400} step={1} onChange={(v) => patch({ fogNear: v })} />
+            <Slider label="Fog far" value={env.fogFar ?? 185} min={10} max={800} step={1} onChange={(v) => patch({ fogFar: v })} />
+          </>
+        )}
+      </div>
+
+      {/* Lighting + ground */}
+      <div className="space-y-1 rounded-lg border border-slate-700 bg-slate-900/40 p-2">
+        <span className={lbl}>Lighting & ground</span>
+        <Slider label="Ambient ×" value={env.ambientIntensity ?? 1} min={0} max={2} step={0.05} onChange={(v) => patch({ ambientIntensity: v })} />
+        <Slider label="Directional ×" value={env.directionalIntensity ?? 1} min={0} max={2} step={0.05} onChange={(v) => patch({ directionalIntensity: v })} />
+        <ColorRow label="Ground catch" value={env.groundCatchColor} onChange={(v) => patch({ groundCatchColor: v })} />
+      </div>
+
+      {/* Actions */}
+      <div className="flex gap-2 pt-1">
+        <button onClick={() => patch({ ...DEFAULT_STABLE_OVERRIDE })} className="flex-1 rounded-md border border-cyan-700/50 bg-cyan-700/20 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-700/30">☀ Apply stable preset</button>
+        <button onClick={() => resetArea(areaId)} className="flex-1 rounded-md border border-red-700/50 bg-red-700/20 px-3 py-1.5 text-[11px] font-semibold text-red-100 hover:bg-red-700/30">↺ Reset this area</button>
+      </div>
+      <p className="text-[10px] leading-relaxed text-slate-600">Changes apply live to the current scene (and preview in Edit Mode). Stored per area + saved with project export / data folder. Indoor areas keep their interior look. Use "Global default → Dynamic" to revert all un-overridden areas to the original day/night cycle.</p>
+    </div>
+  );
+};
