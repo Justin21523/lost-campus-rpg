@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
-import { resolveAreaEnvironment } from '../../game/environment/resolveAreaEnvironment';
+import { resolveAreaEnvironment, type ResolvedEnvironment } from '../../game/environment/resolveAreaEnvironment';
 import { DEFAULT_STABLE_OVERRIDE, type BackgroundMode, type GroundType, type LockTime } from '../../types/environmentOverride';
 import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
@@ -21,6 +21,7 @@ const LOCK_TIMES: LockTime[] = ['none', 'dawn', 'day', 'evening', 'night'];
 const GROUND_TYPES: { id: GroundType; label: string }[] = [
   { id: 'default', label: '🧱 Default (GLB tiles + colour)' },
   { id: 'flatPbr', label: '🟫 Flat PBR plane' },
+  { id: 'heightfield', label: '⛰ Heightfield (undulating)' },
 ];
 
 const lbl = 'text-[10px] font-bold uppercase tracking-wider text-cyan-300';
@@ -47,6 +48,84 @@ const TextRow = ({ label, value, placeholder, onChange }: { label: string; value
     <span className="w-20 shrink-0">{label}</span>
     <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`flex-1 ${inp}`} />
   </label>
+);
+
+// Reusable thumbnail grid of texture sets. `onPick` receives the chosen set; `activeKey` highlights.
+const TextureSetGrid = ({ activeKey, onPick }: { activeKey?: string; onPick: (s: typeof TEXTURE_SETS[number]) => void }) => {
+  if (TEXTURE_SETS.length === 0) {
+    return <p className="rounded bg-slate-900/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-500">Drop PBR maps into <code className="text-slate-400">src/assets/textures/</code> (e.g. <code className="text-slate-400">grass_albedo.jpg</code>, <code className="text-slate-400">grass_normal.jpg</code>) — they appear here automatically. See that folder's README for naming.</p>;
+  }
+  return (
+    <div className="grid max-h-44 grid-cols-3 gap-1 overflow-auto rounded bg-slate-950/50 p-1">
+      {TEXTURE_SETS.map((s) => {
+        const active = !!activeKey && (activeKey === s.albedoKey || activeKey === s.heightKey);
+        return (
+          <button key={s.id} onClick={() => onPick(s)} title={s.label} className={`group relative overflow-hidden rounded border ${active ? 'border-cyan-400' : 'border-slate-700 hover:border-slate-500'}`}>
+            <img src={s.thumbUrl} loading="lazy" alt={s.label} className="h-14 w-full object-cover" />
+            <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[9px] text-slate-200">{s.label}</span>
+            <span className="absolute right-0.5 top-0.5 rounded bg-black/60 px-0.5 text-[8px] tracking-tight text-cyan-200">{[s.albedoKey && 'A', s.normalKey && 'N', s.roughnessKey && 'R', s.aoKey && 'O', s.heightKey && 'H'].filter(Boolean).join('')}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+// Shared PBR-surface controls (texture-set picker + tiling/normal/roughness/tint + advanced URLs),
+// used by both the flat-PBR ground and the heightfield terrain surface.
+const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround']; setPg: (p: Partial<ResolvedEnvironment['pbrGround']>) => void }) => {
+  const applySet = (s: typeof TEXTURE_SETS[number]) => setPg({ albedoUrl: s.albedoKey, normalUrl: s.normalKey, roughnessUrl: s.roughnessKey, aoUrl: s.aoKey });
+  const clearMaps = () => setPg({ albedoUrl: undefined, normalUrl: undefined, roughnessUrl: undefined, aoUrl: undefined });
+  return (
+    <div className="mt-1 space-y-1">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] text-slate-400">Surface texture · {TEXTURE_SETS.length}</span>
+        <button onClick={clearMaps} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear maps</button>
+      </div>
+      <TextureSetGrid activeKey={pg.albedoUrl} onPick={applySet} />
+      <Slider label="Tiling" value={pg.repeat} min={1} max={64} step={1} onChange={(v) => setPg({ repeat: v })} />
+      <Slider label="Normal scale" value={pg.normalScale} min={0} max={3} step={0.05} onChange={(v) => setPg({ normalScale: v })} />
+      <Slider label="Roughness" value={pg.roughness} min={0} max={1} step={0.05} onChange={(v) => setPg({ roughness: v })} />
+      <Slider label="Metalness" value={pg.metalness} min={0} max={1} step={0.05} onChange={(v) => setPg({ metalness: v })} />
+      <ColorRow label="Tint" value={pg.tint} onChange={(v) => setPg({ tint: v })} />
+      <details className="rounded bg-slate-900/40 px-2 py-1">
+        <summary className="cursor-pointer text-[10px] text-slate-400">Advanced — manual URLs / remote</summary>
+        <div className="mt-1 space-y-1">
+          <TextRow label="Albedo" value={pg.albedoUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ albedoUrl: v || undefined })} />
+          <TextRow label="Normal" value={pg.normalUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ normalUrl: v || undefined })} />
+          <TextRow label="Roughness" value={pg.roughnessUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ roughnessUrl: v || undefined })} />
+          <TextRow label="AO" value={pg.aoUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ aoUrl: v || undefined })} />
+          <p className="text-[10px] leading-relaxed text-slate-600">Accepts a library key, a <code className="text-slate-400">public/</code> path, or a remote URL. A bad/empty value just shows the tint colour.</p>
+        </div>
+      </details>
+    </div>
+  );
+};
+
+// Heightfield terrain controls — noise shape + optional grayscale heightmap.
+const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain']; setTerrain: (p: Partial<ResolvedEnvironment['terrain']>) => void }) => (
+  <div className="mt-1 space-y-1 rounded bg-slate-900/40 p-2">
+    <span className={lbl}>Terrain shape</span>
+    <Slider label="Patch size" value={t.size} min={50} max={1000} step={10} onChange={(v) => setTerrain({ size: v })} />
+    <Slider label="Resolution" value={t.segments} min={16} max={200} step={1} onChange={(v) => setTerrain({ segments: Math.round(v) })} />
+    <Slider label="Amplitude" value={t.amplitude} min={0} max={30} step={0.5} onChange={(v) => setTerrain({ amplitude: v })} />
+    <Slider label="Frequency" value={t.frequency} min={0.005} max={0.3} step={0.005} onChange={(v) => setTerrain({ frequency: v })} />
+    <Slider label="Octaves" value={t.octaves} min={1} max={5} step={1} onChange={(v) => setTerrain({ octaves: Math.round(v) })} />
+    <Slider label="Seed" value={t.seed} min={1} max={9999} step={1} onChange={(v) => setTerrain({ seed: Math.round(v) })} />
+    <Slider label="Base offset" value={t.baseOffset} min={-20} max={20} step={0.5} onChange={(v) => setTerrain({ baseOffset: v })} />
+    <Slider label="Flatten radius" value={t.flattenRadius} min={0} max={60} step={1} onChange={(v) => setTerrain({ flattenRadius: v })} />
+    <div className="flex items-center justify-between pt-1">
+      <span className="text-[10px] text-slate-400">Heightmap (grayscale)</span>
+      <button onClick={() => setTerrain({ heightmapUrl: undefined, heightmapAmplitude: 0 })} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear</button>
+    </div>
+    <TextureSetGrid activeKey={t.heightmapUrl} onPick={(s) => setTerrain({ heightmapUrl: s.heightKey ?? s.albedoKey, heightmapAmplitude: t.heightmapAmplitude || 4 })} />
+    <Slider label="Heightmap amp" value={t.heightmapAmplitude} min={0} max={30} step={0.5} onChange={(v) => setTerrain({ heightmapAmplitude: v })} />
+    <label className="flex items-center gap-2 text-[11px] text-slate-300">
+      <input type="checkbox" checked={t.heightmapInvert} onChange={(e) => setTerrain({ heightmapInvert: e.target.checked })} className="accent-cyan-400" />
+      <span>Invert heightmap</span>
+    </label>
+    <p className="text-[10px] leading-relaxed text-slate-600">The terrain is the walkable surface (you climb slopes and stand in valleys). Spawn area stays flat via "Flatten radius". A grayscale heightmap (bright = high) drives extra relief when its amplitude &gt; 0.</p>
+  </div>
 );
 
 export const EnvironmentEditorPanel = () => {
@@ -170,52 +249,15 @@ export const EnvironmentEditorPanel = () => {
             <button key={t.id} onClick={() => patch({ groundType: t.id })} className={`rounded px-2 py-1 text-[11px] ${env.groundType === t.id ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>{t.label}</button>
           ))}
         </div>
-        {env.groundType === 'flatPbr' && (() => {
-          const pg = env.pbrGround;
-          const setPg = (p: Partial<typeof pg>) => patch({ pbrGround: { ...pg, ...p } });
-          const applySet = (s: typeof TEXTURE_SETS[number]) => setPg({ albedoUrl: s.albedoKey, normalUrl: s.normalKey, roughnessUrl: s.roughnessKey, aoUrl: s.aoKey });
-          const clearMaps = () => setPg({ albedoUrl: undefined, normalUrl: undefined, roughnessUrl: undefined, aoUrl: undefined });
-          return (
-            <div className="mt-1 space-y-1">
-              {/* Texture-set picker */}
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-slate-400">Texture library · {TEXTURE_SETS.length}</span>
-                <button onClick={clearMaps} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear maps</button>
-              </div>
-              {TEXTURE_SETS.length === 0 ? (
-                <p className="rounded bg-slate-900/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-500">Drop PBR maps into <code className="text-slate-400">src/assets/textures/</code> (e.g. <code className="text-slate-400">grass_albedo.jpg</code>, <code className="text-slate-400">grass_normal.jpg</code>) — they appear here automatically. See that folder's README for naming.</p>
-              ) : (
-                <div className="grid max-h-44 grid-cols-3 gap-1 overflow-auto rounded bg-slate-950/50 p-1">
-                  {TEXTURE_SETS.map((s) => {
-                    const active = !!pg.albedoUrl && pg.albedoUrl === s.albedoKey;
-                    return (
-                      <button key={s.id} onClick={() => applySet(s)} title={s.label} className={`group relative overflow-hidden rounded border ${active ? 'border-cyan-400' : 'border-slate-700 hover:border-slate-500'}`}>
-                        <img src={s.thumbUrl} loading="lazy" alt={s.label} className="h-14 w-full object-cover" />
-                        <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[9px] text-slate-200">{s.label}</span>
-                        <span className="absolute right-0.5 top-0.5 rounded bg-black/60 px-0.5 text-[8px] tracking-tight text-cyan-200">{[s.albedoKey && 'A', s.normalKey && 'N', s.roughnessKey && 'R', s.aoKey && 'O'].filter(Boolean).join('')}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <Slider label="Tiling" value={pg.repeat} min={1} max={64} step={1} onChange={(v) => setPg({ repeat: v })} />
-              <Slider label="Normal scale" value={pg.normalScale} min={0} max={3} step={0.05} onChange={(v) => setPg({ normalScale: v })} />
-              <Slider label="Roughness" value={pg.roughness} min={0} max={1} step={0.05} onChange={(v) => setPg({ roughness: v })} />
-              <Slider label="Metalness" value={pg.metalness} min={0} max={1} step={0.05} onChange={(v) => setPg({ metalness: v })} />
-              <ColorRow label="Tint" value={pg.tint} onChange={(v) => setPg({ tint: v })} />
-              <details className="rounded bg-slate-900/40 px-2 py-1">
-                <summary className="cursor-pointer text-[10px] text-slate-400">Advanced — manual URLs / remote</summary>
-                <div className="mt-1 space-y-1">
-                  <TextRow label="Albedo" value={pg.albedoUrl ?? ''} placeholder="/textures/grass_albedo.jpg" onChange={(v) => setPg({ albedoUrl: v || undefined })} />
-                  <TextRow label="Normal" value={pg.normalUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ normalUrl: v || undefined })} />
-                  <TextRow label="Roughness" value={pg.roughnessUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ roughnessUrl: v || undefined })} />
-                  <TextRow label="AO" value={pg.aoUrl ?? ''} placeholder="key or /url" onChange={(v) => setPg({ aoUrl: v || undefined })} />
-                  <p className="text-[10px] leading-relaxed text-slate-600">Accepts a library key, a <code className="text-slate-400">public/</code> path, or a remote URL. A bad/empty value just shows the tint colour.</p>
-                </div>
-              </details>
-            </div>
-          );
-        })()}
+        {env.groundType === 'flatPbr' && (
+          <PbrSurfaceControls pg={env.pbrGround} setPg={(p) => patch({ pbrGround: { ...env.pbrGround, ...p } })} />
+        )}
+        {env.groundType === 'heightfield' && (
+          <>
+            <TerrainControls t={env.terrain} setTerrain={(p) => patch({ terrain: { ...env.terrain, ...p } })} />
+            <PbrSurfaceControls pg={env.pbrGround} setPg={(p) => patch({ pbrGround: { ...env.pbrGround, ...p } })} />
+          </>
+        )}
       </div>
 
       {/* Actions */}
