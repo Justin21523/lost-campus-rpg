@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { TextureLoader, SRGBColorSpace, NoColorSpace, RepeatWrapping, PlaneGeometry, type Texture } from 'three';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
+import { resolveTextureUrl } from './textureLibrary';
 
 // Phase 98b — optional flat PBR ground: a large three.js plane with a meshStandardMaterial whose maps
 // are referenced by path/URL (drop files in public/textures/). Rendered just above ZoneFloor (which
@@ -32,10 +33,11 @@ export const FlatPbrGround = ({ areaId, size = 1000 }: { areaId: string; size?: 
   const env = resolveAreaEnvironment(areaId);
   const g = env.pbrGround;
 
-  const albedo = useMemo(() => (g.albedoUrl ? loadTex(g.albedoUrl, true) : null), [g.albedoUrl]);
-  const normal = useMemo(() => (g.normalUrl ? loadTex(g.normalUrl, false) : null), [g.normalUrl]);
-  const rough = useMemo(() => (g.roughnessUrl ? loadTex(g.roughnessUrl, false) : null), [g.roughnessUrl]);
-  const ao = useMemo(() => (g.aoUrl ? loadTex(g.aoUrl, false) : null), [g.aoUrl]);
+  // Stored values may be a library key or a literal URL — resolve both to a loadable URL.
+  const albedo = useMemo(() => { const u = resolveTextureUrl(g.albedoUrl); return u ? loadTex(u, true) : null; }, [g.albedoUrl]);
+  const normal = useMemo(() => { const u = resolveTextureUrl(g.normalUrl); return u ? loadTex(u, false) : null; }, [g.normalUrl]);
+  const rough = useMemo(() => { const u = resolveTextureUrl(g.roughnessUrl); return u ? loadTex(u, false) : null; }, [g.roughnessUrl]);
+  const ao = useMemo(() => { const u = resolveTextureUrl(g.aoUrl); return u ? loadTex(u, false) : null; }, [g.aoUrl]);
 
   // Plane geometry with a uv1 set so aoMap works (three r152+ reads the uv1 attribute).
   const geom = useMemo(() => {
