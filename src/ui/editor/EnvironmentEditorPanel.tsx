@@ -8,6 +8,7 @@ import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntim
 import { TEXTURE_SETS } from '../../game/world/textureLibrary';
 import { MATERIAL_SETS } from '../../game/world/gltfMaterial';
 import { usePbrPatchEditStore } from '../../stores/pbrPatchEditStore';
+import { editorSpawn } from '../../stores/sceneEditStore';
 import { TerrainToolsBar } from './TerrainToolsBar';
 
 // Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
@@ -63,6 +64,11 @@ const TextureSetGrid = ({ activeKey, onPick }: { activeKey?: string; onPick: (s:
   const filtered = q.trim() ? TEXTURE_SETS.filter((s) => s.label.toLowerCase().includes(q.trim().toLowerCase())) : TEXTURE_SETS;
   return (
     <div className="space-y-1">
+      {/* Explicit dropdown — switch texture set at any time. */}
+      <select value={activeKey ?? ''} onChange={(e) => { const s = TEXTURE_SETS.find((x) => (x.albedoKey ?? x.id) === e.target.value); if (s) onPick(s); }} className={`w-full ${inp}`}>
+        <option value="">— choose texture ({TEXTURE_SETS.length}) —</option>
+        {TEXTURE_SETS.map((s) => <option key={s.id} value={s.albedoKey ?? s.id}>{s.label}</option>)}
+      </select>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`🔍 search ${TEXTURE_SETS.length} textures…`} className={`w-full ${inp}`} />
       <div className="grid max-h-52 grid-cols-3 gap-1 overflow-auto rounded bg-slate-950/50 p-1">
         {filtered.map((s) => {
@@ -130,14 +136,25 @@ const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround'
 // Placeable PBR patches/decals — overlapping textured blocks (size / position / rotation / scale).
 const PbrPatchControls = ({ patches, setPatches }: { patches: PbrPatch[]; setPatches: (p: PbrPatch[]) => void }) => {
   const [count, setCount] = useState(1);
+  const [newMat, setNewMat] = useState<string>(''); // albedoKey of the texture for newly-added patches
   const selectedId = usePbrPatchEditStore((s) => s.selectedId);
-  const newPatch = (i: number, base?: PbrPatch): PbrPatch => ({
-    id: `patch_${Date.now().toString(36)}${i}`,
-    albedoKey: base?.albedoKey, normalKey: base?.normalKey, gltfMaterialUrl: base?.gltfMaterialUrl,
-    x: (base?.x ?? 0) + i * 12, z: (base?.z ?? 0) + (base ? 12 : 0), sizeX: base?.sizeX ?? 20, sizeZ: base?.sizeZ ?? 20,
-    rotationDeg: base?.rotationDeg ?? 0, repeat: base?.repeat ?? 4,
-  });
-  const addN = () => { const next = [...patches]; for (let i = 0; i < Math.max(1, count); i++) next.push(newPatch(i)); setPatches(next); };
+  const matFor = (albedoKey: string) => TEXTURE_SETS.find((s) => (s.albedoKey ?? s.id) === albedoKey);
+  // New patches spawn at the camera focus (editorSpawn) so they're easy to find, fanned out slightly.
+  const newPatch = (i: number, base?: PbrPatch): PbrPatch => {
+    const set = !base && newMat ? matFor(newMat) : undefined;
+    return {
+      id: `patch_${Date.now().toString(36)}${i}`,
+      albedoKey: base?.albedoKey ?? set?.albedoKey, normalKey: base?.normalKey ?? set?.normalKey, gltfMaterialUrl: base?.gltfMaterialUrl,
+      x: (base?.x ?? editorSpawn.x) + i * 12, z: (base?.z ?? editorSpawn.z) + (base ? 12 : 0), sizeX: base?.sizeX ?? 20, sizeZ: base?.sizeZ ?? 20,
+      rotationDeg: base?.rotationDeg ?? 0, repeat: base?.repeat ?? 4,
+    };
+  };
+  const addN = () => {
+    const added: PbrPatch[] = [];
+    for (let i = 0; i < Math.max(1, count); i++) added.push(newPatch(i));
+    setPatches([...patches, ...added]);
+    usePbrPatchEditStore.getState().select(added[0].id); // auto-select → gizmo appears on the new patch
+  };
   const dup = (i: number) => { const c = newPatch(1, patches[i]); setPatches([...patches, c]); usePbrPatchEditStore.getState().select(c.id); };
   const setP = (i: number, p: Partial<PbrPatch>) => setPatches(patches.map((q, j) => (j === i ? { ...q, ...p } : q)));
   return (
@@ -147,7 +164,12 @@ const PbrPatchControls = ({ patches, setPatches }: { patches: PbrPatch[]; setPat
         <label className="ml-auto flex items-center gap-1 text-[10px] text-slate-400">×<input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Math.max(1, parseInt(e.target.value, 10) || 1))} className={`w-12 ${inp}`} /></label>
         <button onClick={addN} className="rounded-md border border-emerald-700/50 bg-emerald-700/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-700/30">+ Add</button>
       </div>
-      <p className="mb-1 text-[10px] text-slate-500">Stack different PBR blocks on the ground. In 3D: click a block to select, drag the gizmo to move (W) / rotate (E), Shift+D duplicate, Del delete.</p>
+      {/* Pick which texture newly-added patches use (so each add can be a different type). */}
+      <select value={newMat} onChange={(e) => setNewMat(e.target.value)} className={`mb-1 w-full ${inp}`}>
+        <option value="">New patch texture: (none — set per patch)</option>
+        {TEXTURE_SETS.map((s) => <option key={s.id} value={s.albedoKey ?? s.id}>{s.label}</option>)}
+      </select>
+      <p className="mb-1 text-[10px] text-slate-500">Blocks spawn at the camera focus + auto-select. In 3D: click a block to select, gizmo to move (W) / rotate (E) / scale (R), Shift+D duplicate, Del delete.</p>
       {patches.map((p, i) => (
         <div key={p.id} className={`mt-1 space-y-1 rounded p-1 ${selectedId === p.id ? 'bg-cyan-900/30 ring-1 ring-cyan-500/50' : 'bg-slate-950/40'}`}>
           <div className="flex items-center gap-1">

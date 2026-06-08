@@ -256,6 +256,7 @@ const App: React.FC = () => {
             }
             if (e.code === 'KeyW') { usePbrPatchEditStore.getState().setMode('translate'); return; }
             if (e.code === 'KeyE') { usePbrPatchEditStore.getState().setMode('rotate'); return; }
+            if (e.code === 'KeyR') { usePbrPatchEditStore.getState().setMode('scale'); return; }
             if (e.code === 'Escape') { usePbrPatchEditStore.getState().select(null); return; }
           }
           if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {

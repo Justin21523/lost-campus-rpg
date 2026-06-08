@@ -23,12 +23,17 @@ const Patch = ({ p, areaId }: { p: PbrPatch; areaId: string }) => {
   const mode = usePbrPatchEditStore((s) => s.mode);
   const [grp, setGrp] = useState<Group | null>(null);
 
-  // On gizmo release, bake the group's transform back into the patch (x/z + Y rotation).
+  // On gizmo release, bake the group's transform back into the patch (x/z + Y rotation + scale→size).
   const commit = () => {
     if (!grp) return;
     const st = useEditorEnvironmentStore.getState();
     const cur = st.overrides[areaId]?.pbrPatches ?? [];
-    const next = cur.map((q) => (q.id === p.id ? { ...q, x: grp.position.x, z: grp.position.z, rotationDeg: (grp.rotation.y * 180) / Math.PI } : q));
+    const sx = grp.scale.x;
+    const sz = grp.scale.z;
+    const next = cur.map((q) => (q.id === p.id
+      ? { ...q, x: grp.position.x, z: grp.position.z, rotationDeg: (grp.rotation.y * 180) / Math.PI, sizeX: q.sizeX * sx, sizeZ: q.sizeZ * sz }
+      : q));
+    grp.scale.set(1, 1, 1); // baked into size; reset so it isn't double-applied next render
     st.setOverride(areaId, { pbrPatches: next });
   };
 
@@ -59,7 +64,9 @@ const Patch = ({ p, areaId }: { p: PbrPatch; areaId: string }) => {
           </mesh>
         )}
       </group>
-      {selected && editMode && grp && <TransformControls object={grp} mode={mode} showY={mode === 'rotate'} onMouseUp={commit} />}
+      {selected && editMode && grp && (
+        <TransformControls object={grp} mode={mode} showY={mode !== 'translate'} showX={mode !== 'rotate'} showZ={mode !== 'rotate'} onMouseUp={commit} />
+      )}
     </>
   );
 };
