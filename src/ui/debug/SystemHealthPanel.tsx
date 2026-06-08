@@ -15,6 +15,10 @@ import { useActivityStore } from '../../stores/activityStore';
 import { useRandomEventStore } from '../../stores/randomEventStore';
 import { useGeneratedContentStore } from '../../stores/generatedContentStore';
 import { useGeneratedYokaiStore } from '../../stores/generatedYokaiStore';
+import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
+import { resolveAreaEnvironment } from '../../game/environment/resolveAreaEnvironment';
+import { TEXTURE_SETS } from '../../game/world/textureLibrary';
+import { MATERIAL_SETS } from '../../game/world/gltfMaterial';
 
 // Phase 97 — System Health Panel (Shift+F9, dev-only). A READ-ONLY integration dashboard that, on open,
 // inspects every major game system through its store/data entry point and reports a status row:
@@ -104,6 +108,17 @@ function buildRows(): SystemRow[] {
     const s = useSaveStore.getState();
     const folder = supportsDataFolder() ? (currentFolderName() ?? 'not chosen') : 'unsupported';
     return { status: 'ok', detail: `${s.slots.length} slots · active=${s.activeSlotId ?? '∅'} · data folder: ${folder}` };
+  }));
+
+  rows.push(safe('Environment / Terrain', 'editorEnvironmentStore · 🌤 Environment tab', () => {
+    const ee = useEditorEnvironmentStore.getState();
+    const areaId = usePlayerStore.getState().currentAreaId;
+    const env = resolveAreaEnvironment(areaId);
+    const flags = [env.terrain.sculpt && 'sculpt', env.terrain.splat?.enabled && 'splat', env.pbrPatches.length > 0 && `${env.pbrPatches.length} patches`].filter(Boolean).join(' · ') || 'base';
+    return {
+      status: TEXTURE_SETS.length === 0 ? 'warning' : 'ok',
+      detail: `${Object.keys(ee.overrides).length} areas tuned · default ${ee.defaultMode} · here: ${env.groundType} (${flags}) · ${TEXTURE_SETS.length} textures · ${MATERIAL_SETS.length} gltf materials`,
+    };
   }));
 
   return rows;

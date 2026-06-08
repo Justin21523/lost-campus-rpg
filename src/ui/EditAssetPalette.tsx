@@ -9,7 +9,7 @@ import { ensureFunctionalYokaiForModel } from '../game/editor/createCustomYokai'
 // Phase 90 — Edit Mode asset palette. Browse every model in the catalog (grouped by
 // category, searchable), pick a quantity, and click to spawn that many copies at the
 // camera focus point. New copies are full editable set-pieces (move/scale/delete/dup).
-// Placed yokai are configured in the center-top PlacedYokaiPanel.
+// Placed yokai are configured via the Yokai Spawn editor (🎯 hub tab).
 
 const prettyId = (id: string) => id.replace(/_/g, ' ');
 
