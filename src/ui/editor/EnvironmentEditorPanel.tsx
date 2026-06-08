@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { resolveAreaEnvironment, type ResolvedEnvironment } from '../../game/environment/resolveAreaEnvironment';
@@ -7,6 +7,7 @@ import { SEED_AREAS } from '../../data/areas';
 import { getGeneratedAreas } from '../../game/generation/runtime/generatedRuntime';
 import { TEXTURE_SETS } from '../../game/world/textureLibrary';
 import { MATERIAL_SETS } from '../../game/world/gltfMaterial';
+import { useTerrainBrushStore, SCULPT_TOOLS, type TerrainTool } from '../../stores/terrainBrushStore';
 
 // Phase 98a — Editor Hub "Environment" tab. Per-area sky / gradient / solid background, fog and a
 // locked time-of-day, plus a global default mode. Everything writes to editorEnvironmentStore and is
@@ -118,6 +119,43 @@ const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround'
   );
 };
 
+const SCULPT_LABEL: Record<string, string> = {
+  raise: '⬆ Raise', lower: '⬇ Lower', smooth: '〰 Smooth', flatten: '▭ Flatten',
+  noise: '▦ Noise', sharpen: '▲ Sharpen', terrace: '▤ Terrace', setLevel: '⊿ Set level',
+};
+
+// Sculpt brush tools — drive the ephemeral terrainBrushStore; the actual editing happens by dragging
+// on the terrain in Edit Mode (HeightfieldGround). "Reset sculpt" clears the stored height deltas.
+const SculptControls = ({ onResetSculpt }: { onResetSculpt: () => void }) => {
+  const tool = useTerrainBrushStore((s) => s.tool);
+  const radius = useTerrainBrushStore((s) => s.radius);
+  const strength = useTerrainBrushStore((s) => s.strength);
+  const terraceStep = useTerrainBrushStore((s) => s.terraceStep);
+  const targetLevel = useTerrainBrushStore((s) => s.targetLevel);
+  const b = useTerrainBrushStore.getState();
+  const setTool = (x: TerrainTool) => useTerrainBrushStore.getState().setTool(x);
+  // Release the tool (re-enable camera) when the sculpt UI unmounts (tab switch / leave edit mode).
+  useEffect(() => () => useTerrainBrushStore.getState().setTool('none'), []);
+  return (
+    <div className="space-y-1 border-t border-slate-700/60 pt-1">
+      <div className="flex items-center justify-between">
+        <span className={lbl}>Sculpt brush</span>
+        <button onClick={onResetSculpt} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Reset sculpt</button>
+      </div>
+      <div className="grid grid-cols-4 gap-1">
+        {SCULPT_TOOLS.map((tt) => (
+          <button key={tt} onClick={() => setTool(tool === tt ? 'none' : tt)} className={`rounded px-1 py-1 text-[10px] ${tool === tt ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>{SCULPT_LABEL[tt] ?? tt}</button>
+        ))}
+      </div>
+      <Slider label="Brush radius" value={radius} min={2} max={80} step={1} onChange={(v) => b.setRadius(v)} />
+      <Slider label="Strength" value={strength} min={0.05} max={1} step={0.05} onChange={(v) => b.setStrength(v)} />
+      {tool === 'terrace' && <Slider label="Step height" value={terraceStep} min={0.2} max={10} step={0.2} onChange={(v) => b.setTerraceStep(v)} />}
+      {tool === 'setLevel' && <Slider label="Target Y" value={targetLevel} min={-20} max={20} step={0.5} onChange={(v) => b.setTargetLevel(v)} />}
+      <p className="text-[10px] leading-relaxed text-slate-600">{tool === 'none' ? 'Pick a tool, then LEFT-DRAG on the terrain in Edit Mode to sculpt (camera rotation pauses while a tool is active).' : 'Left-drag on the terrain to sculpt. Click the active tool again to release the camera.'}</p>
+    </div>
+  );
+};
+
 // Heightfield terrain controls — noise shape + optional grayscale heightmap.
 const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain']; setTerrain: (p: Partial<ResolvedEnvironment['terrain']>) => void }) => (
   <div className="mt-1 space-y-1 rounded bg-slate-900/40 p-2">
@@ -141,6 +179,9 @@ const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain'];
       <span>Invert heightmap</span>
     </label>
     <p className="text-[10px] leading-relaxed text-slate-600">The terrain is the walkable surface (you climb slopes and stand in valleys). Spawn area stays flat via "Flatten radius". A grayscale heightmap (bright = high) drives extra relief when its amplitude &gt; 0.</p>
+
+    {/* Sculpt brush */}
+    <SculptControls onResetSculpt={() => setTerrain({ sculpt: undefined })} />
 
     {/* Valley water */}
     {(() => {

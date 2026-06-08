@@ -1,25 +1,46 @@
-import { useEffect, useMemo, useState } from 'react';
+/* eslint-disable react-hooks/immutability -- live terrain sculpting imperatively mutates the
+   Three.js BufferGeometry / cursor mesh (standard R3F pattern); the data lives outside React state. */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
+import { useThree, type ThreeEvent } from '@react-three/fiber';
+import { DoubleSide, type Mesh } from 'three';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
+import { useUiStore } from '../../stores/uiStore';
+import { useTerrainBrushStore } from '../../stores/terrainBrushStore';
 import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
 import { resolveTextureUrl } from './textureLibrary';
 import { useGroundTextures } from './useGroundTextures';
-import { buildTerrainGeometry, loadHeightmap } from './heightfieldTerrain';
+import {
+  applyBrush, buildTerrainGeometry, loadHeightmap, sampleHeight, sampleSculpt,
+  type SculptGrid, type SculptTool,
+} from './heightfieldTerrain';
+import { decodeFloat32, encodeFloat32 } from './terrainCodec';
 import { TerrainWater } from './TerrainWater';
 
-// Phase 98c — walkable undulating terrain. The displaced PlaneGeometry IS the collision surface
-// (Rapier colliders="trimesh"), so visual and physics match exactly and the player can walk up/down
-// slopes and into valleys. A deep flat safety net catches falls past the patch edge. Reuses the
-// Phase-98b PBR surface (useGroundTextures) so terrain can be both bumpy and textured. Indoor /
-// non-heightfield areas render nothing.
+const SCULPT_RES = 129;
+const SCULPT_TOOLSET: SculptTool[] = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'sharpen', 'terrace', 'setLevel'];
+
+// Phase 98c/98d — walkable undulating terrain. The displaced PlaneGeometry IS the collision surface
+// (Rapier colliders="trimesh"). Phase 98d adds brush sculpting: in Edit Mode with a sculpt tool active,
+// drag on the terrain to raise/lower/smooth/flatten/noise/sharpen/terrace/set-level; the mesh updates
+// live and the trimesh collider rebuilds on release. Sculpt deltas persist (base64) in the override.
 export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   useEditorEnvironmentStore((s) => s.overrides);
   useEditorEnvironmentStore((s) => s.defaultMode);
+  const setOverride = useEditorEnvironmentStore((s) => s.setOverride);
+  const editMode = useUiStore((s) => s.editMode);
+  const tool = useTerrainBrushStore((s) => s.tool);
+  const radius = useTerrainBrushStore((s) => s.radius);
+  const strength = useTerrainBrushStore((s) => s.strength);
+  const terraceStep = useTerrainBrushStore((s) => s.terraceStep);
+  const targetLevel = useTerrainBrushStore((s) => s.targetLevel);
+  const gl = useThree((s) => s.gl);
+
   const env = resolveAreaEnvironment(areaId);
   const { size, segments, amplitude, frequency, octaves, seed, baseOffset, flattenRadius, heightmapAmplitude, heightmapInvert, heightmapUrl } = env.terrain;
   const tex = useGroundTextures(env.pbrGround);
 
-  // Load the optional heightmap into ImageData (async only — no synchronous setState in the effect).
+  // Optional heightmap (async).
   const [imageData, setImageData] = useState<ImageData | null>(null);
   useEffect(() => {
     const u = heightmapUrl ? resolveTextureUrl(heightmapUrl) : undefined;
@@ -28,15 +49,82 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
     void loadHeightmap(u).then((d) => { if (!cancelled) setImageData(d); });
     return () => { cancelled = true; };
   }, [heightmapUrl, heightmapAmplitude]);
-  // Only feed the image into the terrain when a heightmap is actually configured.
   const img = heightmapUrl && heightmapAmplitude ? imageData : null;
 
   const cfg = useMemo(
     () => ({ size, segments, amplitude, frequency, octaves, seed, baseOffset, flattenRadius, heightmapAmplitude, heightmapInvert, heightmapUrl }),
     [size, segments, amplitude, frequency, octaves, seed, baseOffset, flattenRadius, heightmapAmplitude, heightmapInvert, heightmapUrl],
   );
+
+  // Live sculpt grid (height deltas); populated in an effect (never read during render).
+  const sculptRef = useRef<SculptGrid | null>(null);
+
+  // Noise-only geometry; sculpt deltas are applied imperatively (applyLive) after build.
   const geom = useMemo(() => buildTerrainGeometry(cfg, img), [cfg, img]);
   useEffect(() => () => geom.dispose(), [geom]);
+
+  // Cache the noise-only Y per vertex so live sculpt only adds the cheap bilinear sculpt sample.
+  const baseY = useMemo(() => {
+    const pos = geom.attributes.position;
+    const a = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) a[i] = pos.getY(i);
+    return a;
+  }, [geom]);
+
+  const applyLive = useCallback(() => {
+    const sc = sculptRef.current;
+    if (!sc) return;
+    const pos = geom.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, baseY[i] + sampleSculpt(pos.getX(i), pos.getZ(i), cfg, sc));
+    pos.needsUpdate = true;
+    geom.computeVertexNormals();
+  }, [geom, baseY, cfg]);
+
+  // Seed / re-seed the sculpt grid from the override (mount, reset, load, our own commit) + apply.
+  const sculptData = env.terrain.sculpt?.data;
+  const sculptResStored = env.terrain.sculpt?.res ?? SCULPT_RES;
+  useEffect(() => {
+    sculptRef.current = { res: sculptResStored, data: sculptData ? decodeFloat32(sculptData, sculptResStored * sculptResStored) : new Float32Array(sculptResStored * sculptResStored) };
+    applyLive();
+  }, [sculptData, sculptResStored, applyLive]);
+
+  const [colliderV, setColliderV] = useState(0);
+  const draggingRef = useRef(false);
+  const cursorRef = useRef<Mesh>(null);
+
+  const noiseAt = useCallback((x: number, z: number) => sampleHeight(x, z, cfg, img, null), [cfg, img]);
+  const sculptActive = editMode && (SCULPT_TOOLSET as string[]).includes(tool);
+
+  const dab = useCallback((x: number, z: number) => {
+    applyBrush(sculptRef.current!, size, x, z, tool as SculptTool, radius, strength, noiseAt, { terraceStep, targetLevel });
+    applyLive();
+  }, [size, tool, radius, strength, noiseAt, applyLive, terraceStep, targetLevel]);
+
+  const commit = useCallback(() => {
+    const sc = sculptRef.current!;
+    setOverride(areaId, { terrain: { ...env.terrain, sculpt: { res: sc.res, data: encodeFloat32(sc.data) } } });
+    setColliderV((v) => v + 1);
+  }, [areaId, env.terrain, setOverride]);
+
+  // Commit on pointer-up anywhere (drag may end off the mesh).
+  useEffect(() => {
+    if (!sculptActive) return;
+    const up = () => { if (draggingRef.current) { draggingRef.current = false; commit(); } };
+    window.addEventListener('pointerup', up);
+    return () => window.removeEventListener('pointerup', up);
+  }, [sculptActive, commit]);
+
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!sculptActive) return;
+    e.stopPropagation();
+    draggingRef.current = true;
+    gl.domElement.style.cursor = 'crosshair';
+    dab(e.point.x, e.point.z);
+  };
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (cursorRef.current) cursorRef.current.position.set(e.point.x, e.point.y + 0.06, e.point.z);
+    if (sculptActive && draggingRef.current) { e.stopPropagation(); dab(e.point.x, e.point.z); }
+  };
 
   if (env.isIndoor || env.groundType !== 'heightfield') return null;
 
@@ -45,9 +133,8 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
 
   return (
     <>
-      {/* The displaced terrain mesh doubles as the walk surface (auto trimesh collider). */}
-      <RigidBody type="fixed" colliders="trimesh">
-        <mesh geometry={geom} receiveShadow castShadow>
+      <RigidBody key={colliderV} type="fixed" colliders="trimesh">
+        <mesh geometry={geom} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
           <meshStandardMaterial
             key={`${!!albedo}-${!!normal}-${!!rough}-${!!ao}`}
             color={g.tint}
@@ -66,6 +153,14 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[size / 2, 0.5, size / 2]} position={[0, env.groundCatchY - 1, 0]} />
       </RigidBody>
+
+      {/* Brush ring cursor (edit mode, sculpt tool active). */}
+      {sculptActive && (
+        <mesh ref={cursorRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -999, 0]}>
+          <ringGeometry args={[radius * 0.9, radius, 48]} />
+          <meshBasicMaterial color="#22d3ee" transparent opacity={0.5} side={DoubleSide} depthTest={false} />
+        </mesh>
+      )}
 
       <TerrainWater size={size} water={env.terrain.water} />
     </>

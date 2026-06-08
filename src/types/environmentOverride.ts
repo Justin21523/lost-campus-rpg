@@ -29,6 +29,12 @@ export interface TerrainConfig {
   heightmapAmplitude?: number; // default 0 (off); image drives extra height
   heightmapInvert?: boolean;
   water?: TerrainWaterConfig; // automatic valley water (Phase 98d)
+  sculpt?: TerrainSculptData; // brush-sculpted height deltas layered over the noise (Phase 98d)
+}
+
+export interface TerrainSculptData {
+  res: number;   // grid resolution per side
+  data: string;  // base64 Float32Array(res*res) of height deltas
 }
 
 export interface TerrainWaterConfig {

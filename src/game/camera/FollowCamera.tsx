@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useUiStore } from '../../stores/uiStore';
+import { useTerrainBrushStore } from '../../stores/terrainBrushStore';
 import { editorSpawn } from '../../stores/sceneEditStore';
 
 const LOOK_SENSITIVITY = 0.0025;
@@ -15,6 +16,9 @@ export const FollowCamera = () => {
   // Phase 89 — in Edit Mode the camera stops following the player and pans freely so
   // you can orbit/pan to any object anywhere in the area.
   const editMode = useUiStore((state) => state.editMode);
+  // Phase 98d — suspend camera rotation while a terrain brush/selection tool is active so left-drag
+  // edits the terrain instead of orbiting.
+  const terrainTool = useTerrainBrushStore((state) => state.tool);
   const gl = useThree((state) => state.gl);
 
   // Phase C — pointer-lock "mouse-look": double-click the canvas to hide the cursor and
@@ -110,6 +114,7 @@ export const FollowCamera = () => {
       minDistance={editMode ? 0.5 : 5}
       maxDistance={editMode ? Infinity : 16}
       enablePan={editMode}
+      enableRotate={!(editMode && terrainTool !== 'none')}
       enableDamping
       dampingFactor={0.1}
     />
