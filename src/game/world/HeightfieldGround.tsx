@@ -16,6 +16,7 @@ import {
 } from './heightfieldTerrain';
 import { decodeFloat32, encodeFloat32 } from './terrainCodec';
 import { TerrainWater } from './TerrainWater';
+import { useTerrainSplat } from './useTerrainSplat';
 
 const SCULPT_RES = 129;
 const SCULPT_TOOLSET: SculptTool[] = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'sharpen', 'terrace', 'setLevel'];
@@ -34,6 +35,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   const strength = useTerrainBrushStore((s) => s.strength);
   const terraceStep = useTerrainBrushStore((s) => s.terraceStep);
   const targetLevel = useTerrainBrushStore((s) => s.targetLevel);
+  const paintLayer = useTerrainBrushStore((s) => s.paintLayer);
   const gl = useThree((s) => s.gl);
 
   const env = resolveAreaEnvironment(areaId);
@@ -88,19 +90,28 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
     applyLive();
   }, [sculptData, sculptResStored, applyLive]);
 
+  // Splat (multi-material) — supplies a blended material + paint function when enabled.
+  const onCommitWeights = useCallback((wres: number, base64: string) => {
+    setOverride(areaId, { terrain: { ...env.terrain, splat: { ...env.terrain.splat, mode: 'paint', res: wres, weights: base64 } } });
+  }, [areaId, env.terrain, setOverride]);
+  const splat = useTerrainSplat(env, cfg, img, sculptRef, onCommitWeights);
+
   const [colliderV, setColliderV] = useState(0);
   const draggingRef = useRef(false);
   const cursorRef = useRef<Mesh>(null);
 
   const noiseAt = useCallback((x: number, z: number) => sampleHeight(x, z, cfg, img, null), [cfg, img]);
   const sculptActive = editMode && (SCULPT_TOOLSET as string[]).includes(tool);
+  const paintActive = editMode && tool === 'paint' && splat.enabled;
+  const toolActive = sculptActive || paintActive;
 
   const dab = useCallback((x: number, z: number) => {
+    if (tool === 'paint') { splat.paintAt(x, z, paintLayer, radius, strength); return; }
     applyBrush(sculptRef.current!, size, x, z, tool as SculptTool, radius, strength, noiseAt, { terraceStep, targetLevel });
     applyLive();
-  }, [size, tool, radius, strength, noiseAt, applyLive, terraceStep, targetLevel]);
+  }, [size, tool, radius, strength, noiseAt, applyLive, terraceStep, targetLevel, splat, paintLayer]);
 
-  const commit = useCallback(() => {
+  const commitSculpt = useCallback(() => {
     const sc = sculptRef.current!;
     setOverride(areaId, { terrain: { ...env.terrain, sculpt: { res: sc.res, data: encodeFloat32(sc.data) } } });
     setColliderV((v) => v + 1);
@@ -108,14 +119,19 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
 
   // Commit on pointer-up anywhere (drag may end off the mesh).
   useEffect(() => {
-    if (!sculptActive) return;
-    const up = () => { if (draggingRef.current) { draggingRef.current = false; commit(); } };
+    if (!toolActive) return;
+    const up = () => {
+      if (!draggingRef.current) return;
+      draggingRef.current = false;
+      if (tool === 'paint') splat.commit();
+      else commitSculpt();
+    };
     window.addEventListener('pointerup', up);
     return () => window.removeEventListener('pointerup', up);
-  }, [sculptActive, commit]);
+  }, [toolActive, tool, splat, commitSculpt]);
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!sculptActive) return;
+    if (!toolActive) return;
     e.stopPropagation();
     draggingRef.current = true;
     gl.domElement.style.cursor = 'crosshair';
@@ -123,29 +139,32 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   };
   const onMove = (e: ThreeEvent<PointerEvent>) => {
     if (cursorRef.current) cursorRef.current.position.set(e.point.x, e.point.y + 0.06, e.point.z);
-    if (sculptActive && draggingRef.current) { e.stopPropagation(); dab(e.point.x, e.point.z); }
+    if (toolActive && draggingRef.current) { e.stopPropagation(); dab(e.point.x, e.point.z); }
   };
 
   if (env.isIndoor || env.groundType !== 'heightfield') return null;
 
   const g = env.pbrGround;
   const { albedo, normal, rough, ao } = tex;
+  const splatMat = splat.material;
 
   return (
     <>
       <RigidBody key={colliderV} type="fixed" colliders="trimesh">
-        <mesh geometry={geom} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
-          <meshStandardMaterial
-            key={`${!!albedo}-${!!normal}-${!!rough}-${!!ao}`}
-            color={g.tint}
-            map={albedo ?? undefined}
-            normalMap={normal ?? undefined}
-            roughnessMap={rough ?? undefined}
-            aoMap={ao ?? undefined}
-            roughness={g.roughness}
-            metalness={g.metalness}
-            normalScale={[g.normalScale, g.normalScale]}
-          />
+        <mesh geometry={geom} material={splatMat ?? undefined} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
+          {!splatMat && (
+            <meshStandardMaterial
+              key={`${!!albedo}-${!!normal}-${!!rough}-${!!ao}`}
+              color={g.tint}
+              map={albedo ?? undefined}
+              normalMap={normal ?? undefined}
+              roughnessMap={rough ?? undefined}
+              aoMap={ao ?? undefined}
+              roughness={g.roughness}
+              metalness={g.metalness}
+              normalScale={[g.normalScale, g.normalScale]}
+            />
+          )}
         </mesh>
       </RigidBody>
 
@@ -154,8 +173,8 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
         <CuboidCollider args={[size / 2, 0.5, size / 2]} position={[0, env.groundCatchY - 1, 0]} />
       </RigidBody>
 
-      {/* Brush ring cursor (edit mode, sculpt tool active). */}
-      {sculptActive && (
+      {/* Brush ring cursor (edit mode, sculpt/paint tool active). */}
+      {toolActive && (
         <mesh ref={cursorRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -999, 0]}>
           <ringGeometry args={[radius * 0.9, radius, 48]} />
           <meshBasicMaterial color="#22d3ee" transparent opacity={0.5} side={DoubleSide} depthTest={false} />

@@ -30,11 +30,29 @@ export interface TerrainConfig {
   heightmapInvert?: boolean;
   water?: TerrainWaterConfig; // automatic valley water (Phase 98d)
   sculpt?: TerrainSculptData; // brush-sculpted height deltas layered over the noise (Phase 98d)
+  splat?: TerrainSplatConfig; // multi-material blending (auto + painted) (Phase 98d)
 }
 
 export interface TerrainSculptData {
   res: number;   // grid resolution per side
   data: string;  // base64 Float32Array(res*res) of height deltas
+}
+
+export interface TerrainSplatLayer {
+  albedoKey?: string;       // image texture-library key OR url
+  gltfMaterialUrl?: string; // OR a GLB material (its base-colour map is used)
+  repeat?: number;          // tiling, default 8
+}
+
+export interface TerrainSplatConfig {
+  enabled?: boolean;
+  layers?: TerrainSplatLayer[]; // up to 4
+  res?: number;                 // weight grid resolution, default 128
+  mode?: 'auto' | 'paint';      // auto = height/slope rules; paint = brush-edited weights
+  weights?: string;             // base64 Uint8Array(res*res*4) layer weights (painted)
+  bandLow?: number;             // auto: height below this → layer 0
+  bandHigh?: number;            // auto: height above this → layer 2
+  slopeRock?: number;           // auto: slope (0..1) above this → layer 3 (rock)
 }
 
 export interface TerrainWaterConfig {

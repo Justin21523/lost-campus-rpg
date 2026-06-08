@@ -156,6 +156,72 @@ const SculptControls = ({ onResetSculpt }: { onResetSculpt: () => void }) => {
   );
 };
 
+// Terrain splat (multi-material) controls — up to 4 layers (image or GLTF) blended auto / painted.
+const SplatControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain']; setTerrain: (p: Partial<ResolvedEnvironment['terrain']>) => void }) => {
+  const s = t.splat ?? {};
+  const layers = s.layers ?? [];
+  const mode = s.mode ?? 'auto';
+  const brushTool = useTerrainBrushStore((x) => x.tool);
+  const paintLayer = useTerrainBrushStore((x) => x.paintLayer);
+  const setSplat = (p: Partial<NonNullable<typeof t.splat>>) => setTerrain({ splat: { ...s, ...p } });
+  const setLayer = (i: number, p: Partial<(typeof layers)[number]>) => { const next = layers.map((l, j) => (j === i ? { ...l, ...p } : l)); setSplat({ layers: next }); };
+  return (
+    <div className="space-y-1 border-t border-slate-700/60 pt-1">
+      <label className="flex items-center gap-2 text-[11px] text-slate-300">
+        <input type="checkbox" checked={!!s.enabled} onChange={(e) => setSplat({ enabled: e.target.checked })} className="accent-cyan-400" />
+        <span className={lbl}>Splat (multi-material)</span>
+      </label>
+      {s.enabled && (
+        <>
+          <div className="flex gap-1">
+            {(['auto', 'paint'] as const).map((m) => (
+              <button key={m} onClick={() => setSplat({ mode: m })} className={`rounded px-2 py-0.5 text-[10px] ${mode === m ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}>{m === 'auto' ? 'Auto (height/slope)' : 'Paint'}</button>
+            ))}
+            {layers.length < 4 && <button onClick={() => setSplat({ layers: [...layers, { repeat: 8 }] })} className="ml-auto rounded border border-emerald-700/50 bg-emerald-700/20 px-2 py-0.5 text-[10px] text-emerald-100">+ Layer</button>}
+          </div>
+          {layers.map((l, i) => (
+            <div key={i} className="space-y-1 rounded bg-slate-950/40 p-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-slate-400">Layer {i} {l.albedoKey ? `· ${l.albedoKey.split('/').pop()}` : l.gltfMaterialUrl ? `· ${l.gltfMaterialUrl.split('/').pop()}` : ''}</span>
+                <button onClick={() => setSplat({ layers: layers.filter((_, j) => j !== i) })} className="rounded px-1 text-[10px] text-red-300 hover:bg-red-700/30">✕</button>
+              </div>
+              <TextureSetGrid activeKey={l.albedoKey} onPick={(set) => setLayer(i, { albedoKey: set.albedoKey, gltfMaterialUrl: undefined })} />
+              {MATERIAL_SETS.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {MATERIAL_SETS.map((m) => (
+                    <button key={m.key} onClick={() => setLayer(i, { gltfMaterialUrl: m.key, albedoKey: undefined })} className={`rounded border px-1.5 py-0.5 text-[9px] ${l.gltfMaterialUrl === m.key ? 'border-cyan-400 bg-cyan-600/30 text-cyan-100' : 'border-slate-700 bg-slate-800 text-slate-300'}`}>🧊 {m.label}</button>
+                  ))}
+                </div>
+              )}
+              <Slider label="Tiling" value={l.repeat ?? 8} min={1} max={64} step={1} onChange={(v) => setLayer(i, { repeat: v })} />
+            </div>
+          ))}
+          {mode === 'auto' && (
+            <>
+              <Slider label="Low band Y" value={s.bandLow ?? -1} min={-20} max={20} step={0.5} onChange={(v) => setSplat({ bandLow: v })} />
+              <Slider label="High band Y" value={s.bandHigh ?? 6} min={-20} max={30} step={0.5} onChange={(v) => setSplat({ bandHigh: v })} />
+              <Slider label="Rock slope" value={s.slopeRock ?? 0.45} min={0} max={1} step={0.05} onChange={(v) => setSplat({ slopeRock: v })} />
+            </>
+          )}
+          {mode === 'paint' && (
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-[10px] text-slate-400">Paint layer:</span>
+                {layers.map((_, i) => (
+                  <button key={i} onClick={() => { useTerrainBrushStore.getState().setPaintLayer(i); useTerrainBrushStore.getState().setTool('paint'); }} className={`rounded px-2 py-0.5 text-[10px] ${brushTool === 'paint' && paintLayer === i ? 'bg-cyan-600/40 text-cyan-100' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{i}</button>
+                ))}
+                {brushTool === 'paint' && <button onClick={() => useTerrainBrushStore.getState().setTool('none')} className="rounded px-2 py-0.5 text-[10px] text-amber-200 hover:bg-amber-700/30">Stop</button>}
+              </div>
+              <button onClick={() => setSplat({ weights: undefined, mode: 'auto' })} className="rounded px-1.5 py-0.5 text-[10px] text-red-300 hover:bg-red-700/30">Clear paint → re-bake auto</button>
+              <p className="text-[10px] text-slate-600">Pick a layer then LEFT-DRAG on the terrain to paint that material onto a region.</p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
 // Heightfield terrain controls — noise shape + optional grayscale heightmap.
 const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain']; setTerrain: (p: Partial<ResolvedEnvironment['terrain']>) => void }) => (
   <div className="mt-1 space-y-1 rounded bg-slate-900/40 p-2">
@@ -182,6 +248,9 @@ const TerrainControls = ({ t, setTerrain }: { t: ResolvedEnvironment['terrain'];
 
     {/* Sculpt brush */}
     <SculptControls onResetSculpt={() => setTerrain({ sculpt: undefined })} />
+
+    {/* Splat multi-material */}
+    <SplatControls t={t} setTerrain={setTerrain} />
 
     {/* Valley water */}
     {(() => {
