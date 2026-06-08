@@ -1,4 +1,4 @@
-import type { BackgroundMode, EnvironmentOverride, GroundType, LockTime, PbrGroundConfig } from '../../types/environmentOverride';
+import type { BackgroundMode, EnvironmentOverride, GroundType, LockTime, PbrGroundConfig, TerrainConfig } from '../../types/environmentOverride';
 import { DEFAULT_STABLE_OVERRIDE } from '../../types/environmentOverride';
 import { getEnvDefaultMode, getEnvironmentOverride } from '../../stores/editorEnvironmentStore';
 import { resolveAreaTheme } from './areaBiome';
@@ -35,6 +35,9 @@ export interface ResolvedEnvironment {
   groundCatchColor: string;
   groundType: GroundType;
   pbrGround: Required<Pick<PbrGroundConfig, 'repeat' | 'normalScale' | 'roughness' | 'metalness' | 'tint'>> & PbrGroundConfig;
+  terrain: Required<Pick<TerrainConfig, 'size' | 'segments' | 'amplitude' | 'frequency' | 'octaves' | 'seed' | 'baseOffset' | 'flattenRadius' | 'heightmapAmplitude' | 'heightmapInvert'>> & TerrainConfig;
+  // Y of the distant ground-catch plane / terrain safety net — drops below valleys for heightfields.
+  groundCatchY: number;
 }
 
 export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
@@ -82,6 +85,23 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
       metalness: m.pbrGround?.metalness ?? 0,
       tint: m.pbrGround?.tint ?? '#ffffff',
     },
+    terrain: {
+      size: m.terrain?.size ?? 400,
+      segments: m.terrain?.segments ?? 96,
+      amplitude: m.terrain?.amplitude ?? 3,
+      frequency: m.terrain?.frequency ?? 0.05,
+      octaves: m.terrain?.octaves ?? 3,
+      seed: m.terrain?.seed ?? 1,
+      baseOffset: m.terrain?.baseOffset ?? 0,
+      flattenRadius: m.terrain?.flattenRadius ?? 10,
+      heightmapUrl: m.terrain?.heightmapUrl,
+      heightmapAmplitude: m.terrain?.heightmapAmplitude ?? 0,
+      heightmapInvert: m.terrain?.heightmapInvert ?? false,
+    },
+    groundCatchY:
+      (m.groundType ?? 'default') === 'heightfield'
+        ? (m.terrain?.baseOffset ?? 0) - ((m.terrain?.amplitude ?? 3) + (m.terrain?.heightmapAmplitude ?? 0)) - 1
+        : 0,
   };
 }
 

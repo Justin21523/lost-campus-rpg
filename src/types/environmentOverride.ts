@@ -11,8 +11,24 @@ export type BackgroundMode = 'dynamic' | 'sky' | 'gradient' | 'solid';
 export type LockTime = TimeOfDay | 'none';
 
 // Ground rendering: 'default' = existing GLB tiles + flat colour ZoneFloor; 'flatPbr' = a flat
-// three.js plane with a PBR material (textures referenced by path/URL from public/textures/).
-export type GroundType = 'default' | 'flatPbr';
+// three.js plane with a PBR material; 'heightfield' = a walkable undulating terrain (noise +
+// optional heightmap) with trimesh collision. Textures referenced by library key or path/URL.
+export type GroundType = 'default' | 'flatPbr' | 'heightfield';
+
+// Heightfield terrain (Phase 98c) — parametric fBm noise + optional grayscale heightmap image.
+export interface TerrainConfig {
+  size?: number;             // patch world size, default 400
+  segments?: number;         // grid resolution per side, default 96
+  amplitude?: number;        // noise vertical scale, default 3
+  frequency?: number;        // noise horizontal scale, default 0.05
+  octaves?: number;          // fBm octaves 1–5, default 3
+  seed?: number;             // default 1
+  baseOffset?: number;       // vertical shift, default 0
+  flattenRadius?: number;    // flatten near origin/spawn, default 10
+  heightmapUrl?: string;     // library key OR url (grayscale); optional
+  heightmapAmplitude?: number; // default 0 (off); image drives extra height
+  heightmapInvert?: boolean;
+}
 
 export interface PbrGroundConfig {
   albedoUrl?: string;     // base colour map (sRGB)
@@ -61,6 +77,9 @@ export interface EnvironmentOverride {
   // Ground surface (Phase 98b).
   groundType?: GroundType;
   pbrGround?: PbrGroundConfig;
+
+  // Heightfield terrain (Phase 98c).
+  terrain?: TerrainConfig;
 }
 
 // The stable, good-looking default applied to every OUTDOOR area when the global default mode is
