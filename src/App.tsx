@@ -30,6 +30,7 @@ import { EditAssetPalette } from './ui/EditAssetPalette';
 import { EditorHubPanel } from './ui/EditorHubPanel';
 import { useUiStore } from './stores/uiStore';
 import { useSceneEditStore } from './stores/sceneEditStore';
+import { useTerrainHistoryStore } from './stores/terrainHistoryStore';
 import { InteractionHandler } from './game/interaction/InteractionHandler';
 import { AutoGenerationDriver } from './game/generation/AutoGenerationDriver';
 import { BattleOverlay } from './ui/BattleOverlay';
@@ -231,7 +232,8 @@ const App: React.FC = () => {
         if (!e.repeat && !typing) {
           if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
-            useSceneEditStore.getState().undo();
+            // Prefer undoing terrain sculpt/paint/region edits, else fall back to placement undo.
+            if (!useTerrainHistoryStore.getState().undo()) useSceneEditStore.getState().undo();
           } else if (e.code === 'KeyD' && e.shiftKey) {
             e.preventDefault();
             useSceneEditStore.getState().duplicateSelected();

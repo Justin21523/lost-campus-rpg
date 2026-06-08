@@ -8,6 +8,7 @@ import { DoubleSide, type Mesh } from 'three';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useTerrainBrushStore } from '../../stores/terrainBrushStore';
+import { useTerrainHistoryStore } from '../../stores/terrainHistoryStore';
 import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
 import { resolveTextureUrl } from './textureLibrary';
 import { useGroundTextures } from './useGroundTextures';
@@ -109,6 +110,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
 
   // Splat (multi-material) — supplies a blended material + paint function when enabled.
   const onCommitWeights = useCallback((wres: number, base64: string) => {
+    useTerrainHistoryStore.getState().push(areaId); // snapshot pre-edit state for Ctrl+Z
     setOverride(areaId, { terrain: { ...env.terrain, splat: { ...env.terrain.splat, mode: 'paint', res: wres, weights: base64 } } });
   }, [areaId, env.terrain, setOverride]);
   const splat = useTerrainSplat(env, cfg, img, sculptRef, onCommitWeights);
@@ -131,6 +133,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
 
   const commitSculpt = useCallback(() => {
     const sc = sculptRef.current!;
+    useTerrainHistoryStore.getState().push(areaId); // snapshot pre-edit state for Ctrl+Z
     setOverride(areaId, { terrain: { ...env.terrain, sculpt: { res: sc.res, data: encodeFloat32(sc.data) } } });
     setColliderV((v) => v + 1);
   }, [areaId, env.terrain, setOverride]);

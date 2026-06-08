@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useUiStore } from '../stores/uiStore';
 import { usePlayerStore } from '../stores/playerStore';
 import { useWorldClockStore } from '../stores/worldClockStore';
@@ -106,11 +106,33 @@ const StubTab = ({ label }: { label: string }) => (
 export const EditorHubPanel = () => {
   const close = useUiStore((s) => s.toggleEditorHub);
   const [tab, setTab] = useState<HubTab>('sim');
+  // Free-move (drag the header) + free-resize (CSS resize handle, bottom-right). Position is React
+  // state; size is owned by the browser (CSS resize sets inline width/height, which we don't override).
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const dragRef = useRef<{ ox: number; oy: number } | null>(null);
+  useEffect(() => {
+    const move = (e: PointerEvent) => { const d = dragRef.current; if (d) setPos({ x: e.clientX - d.ox, y: e.clientY - d.oy }); };
+    const up = () => { dragRef.current = null; };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  }, []);
+  const onHeaderDown = (e: React.PointerEvent) => {
+    const el = (e.currentTarget as HTMLElement).closest('[data-hub]') as HTMLElement | null;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    dragRef.current = { ox: e.clientX - r.left, oy: e.clientY - r.top };
+    if (!pos) setPos({ x: r.left, y: r.top });
+  };
 
   return (
-    <div className="pointer-events-auto absolute left-1/2 top-1/2 z-[80] flex h-[88vh] max-h-[88vh] w-[64rem] max-w-[96vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-violet-700/50 bg-slate-950/97 text-slate-200 shadow-2xl backdrop-blur-sm">
+    <div
+      data-hub
+      style={pos ? { left: pos.x, top: pos.y } : undefined}
+      className={`pointer-events-auto absolute z-[80] flex h-[82vh] max-h-[96vh] min-h-[18rem] w-[56rem] min-w-[22rem] max-w-[98vw] resize overflow-hidden rounded-2xl border border-violet-700/50 bg-slate-950/97 text-slate-200 shadow-2xl backdrop-blur-sm ${pos ? '' : 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'}`}
+    >
       <div className="flex w-48 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60 p-2">
-        <div className="mb-2 px-2 pt-1 text-sm font-bold text-violet-100">⚙ Editor Hub</div>
+        <div onPointerDown={onHeaderDown} className="mb-2 cursor-move select-none px-2 pt-1 text-sm font-bold text-violet-100" title="Drag to move">⚙ Editor Hub <span className="text-[9px] font-normal text-slate-500">⠿ drag</span></div>
         {TABS.map((t) => (
           <button
             key={t.id}
