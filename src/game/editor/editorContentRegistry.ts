@@ -12,6 +12,7 @@ import { useEditorActivityStore } from '../../stores/editorActivityStore';
 import { useActivityAutoStore, type ActivityAutoConfig } from '../../stores/activityAutoStore';
 import { useQuestDirectorStore, type QuestDirectorConfig } from '../../stores/questDirectorStore';
 import { useEditorQuestStore } from '../../stores/editorQuestStore';
+import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -231,6 +232,20 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     summary: () => {
       const s = useQuestDirectorStore.getState();
       return s.enabled ? `auto · keep ${s.targetAvailable} · ${s.useLLM ? 'LLM+tpl' : 'tpl'}` : 'off';
+    },
+  },
+  {
+    id: 'editorEnvironment',
+    label: 'Environment / Sky',
+    serialize: () => {
+      const s = useEditorEnvironmentStore.getState();
+      return { overrides: s.overrides, defaultMode: s.defaultMode };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorEnvironmentStore.getState().importState(data); },
+    clear: () => useEditorEnvironmentStore.getState().reset(),
+    summary: () => {
+      const s = useEditorEnvironmentStore.getState();
+      return `${Object.keys(s.overrides).length} areas tuned · default ${s.defaultMode}`;
     },
   },
 ];
