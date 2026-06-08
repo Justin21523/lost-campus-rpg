@@ -37,6 +37,9 @@ import { DecorationRenderer } from './DecorationRenderer';
 import { SceneSetPieceLayer } from './SceneSetPieceLayer';
 import { TiledGroundLayer } from './TiledGroundLayer';
 import { FlatPbrGround } from './FlatPbrGround';
+import { HeightfieldGround } from './HeightfieldGround';
+import { resolveAreaEnvironment } from '../environment/resolveAreaEnvironment';
+import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { EditablePlacement, ProxyBox } from '../edit/EditablePlacement';
 import { objKey } from '../edit/sceneEditMerge';
 import { useSceneEditStore, useIsAreaClearActive, useIsAreaFullClearActive } from '../../stores/sceneEditStore';
@@ -77,6 +80,12 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
   const hideBackdrop = useSceneEditStore((s) => s.hideBackdrop);
   const cleared = useIsAreaClearActive();
   const fullCleared = useIsAreaFullClearActive();
+  // Phase 98c — when the area uses a heightfield, the terrain provides the collision surface, so the
+  // flat ZoneFloor is suppressed (otherwise its y=0 collider would block valleys). Subscribe so a live
+  // ground-type toggle in the editor adds/removes the flat floor immediately.
+  useEditorEnvironmentStore((s) => s.overrides[def.areaId]);
+  useEditorEnvironmentStore((s) => s.defaultMode);
+  const groundType = resolveAreaEnvironment(def.areaId).groundType;
 
   function isGateLocked(targetAreaId: string): boolean {
     if (DEBUG_EXPLORATION_ENABLED) return false;
@@ -91,7 +100,7 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
   return (
     <>
       {/* Effectively-infinite ground so the player can never fall off an edge */}
-      {!interior && (
+      {!interior && groundType !== 'heightfield' && (
         <ZoneFloor
           color={def.floorColor ?? theme.groundColor}
           size={def.groundSize ?? 1000}
@@ -110,6 +119,7 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       <SceneSetPieceLayer areaId={def.areaId} />
       {!interior && <TiledGroundLayer areaId={def.areaId} />}
       {!interior && <FlatPbrGround areaId={def.areaId} size={def.groundSize ?? 1000} />}
+      {!interior && <HeightfieldGround areaId={def.areaId} />}
 
       {isNaturalOutdoor && !outdoor && (
         <>

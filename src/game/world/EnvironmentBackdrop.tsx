@@ -40,8 +40,9 @@ export const EnvironmentBackdrop = () => {
         </mesh>
       )}
 
-      {/* Large ground-catch plane: fills the distance so GLB tile gaps never show void. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>
+      {/* Large ground-catch plane: fills the distance so gaps never show void. Sits below valleys for
+          heightfield areas (groundCatchY) so the terrain never clips through it. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, env.groundCatchY - 0.06, 0]} receiveShadow>
         <planeGeometry args={[600, 600]} />
         <meshStandardMaterial color={env.groundCatchColor} roughness={1} metalness={0} />
       </mesh>
