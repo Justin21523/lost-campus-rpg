@@ -63,18 +63,26 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
 
   // Live sculpt grid (height deltas); populated in an effect (never read during render).
   const sculptRef = useRef<SculptGrid | null>(null);
+  const sculptData = env.terrain.sculpt?.data;
+  const sculptResStored = env.terrain.sculpt?.res ?? SCULPT_RES;
+  // Committed sculpt grid (from the override) — used to BUILD the geometry so the trimesh collider,
+  // generated from that geometry at mount, matches the surface height exactly.
+  const sculptGridMemo = useMemo<SculptGrid>(
+    () => ({ res: sculptResStored, data: sculptData ? decodeFloat32(sculptData, sculptResStored * sculptResStored) : new Float32Array(sculptResStored * sculptResStored) }),
+    [sculptData, sculptResStored],
+  );
 
-  // Noise-only geometry; sculpt deltas are applied imperatively (applyLive) after build.
-  const geom = useMemo(() => buildTerrainGeometry(cfg, img), [cfg, img]);
+  // Geometry includes the committed sculpt (so collider == visual). Rebuilt on any param/sculpt change.
+  const geom = useMemo(() => buildTerrainGeometry(cfg, img, sculptGridMemo), [cfg, img, sculptGridMemo]);
   useEffect(() => () => geom.dispose(), [geom]);
 
-  // Cache the noise-only Y per vertex so live sculpt only adds the cheap bilinear sculpt sample.
+  // Cache the noise-only Y per vertex so a live sculpt drag only adds the cheap sculpt delta.
   const baseY = useMemo(() => {
     const pos = geom.attributes.position;
     const a = new Float32Array(pos.count);
-    for (let i = 0; i < pos.count; i++) a[i] = pos.getY(i);
+    for (let i = 0; i < pos.count; i++) a[i] = sampleHeight(pos.getX(i), pos.getZ(i), cfg, img, null);
     return a;
-  }, [geom]);
+  }, [geom, cfg, img]);
 
   const applyLive = useCallback(() => {
     const sc = sculptRef.current;
@@ -85,9 +93,7 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
     geom.computeVertexNormals();
   }, [geom, baseY, cfg]);
 
-  // Seed / re-seed the sculpt grid from the override (mount, reset, load, our own commit) + apply.
-  const sculptData = env.terrain.sculpt?.data;
-  const sculptResStored = env.terrain.sculpt?.res ?? SCULPT_RES;
+  // Seed / re-seed the live sculpt grid from the override (mount, reset, load, our own commit).
   useEffect(() => {
     sculptRef.current = { res: sculptResStored, data: sculptData ? decodeFloat32(sculptData, sculptResStored * sculptResStored) : new Float32Array(sculptResStored * sculptResStored) };
     applyLive();
@@ -97,10 +103,6 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
   // the medium-res `geom`. LOD pauses while sculpting so the single live mesh gives instant feedback.
   const lod = env.terrain.lod;
   const lodOn = !!lod?.enabled;
-  const sculptGridMemo = useMemo<SculptGrid>(
-    () => ({ res: sculptResStored, data: sculptData ? decodeFloat32(sculptData, sculptResStored * sculptResStored) : new Float32Array(sculptResStored * sculptResStored) }),
-    [sculptData, sculptResStored],
-  );
   const highGeom = useMemo(() => (lodOn ? buildTerrainGeometry(cfg, img, sculptGridMemo, lod?.highSegments ?? cfg.segments) : null), [lodOn, cfg, img, sculptGridMemo, lod?.highSegments]);
   const lowGeom = useMemo(() => (lodOn ? buildTerrainGeometry(cfg, img, sculptGridMemo, lod?.lowSegments ?? 24) : null), [lodOn, cfg, img, sculptGridMemo, lod?.lowSegments]);
   useEffect(() => () => { highGeom?.dispose(); lowGeom?.dispose(); }, [highGeom, lowGeom]);
@@ -216,7 +218,9 @@ export const HeightfieldGround = ({ areaId }: { areaId: string }) => {
 
   return (
     <>
-      <RigidBody key={colliderV} type="fixed" colliders="trimesh">
+      {/* Key on the geometry uuid (+ a manual bump) so the trimesh collider rebuilds whenever the
+          surface changes (param edits, sculpt commit) — keeping collision aligned with the visual. */}
+      <RigidBody key={`${geom.uuid}_${colliderV}`} type="fixed" colliders="trimesh">
         {/* Collider + (when LOD is off / sculpting) the visible surface. */}
         <mesh geometry={geom} material={splatMat ?? undefined} visible={!showLod} receiveShadow castShadow onPointerDown={onDown} onPointerMove={onMove}>
           {matChild}

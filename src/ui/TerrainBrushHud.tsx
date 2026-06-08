@@ -38,7 +38,7 @@ export const TerrainBrushHud = () => {
   const showBrush = (SCULPT_TOOLS as TerrainTool[]).includes(tool) || tool === 'paint';
 
   return (
-    <div className="pointer-events-auto absolute bottom-6 left-1/2 z-[60] w-[44rem] max-w-[94vw] -translate-x-1/2 space-y-1.5 rounded-xl border border-cyan-700/50 bg-slate-950/92 px-3 py-2 text-slate-200 shadow-2xl ring-1 ring-white/5">
+    <div className="pointer-events-auto absolute top-16 left-1/2 z-[60] w-[44rem] max-w-[94vw] -translate-x-1/2 space-y-1.5 rounded-xl border border-cyan-700/50 bg-slate-950/92 px-3 py-2 text-slate-200 shadow-2xl ring-1 ring-white/5">
       <div className="flex flex-wrap items-center gap-1">
         <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300">Terrain</span>
         {SCULPT_TOOLS.map((tt) => (
