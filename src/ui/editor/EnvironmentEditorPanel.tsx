@@ -101,6 +101,7 @@ const PbrSurfaceControls = ({ pg, setPg }: { pg: ResolvedEnvironment['pbrGround'
       </div>
       <TextureSetGrid activeKey={pg.albedoUrl} onPick={applySet} />
       <Slider label="Tiling" value={pg.repeat} min={1} max={64} step={1} onChange={(v) => setPg({ repeat: v })} />
+      <Slider label="Rotation°" value={pg.rotationDeg ?? 0} min={0} max={360} step={5} onChange={(v) => setPg({ rotationDeg: v })} />
       <Slider label="Normal scale" value={pg.normalScale} min={0} max={3} step={0.05} onChange={(v) => setPg({ normalScale: v })} />
       <Slider label="Roughness" value={pg.roughness} min={0} max={1} step={0.05} onChange={(v) => setPg({ roughness: v })} />
       <Slider label="Metalness" value={pg.metalness} min={0} max={1} step={0.05} onChange={(v) => setPg({ metalness: v })} />

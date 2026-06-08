@@ -61,15 +61,18 @@ export function useGroundTextures(g: PbrGround): GroundTextures {
 
   useEffect(() => {
     const maxAniso = gl.capabilities.getMaxAnisotropy();
+    const rot = ((g.rotationDeg ?? 0) * Math.PI) / 180;
     [albedo, normal, rough, ao].forEach((t) => {
       if (!t) return;
       t.wrapS = RepeatWrapping;
       t.wrapT = RepeatWrapping;
       t.repeat.set(g.repeat, g.repeat);
+      t.center.set(0.5, 0.5);
+      t.rotation = rot;
       t.anisotropy = maxAniso;
       t.needsUpdate = true;
     });
-  }, [albedo, normal, rough, ao, g.repeat, gl]);
+  }, [albedo, normal, rough, ao, g.repeat, g.rotationDeg, gl]);
 
   return { albedo, normal, rough, ao };
 }

@@ -34,7 +34,7 @@ export interface ResolvedEnvironment {
   // ground
   groundCatchColor: string;
   groundType: GroundType;
-  pbrGround: Required<Pick<PbrGroundConfig, 'repeat' | 'normalScale' | 'roughness' | 'metalness' | 'tint'>> & PbrGroundConfig;
+  pbrGround: Required<Pick<PbrGroundConfig, 'repeat' | 'rotationDeg' | 'normalScale' | 'roughness' | 'metalness' | 'tint'>> & PbrGroundConfig;
   terrain: Required<Pick<TerrainConfig, 'size' | 'segments' | 'amplitude' | 'frequency' | 'octaves' | 'seed' | 'baseOffset' | 'flattenRadius' | 'heightmapAmplitude' | 'heightmapInvert'>> & TerrainConfig;
   // Y of the distant ground-catch plane / terrain safety net — drops below valleys for heightfields.
   groundCatchY: number;
@@ -80,6 +80,7 @@ export function resolveAreaEnvironment(areaId: string): ResolvedEnvironment {
       roughnessUrl: m.pbrGround?.roughnessUrl,
       aoUrl: m.pbrGround?.aoUrl,
       repeat: m.pbrGround?.repeat ?? 8,
+      rotationDeg: m.pbrGround?.rotationDeg ?? 0,
       normalScale: m.pbrGround?.normalScale ?? 1,
       roughness: m.pbrGround?.roughness ?? 1,
       metalness: m.pbrGround?.metalness ?? 0,

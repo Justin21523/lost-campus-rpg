@@ -12,17 +12,20 @@ const MODULES = import.meta.glob('/src/assets/textures/**/*.{jpg,jpeg,png,webp,a
   import: 'default',
 }) as Record<string, string>;
 
-export type TextureRole = 'albedo' | 'normal' | 'roughness' | 'ao' | 'height' | 'metalness' | 'other';
+export type TextureRole = 'albedo' | 'normal' | 'roughness' | 'ao' | 'arm' | 'height' | 'metalness' | 'other';
 
 const ROLE_SUFFIXES: [TextureRole, string[]][] = [
   ['albedo', ['albedo', 'diffuse', 'diff', 'basecolor', 'color', 'col', 'base']],
-  ['normal', ['normalgl', 'normal', 'nrm', 'nor', 'norm']],
+  ['normal', ['normal', 'nrm', 'nor', 'norm']],
+  ['arm', ['arm', 'orm']],   // packed AO(R) / Roughness(G) / Metalness(B) — Poly Haven / ORM convention
   ['roughness', ['roughness', 'rough', 'rgh']],
   ['ao', ['ambientocclusion', 'occlusion', 'occ', 'ao']],
   ['height', ['displacement', 'height', 'disp']],
   ['metalness', ['metalness', 'metallic', 'metal', 'met']],
 ];
 const RES_TOKENS = new Set(['1k', '2k', '4k', '8k', '512', '1024', '2048', '4096']);
+const CHANNEL_TOKENS = new Set(['gl', 'dx', 'ogl', 'opengl', 'directx']); // normal-map convention tags
+const IGNORE_TOKENS = new Set(['ior', 'spec', 'specular']);                // maps we don't consume
 
 export interface TextureEntry {
   key: string;       // path under src/assets/textures/ (stable, persisted)
@@ -44,52 +47,62 @@ export interface TextureSet {
   thumbUrl: string;
 }
 
-function detectRole(stem: string): { role: TextureRole; tokens: string[] } {
+function detectRole(stem: string): { role: TextureRole; setTokens: string[] } {
   const tokens = stem.toLowerCase().split(/[_\-.\s]+/).filter(Boolean);
-  for (let i = tokens.length - 1; i >= 0; i--) {
-    for (const [role, suffixes] of ROLE_SUFFIXES) {
-      if (suffixes.includes(tokens[i])) return { role, tokens: tokens.filter((_, j) => j !== i) };
+  let role: TextureRole = 'other';
+  let roleIdx = -1;
+  outer: for (let i = tokens.length - 1; i >= 0; i--) {
+    for (const [r, suffixes] of ROLE_SUFFIXES) {
+      if (suffixes.includes(tokens[i])) { role = r; roleIdx = i; break outer; }
     }
   }
-  return { role: 'other', tokens };
+  // setBase tokens = everything except the role token, channel tags (gl/dx) and resolution tags.
+  const setTokens = tokens.filter((t, i) => i !== roleIdx && !RES_TOKENS.has(t) && !CHANNEL_TOKENS.has(t));
+  return { role, setTokens };
 }
 
-export const TEXTURE_ENTRIES: TextureEntry[] = Object.entries(MODULES).map(([abs, url]) => {
-  const key = abs.startsWith(ROOT) ? abs.slice(ROOT.length) : abs;
-  const slash = key.lastIndexOf('/');
-  const dir = slash >= 0 ? key.slice(0, slash + 1) : '';
-  const fileName = slash >= 0 ? key.slice(slash + 1) : key;
-  const stem = fileName.replace(/\.[^.]+$/, '');
-  const { role, tokens } = detectRole(stem);
-  const baseTokens = tokens.filter((t) => !RES_TOKENS.has(t));
-  const setBase = `${dir}${baseTokens.join('_') || stem.toLowerCase()}`;
-  return { key, fileName, url, role, setBase };
-});
+export const TEXTURE_ENTRIES: TextureEntry[] = Object.entries(MODULES)
+  .map(([abs, url]) => {
+    const key = abs.startsWith(ROOT) ? abs.slice(ROOT.length) : abs;
+    const slash = key.lastIndexOf('/');
+    const dir = slash >= 0 ? key.slice(0, slash + 1) : '';
+    const fileName = slash >= 0 ? key.slice(slash + 1) : key;
+    const stem = fileName.replace(/\.[^.]+$/, '');
+    const { role, setTokens } = detectRole(stem);
+    const setBase = `${dir}${setTokens.join('_') || stem.toLowerCase()}`;
+    return { key, fileName, url, role, setBase };
+  })
+  // Drop maps we don't consume (ior / specular) so they don't create junk sets.
+  .filter((e) => !e.fileName.toLowerCase().split(/[_\-.\s]+/).some((t) => IGNORE_TOKENS.has(t)));
 
 export const keyToUrl: Map<string, string> = new Map(TEXTURE_ENTRIES.map((e) => [e.key, e.url]));
 
-const ROLE_FIELD: Record<TextureRole, keyof TextureSet | null> = {
-  albedo: 'albedoKey',
-  normal: 'normalKey',
-  roughness: 'roughnessKey',
-  ao: 'aoKey',
-  height: 'heightKey',
-  metalness: 'metalnessKey',
-  other: null,
+// A packed ARM/ORM map fills roughness + ao + metalness (three.js samples G / R / B respectively).
+const ROLE_FIELDS: Record<TextureRole, (keyof TextureSet)[]> = {
+  albedo: ['albedoKey'],
+  normal: ['normalKey'],
+  roughness: ['roughnessKey'],
+  ao: ['aoKey'],
+  arm: ['roughnessKey', 'aoKey', 'metalnessKey'],
+  height: ['heightKey'],
+  metalness: ['metalnessKey'],
+  other: ['albedoKey'], // a lone unknown image is treated as an albedo
 };
+const SOFT_ROLES = new Set<TextureRole>(['arm', 'other']); // only fill a slot if a dedicated map didn't
 
 export const TEXTURE_SETS: TextureSet[] = (() => {
   const byBase = new Map<string, TextureSet>();
   for (const e of TEXTURE_ENTRIES) {
     let set = byBase.get(e.setBase);
     if (!set) {
-      const label = (e.setBase.split('/').pop() || e.setBase).replace(/_/g, ' ');
+      const label = (e.setBase.split('/').pop() || e.setBase).replace(/_/g, ' ').trim();
       set = { id: e.setBase, label, thumbUrl: e.url };
       byBase.set(e.setBase, set);
     }
-    const field = ROLE_FIELD[e.role];
-    if (field) (set[field] as string) = e.key;
-    // Prefer the albedo image as the thumbnail.
+    for (const f of ROLE_FIELDS[e.role]) {
+      if (SOFT_ROLES.has(e.role)) { if (!set[f]) (set[f] as string) = e.key; }
+      else (set[f] as string) = e.key;
+    }
     if (e.role === 'albedo') set.thumbUrl = e.url;
   }
   return [...byBase.values()].sort((a, b) => a.label.localeCompare(b.label));

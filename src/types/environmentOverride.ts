@@ -77,6 +77,7 @@ export interface PbrGroundConfig {
   roughnessUrl?: string;  // roughness map (linear)
   aoUrl?: string;         // ambient-occlusion map (linear, needs uv1)
   repeat?: number;        // uniform tiling, default 8
+  rotationDeg?: number;   // UV rotation in degrees, default 0
   normalScale?: number;   // default 1
   roughness?: number;     // scalar fallback / multiplier, default 1
   metalness?: number;     // default 0
