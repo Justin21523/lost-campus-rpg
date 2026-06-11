@@ -29,6 +29,7 @@ import { EditableTriggerRenderer } from '../editor/EditableTriggerRenderer';
 import { BattleEncounterMarkerRenderer } from '../editor/BattleEncounterMarkerRenderer';
 import { ActivityArenaEditRenderer } from '../editor/ActivityArenaEditRenderer';
 import { QuestMarkerRenderer } from '../editor/QuestMarkerRenderer';
+import { PathDebugLayer } from '../path/PathDebugLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -228,6 +229,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Phase 101: quest markers for active editor quests (+ reachLocation sensors). */}
       <QuestMarkerRenderer areaId={def.areaId} />
+
+      {/* Ported paths system: curve lines + draggable node gizmos (Edit Mode). */}
+      <PathDebugLayer areaId={def.areaId} />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (

@@ -13,6 +13,7 @@ import { useActivityAutoStore, type ActivityAutoConfig } from '../../stores/acti
 import { useQuestDirectorStore, type QuestDirectorConfig } from '../../stores/questDirectorStore';
 import { useEditorQuestStore } from '../../stores/editorQuestStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
+import { useEditorPathStore } from '../../stores/editorPathStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -247,6 +248,14 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
       const s = useEditorEnvironmentStore.getState();
       return `${Object.keys(s.overrides).length} areas tuned · default ${s.defaultMode}`;
     },
+  },
+  {
+    id: 'editorPath',
+    label: 'Paths',
+    serialize: () => ({ paths: useEditorPathStore.getState().paths }),
+    deserialize: (data) => { if (isObj(data)) useEditorPathStore.getState().importState(data as never); },
+    clear: () => useEditorPathStore.getState().reset(),
+    summary: () => `${useEditorPathStore.getState().paths.length} paths`,
   },
 ];
 
