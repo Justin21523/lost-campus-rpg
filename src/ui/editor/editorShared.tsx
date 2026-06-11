@@ -1,8 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- shared editor form helpers (mixed exports) */
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { useEditorPathStore } from '../../stores/editorPathStore';
+import type { IdOption } from './idPickers';
 
-// Shared form bits for the ported editor sub-panels (keeps each editor small). Pure helpers only — live
-// id/option hooks (areas/npcs/paths) are added here as the phases that need them land. Ported from the POLI kit.
+// Shared form bits for the ported editor sub-panels (keeps each editor small). Pure helpers + the live id/option
+// hooks the ported phases need (more are added as later phases land). Ported from the POLI kit.
 export const inp = 'w-full rounded bg-slate-800 px-2 py-1 text-xs text-slate-100';
 export const lbl = 'text-[10px] font-semibold uppercase tracking-wide text-slate-400';
 
@@ -18,3 +20,13 @@ export const Check = ({ label, checked, onChange }: { label: string; checked: bo
 
 export const csv = (a?: string[]) => (a ?? []).join(', ');
 export const parseCsv = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+
+// Live option sources for IdSelect dropdowns. usePathOptions lists the authored curve paths; useAnimationOptions
+// is a stub returning [] until the animation editor lands (so the action editor compiles + works).
+export function usePathOptions(): IdOption[] {
+  const paths = useEditorPathStore((s) => s.paths);
+  return useMemo(() => paths.map((p) => ({ id: p.id, label: p.name || p.id })), [paths]);
+}
+export function useAnimationOptions(): IdOption[] {
+  return [];
+}
