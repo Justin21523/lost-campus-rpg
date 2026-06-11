@@ -16,12 +16,13 @@ import { ActivityEditorPanel } from './editor/ActivityEditorPanel';
 import { QuestHubPanel } from './editor/QuestHubPanel';
 import { EnvironmentEditorPanel } from './editor/EnvironmentEditorPanel';
 import { PathsEditorTab } from './editor/PathsEditorTab';
+import { IncidentEditorTab } from './editor/IncidentEditorTab';
 
 // Phase A — Editor Hub: a tabbed workspace that will host every system editor
 // (yokai/NPC/quest/activity/battle). For now the Debug/Sim tab is fully functional
 // (reuses existing debug actions) and the data-editor tabs are stubs for Phases B–C.
 
-type HubTab = 'sim' | 'director' | 'yokai' | 'yokaiSpawn' | 'trigger' | 'encounter' | 'project' | 'npc' | 'quest' | 'activity' | 'environment' | 'paths';
+type HubTab = 'sim' | 'director' | 'yokai' | 'yokaiSpawn' | 'trigger' | 'encounter' | 'project' | 'npc' | 'quest' | 'activity' | 'environment' | 'paths' | 'incidents';
 
 const TABS: { id: HubTab; label: string; ready: boolean }[] = [
   { id: 'sim', label: '🧪 Debug / Sim', ready: true },
@@ -36,6 +37,7 @@ const TABS: { id: HubTab; label: string; ready: boolean }[] = [
   { id: 'activity', label: '🎮 Mini-games', ready: true },
   { id: 'environment', label: '🌤 Environment', ready: true },
   { id: 'paths', label: '🛤 Paths', ready: true },
+  { id: 'incidents', label: '🚨 Incidents', ready: true },
 ];
 
 const Btn = ({ onClick, children, tone = 'slate' }: { onClick: () => void; children: ReactNode; tone?: 'slate' | 'violet' | 'red' | 'amber' }) => {
@@ -148,7 +150,7 @@ export const EditorHubPanel = () => {
       </div>
       <div className="relative min-w-0 flex-1 overflow-auto p-4 pr-10">
         <button onClick={close} aria-label="Close" className="absolute right-3 top-3 z-10 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestHubPanel /> : tab === 'environment' ? <EnvironmentEditorPanel /> : tab === 'paths' ? <PathsEditorTab /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
+        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestHubPanel /> : tab === 'environment' ? <EnvironmentEditorPanel /> : tab === 'paths' ? <PathsEditorTab /> : tab === 'incidents' ? <IncidentEditorTab /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
       </div>
     </div>
   );

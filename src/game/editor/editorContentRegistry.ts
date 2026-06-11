@@ -14,6 +14,7 @@ import { useQuestDirectorStore, type QuestDirectorConfig } from '../../stores/qu
 import { useEditorQuestStore } from '../../stores/editorQuestStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { useEditorPathStore } from '../../stores/editorPathStore';
+import { useEditorIncidentStore } from '../../stores/editorIncidentStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -256,6 +257,14 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorPathStore.getState().importState(data as never); },
     clear: () => useEditorPathStore.getState().reset(),
     summary: () => `${useEditorPathStore.getState().paths.length} paths`,
+  },
+  {
+    id: 'editorIncident',
+    label: 'Incidents',
+    serialize: () => ({ incidents: useEditorIncidentStore.getState().incidents }),
+    deserialize: (data) => { if (isObj(data)) useEditorIncidentStore.getState().importState(data as never); },
+    clear: () => useEditorIncidentStore.getState().reset(),
+    summary: () => `${useEditorIncidentStore.getState().incidents.length} incidents`,
   },
 ];
 
