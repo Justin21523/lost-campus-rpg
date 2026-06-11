@@ -30,6 +30,7 @@ import { BattleEncounterMarkerRenderer } from '../editor/BattleEncounterMarkerRe
 import { ActivityArenaEditRenderer } from '../editor/ActivityArenaEditRenderer';
 import { QuestMarkerRenderer } from '../editor/QuestMarkerRenderer';
 import { PathDebugLayer } from '../path/PathDebugLayer';
+import { PathModelLayer } from '../path/PathModelLayer';
 import { IncidentMarkerEditLayer } from './IncidentMarkerEditLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
@@ -233,6 +234,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Ported paths system: curve lines + draggable node gizmos (Edit Mode). */}
       <PathDebugLayer areaId={def.areaId} />
+
+      {/* Ported paths surface/decor: GLB models tiled along the curve (both modes). */}
+      <PathModelLayer areaId={def.areaId} />
 
       {/* Ported incident system: gizmo-movable spawn markers (Edit Mode). */}
       <IncidentMarkerEditLayer areaId={def.areaId} />

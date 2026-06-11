@@ -1,6 +1,7 @@
 import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorPathStore } from '../../stores/editorPathStore';
 import { useWorldSelectStore } from '../../stores/worldSelectStore';
+import { ModelPicker } from './ModelPicker';
 import { PATH_CONTROL_MODES, type PathCurveType, type PathDirectionMode } from '../../types/path';
 
 // Paths editor — authors curve-based guided paths. "+ Add Path" drops two draggable nodes in the current area
@@ -64,16 +65,32 @@ export const PathsEditorTab = () => {
             <input type="checkbox" checked={p.closed} onChange={(e) => updatePath(p.id, { closed: e.target.checked })} className="accent-violet-500" /> Closed loop
           </label>
 
-          {/* Optional models tiled along the curve — fields persist now; visual tiling renderer lands with the GLB layer. */}
+          {/* Optional GLB models tiled along the curve (PathModelLayer renders them in both modes). */}
           <details className="mt-2">
             <summary className="cursor-pointer text-[10px] text-slate-400">Surface / decor models (optional)</summary>
-            <div className="mt-1 grid grid-cols-2 gap-2">
-              <label className={lblCls}>Surface model id
-                <input value={p.surfaceModelAssetId ?? ''} onChange={(e) => updatePath(p.id, { surfaceModelAssetId: e.target.value || undefined })} placeholder="(none)" className={inputCls} />
+            <div className="mt-1 space-y-2">
+              <label className={lblCls}>Surface model
+                <ModelPicker value={p.surfaceModelAssetId} onChange={(v) => updatePath(p.id, { surfaceModelAssetId: v })} />
               </label>
-              <label className={lblCls}>Surface spacing
-                <input type="number" value={p.surfaceSpacing ?? 6} onChange={(e) => updatePath(p.id, { surfaceSpacing: parseFloat(e.target.value) || 0 })} className={inputCls} />
+              <div className="grid grid-cols-2 gap-2">
+                <label className={lblCls}>Surface spacing
+                  <input type="number" value={p.surfaceSpacing ?? 6} onChange={(e) => updatePath(p.id, { surfaceSpacing: parseFloat(e.target.value) || 0 })} className={inputCls} />
+                </label>
+                <label className={lblCls}>Surface size
+                  <input type="number" value={p.surfaceScale ?? 4} onChange={(e) => updatePath(p.id, { surfaceScale: parseFloat(e.target.value) || 0 })} className={inputCls} />
+                </label>
+              </div>
+              <label className={lblCls}>Decor model
+                <ModelPicker value={p.decorModelAssetId} onChange={(v) => updatePath(p.id, { decorModelAssetId: v })} />
               </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className={lblCls}>Decor spacing
+                  <input type="number" value={p.decorSpacing ?? 12} onChange={(e) => updatePath(p.id, { decorSpacing: parseFloat(e.target.value) || 0 })} className={inputCls} />
+                </label>
+                <label className={lblCls}>Decor side offset
+                  <input type="number" value={p.decorOffset ?? 4} onChange={(e) => updatePath(p.id, { decorOffset: parseFloat(e.target.value) || 0 })} className={inputCls} />
+                </label>
+              </div>
             </div>
           </details>
 
