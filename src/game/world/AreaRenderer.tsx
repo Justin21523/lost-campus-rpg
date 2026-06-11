@@ -36,6 +36,7 @@ import { IncidentMarkerEditLayer } from './IncidentMarkerEditLayer';
 import { TrafficLayer } from './TrafficLayer';
 import { RoadEditLayer } from './RoadEditLayer';
 import { TrafficIncidentLayer } from './TrafficIncidentLayer';
+import { LandmarkLayer } from './LandmarkLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -254,6 +255,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Ported traffic-incident scenarios: spawned entities + scene markers for active staged incidents. */}
       <TrafficIncidentLayer areaId={def.areaId} />
+
+      {/* Ported landmarks: per-area marker (stub pillar or GLB) with a gizmo in Edit Mode. */}
+      <LandmarkLayer areaId={def.areaId} />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (
