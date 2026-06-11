@@ -3,6 +3,11 @@ import type { Object3D } from 'three';
 import { usePlayerStore } from './playerStore';
 import { SCENE_EDIT_OVERRIDES, SCENE_EDIT_DELETED, SCENE_EDIT_ADDED } from '../data/sceneEditOverrides';
 import { mergeTransform, objKey, defaultCollisionForKind, defaultCollisionShapeForKind, type AddedPiece, type AddedYokai, type AddedYokaiBehavior, type BaseTransform, type CollisionShape, type EditKind, type EditOverride, type MergedTransform } from '../game/edit/sceneEditMerge';
+import { useWorldSelectStore } from './worldSelectStore';
+
+// Clear the OTHER selection system (DataBackedPlacement / worldSelectStore) so only one gizmo is ever
+// active. Lazy getState() avoids the worldSelect↔sceneEdit circular import biting at module load.
+const clearWorldSelect = () => useWorldSelectStore.getState().select(null);
 
 // Normalize persisted yokai entries: pre-Phase C saved `battle:boolean`; map it to the
 // new `behavior` field so old localStorage / baked data keeps working.
@@ -201,14 +206,14 @@ export const useSceneEditStore = create<SceneEditState>((set, get) => ({
   setOverride: (key, patch) =>
     set((s) => ({ overrides: { ...s.overrides, [key]: { ...s.overrides[key], ...patch } } })),
 
-  select: (key, object, assetId = null) => set({ selectedKey: key, selectedObject: object, selectedAssetId: assetId, extraSelected: [], pendingExtraKeys: [] }),
+  select: (key, object, assetId = null) => { clearWorldSelect(); set({ selectedKey: key, selectedObject: object, selectedAssetId: assetId, extraSelected: [], pendingExtraKeys: [] }); },
 
   // Shift-click: toggle a placement in/out of the batch selection. Becomes the primary if
   // nothing is selected yet; otherwise joins (or leaves) the extra set.
   toggleSelect: (key, object, assetId = null) => set((s) => {
     if (s.selectedKey === key) return s;
     if (s.extraSelected.some((e) => e.key === key)) return { extraSelected: s.extraSelected.filter((e) => e.key !== key) };
-    if (!s.selectedKey) return { selectedKey: key, selectedObject: object, selectedAssetId: assetId };
+    if (!s.selectedKey) { clearWorldSelect(); return { selectedKey: key, selectedObject: object, selectedAssetId: assetId }; }
     return { extraSelected: [...s.extraSelected, { key, object, assetId }] };
   }),
   clearExtra: () => set({ extraSelected: [] }),

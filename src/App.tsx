@@ -30,6 +30,7 @@ import { EditAssetPalette } from './ui/EditAssetPalette';
 import { EditorHubPanel } from './ui/EditorHubPanel';
 import { useUiStore } from './stores/uiStore';
 import { useSceneEditStore } from './stores/sceneEditStore';
+import { useWorldSelectStore } from './stores/worldSelectStore';
 import { useTerrainHistoryStore } from './stores/terrainHistoryStore';
 import { usePbrPatchEditStore } from './stores/pbrPatchEditStore';
 import { useEditorEnvironmentStore } from './stores/editorEnvironmentStore';
@@ -215,8 +216,12 @@ const App: React.FC = () => {
       // Phase 45: Esc closes the active panel (website-style).
       // Phase 89: in edit mode, Esc first deselects the picked object.
       if (e.code === 'Escape' && !e.repeat) {
-        if (useUiStore.getState().editMode && useSceneEditStore.getState().selectedKey) {
+        const editing = useUiStore.getState().editMode;
+        const hasSel = useSceneEditStore.getState().selectedKey || useWorldSelectStore.getState().selectedKey;
+        if (editing && hasSel) {
+          // Clear BOTH selection systems (kit set-piece gizmo + DataBackedPlacement) so neither stays stuck.
           useSceneEditStore.getState().clearSelection();
+          useWorldSelectStore.getState().select(null);
         } else {
           useUiStore.getState().closePanel();
         }
@@ -276,7 +281,11 @@ const App: React.FC = () => {
           } else if (e.code === 'KeyR') {
             useSceneEditStore.getState().setMode('scale');
           } else if (e.code === 'Delete' || e.code === 'Backspace') {
-            useSceneEditStore.getState().deleteSelected();
+            // A DataBackedPlacement (quest / encounter / activity / incident marker) selection deletes via its
+            // own store; otherwise hide the kit-selected set-piece placement.
+            const ws = useWorldSelectStore.getState();
+            if (ws.selectedKey && ws.onDelete) { ws.onDelete(); ws.select(null); }
+            else useSceneEditStore.getState().deleteSelected();
           }
         }
         return;
@@ -590,6 +599,14 @@ const App: React.FC = () => {
           gl={{ powerPreference: 'high-performance', antialias, stencil: false, depth: true, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false }}
           camera={{ position: [0, 5, 10], fov: 50, near: 0.1, far: 1500 }}
           onCreated={onCanvasCreated}
+          // Clicking empty space in Edit Mode deselects both gizmo systems so a gizmo never gets "stuck"
+          // and the next object click always lands.
+          onPointerMissed={() => {
+            if (!useUiStore.getState().editMode) return;
+            useSceneEditStore.getState().clearSelection();
+            useWorldSelectStore.getState().select(null);
+            usePbrPatchEditStore.getState().select(null);
+          }}
         >
           <PerfHudProbe />
           <RenderTuner />
