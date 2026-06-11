@@ -31,6 +31,7 @@ import { ActivityArenaEditRenderer } from '../editor/ActivityArenaEditRenderer';
 import { QuestMarkerRenderer } from '../editor/QuestMarkerRenderer';
 import { PathDebugLayer } from '../path/PathDebugLayer';
 import { PathModelLayer } from '../path/PathModelLayer';
+import { PathFollowerLayer } from '../path/PathFollowerLayer';
 import { IncidentMarkerEditLayer } from './IncidentMarkerEditLayer';
 import { TrafficLayer } from './TrafficLayer';
 import { RoadEditLayer } from './RoadEditLayer';
@@ -239,6 +240,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Ported paths surface/decor: GLB models tiled along the curve (both modes). */}
       <PathModelLayer areaId={def.areaId} />
+
+      {/* Ported path followers: NPCs/vehicles driving the curve paths (play mode) + edit preview. */}
+      <PathFollowerLayer areaId={def.areaId} />
 
       {/* Ported incident system: gizmo-movable spawn markers (Edit Mode). */}
       <IncidentMarkerEditLayer areaId={def.areaId} />

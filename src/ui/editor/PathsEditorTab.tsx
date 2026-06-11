@@ -1,15 +1,14 @@
 import { usePlayerStore } from '../../stores/playerStore';
 import { useEditorPathStore } from '../../stores/editorPathStore';
+import { useEditorPathFollowerStore } from '../../stores/editorPathFollowerStore';
 import { useWorldSelectStore } from '../../stores/worldSelectStore';
 import { ModelPicker } from './ModelPicker';
-import { PATH_CONTROL_MODES, type PathCurveType, type PathDirectionMode } from '../../types/path';
+import { PATH_FOLLOWER_KINDS, type PathFollowerKind } from '../../types/pathFollower';
+import { type PathCurveType, type PathDirectionMode } from '../../types/path';
 
-// Paths editor — authors curve-based guided paths. "+ Add Path" drops two draggable nodes in the current area
-// (auto-selected in 3D). Each node is a DataBackedPlacement gizmo (PathDebugLayer); dragging it writes back
-// here live. Self-contained (no shared editor utils) so it ports cleanly into this fork. PATH_CONTROL_MODES is
-// re-exported for the follower phase; referenced here only to keep the path types surfaced in one place.
-void PATH_CONTROL_MODES;
-
+// Paths editor — authors curve-based guided paths + the NPC/vehicle followers that ride them. "+ Add Path"
+// drops two draggable nodes in the current area (auto-selected in 3D). Each node is a DataBackedPlacement gizmo
+// (PathDebugLayer); dragging it writes back here live. Followers (play mode) drive the chosen path.
 const CURVE_TYPES: PathCurveType[] = ['catmullRom', 'bezier', 'linear'];
 const DIRECTION_MODES: PathDirectionMode[] = ['oneWay', 'twoWay'];
 
@@ -116,6 +115,68 @@ export const PathsEditorTab = () => {
           </div>
         </div>
       ))}
+
+      <FollowersSection areaId={areaId} pathOptions={here.map((p) => ({ id: p.id, name: p.name }))} />
+    </div>
+  );
+};
+
+// NPCs / vehicles that drive a Phase-1 path (play mode). Edit Mode shows a static preview at the path start.
+const FollowersSection = ({ areaId, pathOptions }: { areaId: string; pathOptions: { id: string; name: string }[] }) => {
+  const followers = useEditorPathFollowerStore((s) => s.followers).filter((f) => f.areaId === areaId);
+  const { addFollower, updateFollower, removeFollower } = useEditorPathFollowerStore.getState();
+  return (
+    <div className="border-t border-slate-700/60 pt-3">
+      <div className="mb-1 flex items-center gap-2">
+        <span className="flex-1 font-semibold text-sky-200">🚙 Followers ({followers.length})</span>
+        <button onClick={() => addFollower(areaId)} className="rounded bg-sky-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-sky-500">+ Add Follower</button>
+      </div>
+      <p className="mb-2 text-[10px] leading-relaxed text-slate-500">A follower drives the chosen path in play mode (obstacle/spacing/signal-aware). Pick a path below; it previews at the path start in Edit Mode.</p>
+      <div className="space-y-2">
+        {followers.map((f) => (
+          <div key={f.id} className="rounded-lg border border-slate-700 bg-slate-900/60 p-2">
+            <div className="mb-1 flex items-center gap-2">
+              <input value={f.name} onChange={(e) => updateFollower(f.id, { name: e.target.value })} className={`${inputCls} flex-1 font-semibold`} />
+              <button onClick={() => removeFollower(f.id)} className="rounded bg-rose-700/70 px-2 py-1 text-[10px] text-white hover:bg-rose-600">Del</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className={lblCls}>Path
+                <select value={f.pathId} onChange={(e) => updateFollower(f.id, { pathId: e.target.value })} className={inputCls}>
+                  <option value="">— pick a path —</option>
+                  {pathOptions.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+                </select>
+              </label>
+              <label className={lblCls}>Kind
+                <select value={f.kind} onChange={(e) => updateFollower(f.id, { kind: e.target.value as PathFollowerKind })} className={inputCls}>
+                  {PATH_FOLLOWER_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </label>
+              <label className={lblCls}>Speed
+                <input type="number" step={0.5} value={f.speed} onChange={(e) => updateFollower(f.id, { speed: parseFloat(e.target.value) || 0 })} className={inputCls} />
+              </label>
+              <label className={lblCls}>Count (convoy)
+                <input type="number" min={1} max={20} value={f.count} onChange={(e) => updateFollower(f.id, { count: parseInt(e.target.value) || 1 })} className={inputCls} />
+              </label>
+              <label className={lblCls}>Look ahead
+                <input type="number" step={0.5} value={f.lookAhead} onChange={(e) => updateFollower(f.id, { lookAhead: parseFloat(e.target.value) || 0 })} className={inputCls} />
+              </label>
+              <label className={lblCls}>Min gap
+                <input type="number" step={0.5} value={f.minGap} onChange={(e) => updateFollower(f.id, { minGap: parseFloat(e.target.value) || 0 })} className={inputCls} />
+              </label>
+            </div>
+            <label className={`${lblCls} mt-2`}>Model (empty = box/capsule)
+              <ModelPicker value={f.modelAssetId} onChange={(v) => updateFollower(f.id, { modelAssetId: v })} noneLabel="(primitive)" />
+            </label>
+            <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-300">
+              <label className="flex items-center gap-1"><input type="checkbox" checked={f.enabled} onChange={(e) => updateFollower(f.id, { enabled: e.target.checked })} className="accent-sky-500" /> enabled</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={f.loop} onChange={(e) => updateFollower(f.id, { loop: e.target.checked })} className="accent-sky-500" /> loop</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={f.obeyTraffic !== false} onChange={(e) => updateFollower(f.id, { obeyTraffic: e.target.checked })} className="accent-sky-500" /> obey traffic</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={f.yieldToIncidents} onChange={(e) => updateFollower(f.id, { yieldToIncidents: e.target.checked })} className="accent-sky-500" /> yield to scenarios</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={f.canReroute} onChange={(e) => updateFollower(f.id, { canReroute: e.target.checked })} className="accent-sky-500" /> can reroute</label>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
