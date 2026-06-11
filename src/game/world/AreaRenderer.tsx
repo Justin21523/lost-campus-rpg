@@ -32,6 +32,8 @@ import { QuestMarkerRenderer } from '../editor/QuestMarkerRenderer';
 import { PathDebugLayer } from '../path/PathDebugLayer';
 import { PathModelLayer } from '../path/PathModelLayer';
 import { IncidentMarkerEditLayer } from './IncidentMarkerEditLayer';
+import { TrafficLayer } from './TrafficLayer';
+import { RoadEditLayer } from './RoadEditLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -240,6 +242,10 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Ported incident system: gizmo-movable spawn markers (Edit Mode). */}
       <IncidentMarkerEditLayer areaId={def.areaId} />
+
+      {/* Ported traffic system: circulating vehicles, signals, crosswalks (+ road node gizmos in Edit Mode). */}
+      <TrafficLayer areaId={def.areaId} />
+      <RoadEditLayer areaId={def.areaId} />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (

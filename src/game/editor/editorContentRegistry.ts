@@ -15,6 +15,7 @@ import { useEditorQuestStore } from '../../stores/editorQuestStore';
 import { useEditorEnvironmentStore } from '../../stores/editorEnvironmentStore';
 import { useEditorPathStore } from '../../stores/editorPathStore';
 import { useEditorIncidentStore } from '../../stores/editorIncidentStore';
+import { useEditorTrafficStore } from '../../stores/editorTrafficStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -265,6 +266,20 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorIncidentStore.getState().importState(data as never); },
     clear: () => useEditorIncidentStore.getState().reset(),
     summary: () => `${useEditorIncidentStore.getState().incidents.length} incidents`,
+  },
+  {
+    id: 'editorTraffic',
+    label: 'Traffic',
+    serialize: () => {
+      const s = useEditorTrafficStore.getState();
+      return { vehicles: s.vehicles, signals: s.signals, roads: s.roads, crosswalks: s.crosswalks, emergencyYield: s.emergencyYield, vehicleIncidents: s.vehicleIncidents, vehicleIncidentEverySec: s.vehicleIncidentEverySec };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorTrafficStore.getState().importState(data as never); },
+    clear: () => useEditorTrafficStore.getState().reset(),
+    summary: () => {
+      const s = useEditorTrafficStore.getState();
+      return `${s.roads.length} roads · ${s.vehicles.length} vehicles · ${s.signals.length} signals · ${s.crosswalks.length} crosswalks`;
+    },
   },
 ];
 
