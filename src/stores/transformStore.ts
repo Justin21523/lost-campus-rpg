@@ -49,6 +49,7 @@ interface TransformState {
   triggerAbility: (ability: AbilityInput) => boolean;
   triggerSuperMove: (move: SuperMove, origin: { x: number; y: number; z: number }, headingRad: number) => boolean;
   celebrate: () => void;
+  importState: (data: { charId?: string; form?: string }) => void; // Phase 10b — restore from save
 }
 
 export interface SuperFxPayload {
@@ -163,5 +164,10 @@ export const useTransformStore = create<TransformState>((set, get) => {
       return true;
     },
     celebrate: () => set({ celebratePulseId: get().celebratePulseId + 1 }),
+    importState: (data) => set({
+      charId: typeof data.charId === 'string' ? data.charId : get().charId,
+      form: data.form === 'vehicle' || data.form === 'robot' ? data.form : get().form,
+      flying: false,
+    }),
   };
 });

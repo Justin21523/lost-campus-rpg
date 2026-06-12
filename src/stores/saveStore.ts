@@ -21,6 +21,9 @@ import { useActivityStore } from './activityStore';
 import { useCampaignStore } from './campaignStore';
 import { useWalletStore } from './walletStore';
 import { useToolStore } from './toolStore';
+import { useBoostStore } from './boostStore';
+import { useTransformStore } from './transformStore';
+import { usePlayerYokaiStore } from './playerYokaiStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData, SAVE_VERSION } from '../game/save/saveManager';
@@ -154,6 +157,9 @@ export const useSaveStore = create<SaveState>((set, get) => ({
       campaign: useCampaignStore.getState().getSaveData(),
       wallet: { coins: useWalletStore.getState().coins },
       tools: { unlocked: useToolStore.getState().unlockedTools },
+      boost: { meter: useBoostStore.getState().meter, collected: useBoostStore.getState().collected },
+      transform: { charId: useTransformStore.getState().charId, form: useTransformStore.getState().form },
+      playerYokai: { yokaiId: usePlayerYokaiStore.getState().yokaiId, modelAssetId: usePlayerYokaiStore.getState().modelAssetId },
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -242,6 +248,12 @@ export const useSaveStore = create<SaveState>((set, get) => ({
       // Phase 7d/7e — coin wallet + unlocked tools.
       if (data.wallet) useWalletStore.getState().importState(data.wallet);
       if (data.tools) useToolStore.getState().importState(data.tools);
+      // Phase 10b — player-engine runtime state.
+      if (data.boost) useBoostStore.getState().importState(data.boost);
+      if (data.transform) useTransformStore.getState().importState(data.transform);
+      if (data.playerYokai?.yokaiId && data.playerYokai.modelAssetId) {
+        usePlayerYokaiStore.getState().setPlayerYokai(data.playerYokai.yokaiId, data.playerYokai.modelAssetId);
+      }
 
       useRandomEventStore.getState().loadSaveData({
         eventLog: data.randomEventLog,
@@ -302,6 +314,8 @@ export const useSaveStore = create<SaveState>((set, get) => ({
     useFlagStore.getState().reset();
     useWalletStore.getState().reset();
     useToolStore.getState().reset();
+    useBoostStore.getState().reset();
+    usePlayerYokaiStore.getState().resetPlayerYokai();
     useRandomEventStore.getState().reset();
     useWorldClockStore.getState().reset();
     useYokaiRosterStore.getState().reset();

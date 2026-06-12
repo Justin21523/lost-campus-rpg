@@ -51,5 +51,9 @@ export interface SaveData {
   // Phase 7d/7e: coin wallet + runtime-unlocked tools.
   wallet?: { coins: number };
   tools?: { unlocked: string[] };
+  // Phase 10b: player-engine runtime state.
+  boost?: { meter: number; collected: number };
+  transform?: { charId: string; form: string };
+  playerYokai?: { yokaiId: string | null; modelAssetId: string | null };
   lastSavedAt: string;
 }
