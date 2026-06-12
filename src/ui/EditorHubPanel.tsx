@@ -168,6 +168,8 @@ export const EditorHubPanel = () => {
         {TABS.map((t) => (
           <button
             key={t.id}
+            data-testid="hub-tab"
+            data-tab-id={t.id}
             onClick={() => setTab(t.id)}
             className={`mb-0.5 flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold ${tab === t.id ? 'bg-violet-600/30 text-violet-100' : 'text-slate-300 hover:bg-slate-800'}`}
           >

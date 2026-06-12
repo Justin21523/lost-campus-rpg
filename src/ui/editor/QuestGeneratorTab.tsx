@@ -45,7 +45,7 @@ export const QuestGeneratorTab = () => {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Seed"><input className={inp} value={seed} onChange={(e) => setSeed(e.target.value)} /></Field>
+        <Field label="Seed"><input data-testid="qgen-seed" className={inp} value={seed} onChange={(e) => setSeed(e.target.value)} /></Field>
         <Field label="Count"><input type="number" min={1} max={20} className={inp} value={count} onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} /></Field>
       </div>
 
@@ -59,11 +59,11 @@ export const QuestGeneratorTab = () => {
       </div>
 
       <div className="flex gap-2">
-        <button onClick={generate} className="rounded bg-sky-700 px-3 py-1 text-xs font-bold text-white hover:bg-sky-600">🎲 Generate</button>
-        <button onClick={addAll} disabled={!result || result.quests.length === 0} className="rounded bg-emerald-700 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-40">
+        <button data-testid="qgen-generate" onClick={generate} className="rounded bg-sky-700 px-3 py-1 text-xs font-bold text-white hover:bg-sky-600">🎲 Generate</button>
+        <button data-testid="qgen-add" onClick={addAll} disabled={!result || result.quests.length === 0} className="rounded bg-emerald-700 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-40">
           ＋ Add {result?.quests.length ?? 0} to quests
         </button>
-        <span className="ml-auto self-center text-[10px] text-slate-500">{questCount} quests total</span>
+        <span data-testid="qgen-total" className="ml-auto self-center text-[10px] text-slate-500">{questCount} quests total</span>
       </div>
 
       {result && (
