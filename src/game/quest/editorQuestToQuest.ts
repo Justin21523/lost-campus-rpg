@@ -32,6 +32,7 @@ export function objectiveToCondition(o: EditorObjective): YokaiQuestCondition {
     // Phase 6a (POLI port): reachLevel → player-level objective; custom → a manually-fired event flag
     // (event_<id>; complete it from a trigger/dialogue `triggerEvent` effect or any flag set).
     case 'reachLevel': return { type: 'reachPlayerLevel', level: o.requiredCount ?? 1 };
+    case 'earnCoins': return { type: 'earnCoins', count: o.requiredCount ?? 1 };
     case 'custom': return { type: 'triggerEvent', eventId: t ?? o.relatedTriggerId ?? o.id };
     default: return { type: 'discoverYokai', count: 1 };
   }
@@ -53,7 +54,7 @@ function buildRewards(eq: EditorQuest): { items: string[]; expReward: number; yo
       case 'worldFlag': if (r.targetId) yokai.push({ type: 'setWorldFlag', flag: r.targetId }); break;
       case 'unlockQuest': if (r.targetId) yokai.push({ type: 'setWorldFlag', flag: `quest_unlocked_${r.targetId}` }); break;
       case 'activityUnlock': if (r.targetId) yokai.push({ type: 'setWorldFlag', flag: `activity_unlocked_${r.targetId}` }); break;
-      case 'currency': yokai.push({ type: 'setWorldFlag', flag: `currency_granted_${amount}` }); break;
+      case 'currency': yokai.push({ type: 'coins', amount }); break; // Phase 7d — grant real coins (was a dead flag)
     }
   }
   // Quest-level unlock hooks → world flags / area discoveries on completion.

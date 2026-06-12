@@ -15,6 +15,7 @@ import { useWorldStore } from '../../stores/worldStore';
 import { useActivityStore } from '../../stores/activityStore';
 import { useDoorStore } from '../../stores/doorStore';
 import { useProgressionStore } from '../../stores/progressionStore';
+import { useWalletStore } from '../../stores/walletStore';
 import { getActivityDefinition } from '../../data/activities';
 
 // Phase 39 — evaluate a yokai-driven quest objective against live store state.
@@ -205,6 +206,11 @@ export function evaluateYokaiObjective(cond: YokaiQuestCondition): YokaiObjectiv
       return done(useProgressionStore.getState().level, need);
     }
 
+    case 'earnCoins': {
+      const need = cond.count ?? 1;
+      return done(useWalletStore.getState().coins, need);
+    }
+
     default:
       return done(0, 1);
   }
@@ -237,6 +243,7 @@ export function describeYokaiCondition(cond: YokaiQuestCondition): string {
     case 'reachLocation': return `Reach ${cond.areaId ?? cond.tag ?? 'the location'}`;
     case 'useTravelGate': return `Use the gate ${cond.gateId ?? ''}`.trim();
     case 'reachPlayerLevel': return `Reach player level ${cond.level ?? cond.count ?? 1}`;
+    case 'earnCoins': return `Earn ${cond.count ?? 1} coins`;
     default: return 'Yokai objective';
   }
 }

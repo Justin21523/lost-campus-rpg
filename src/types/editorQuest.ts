@@ -6,8 +6,7 @@ import type { DialogueCondition } from './dialogue';
 // existing tracking / UI / save / turn-in machinery applies. Never writes source files.
 
 // Objective kinds the editor exposes (mapped to YokaiQuestCondition by the converter).
-// Phase 6a (POLI port) — added generic `reachLevel` + `custom`. (POLI's `earnCoins` is omitted:
-// this fork has no wallet/currency store to evaluate it against.)
+// Phase 6a (POLI port) — added generic `reachLevel` + `custom`. Phase 7d — `earnCoins` (wallet now exists).
 export type EditorObjectiveType =
   | 'talkToNPC'
   | 'collectItem'
@@ -25,12 +24,13 @@ export type EditorObjectiveType =
   | 'increaseFriendship'
   | 'useTravelGate'
   | 'reachLevel'
+  | 'earnCoins'
   | 'custom';
 
 export const EDITOR_OBJECTIVE_TYPES: EditorObjectiveType[] = [
   'talkToNPC', 'collectItem', 'visitArea', 'inspectObject', 'discoverYokai', 'recruitYokai',
   'defeatYokai', 'defeatBoss', 'completeActivity', 'completeDispatchTask', 'unlockDoor',
-  'triggerEvent', 'reachLocation', 'increaseFriendship', 'useTravelGate', 'reachLevel', 'custom',
+  'triggerEvent', 'reachLocation', 'increaseFriendship', 'useTravelGate', 'reachLevel', 'earnCoins', 'custom',
 ];
 
 // What the editor objective points at (semantics depend on `type`): an NPC id, item id, area id,

@@ -25,7 +25,7 @@ const TARGET_KIND: Record<EditorObjectiveType, 'npc' | 'item' | 'area' | 'trigge
   discoverYokai: 'yokai', recruitYokai: 'yokai', defeatYokai: 'yokai', defeatBoss: 'yokai',
   completeActivity: 'none', completeDispatchTask: 'none', unlockDoor: 'door', triggerEvent: 'trigger',
   reachLocation: 'area', increaseFriendship: 'yokai', useTravelGate: 'trigger',
-  reachLevel: 'none', custom: 'trigger',
+  reachLevel: 'none', earnCoins: 'none', custom: 'trigger',
 };
 
 // Phase 101 — edit one quest objective: type, target (context datalist), count, optional, marker.

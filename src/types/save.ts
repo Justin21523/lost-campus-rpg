@@ -48,5 +48,8 @@ export interface SaveData {
   activityHistory?: ActivityResult[];
   // Phase 101: main-story spine progress.
   campaign?: { currentChapterIndex: number; completed: boolean; endingDismissed?: boolean };
+  // Phase 7d/7e: coin wallet + runtime-unlocked tools.
+  wallet?: { coins: number };
+  tools?: { unlocked: string[] };
   lastSavedAt: string;
 }

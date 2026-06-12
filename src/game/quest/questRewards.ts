@@ -6,6 +6,7 @@ import { useCodexStore } from '../../stores/codexStore';
 import { useWorldStore } from '../../stores/worldStore';
 import { useBossStrategyStore } from '../../stores/bossStrategyStore';
 import { useFlagStore } from '../../stores/flagStore';
+import { useWalletStore } from '../../stores/walletStore';
 
 // Phase 39 — apply yokai-flavoured quest rewards. Reuses existing reward sinks;
 // rewards without a dedicated system yet are recorded as world flags.
@@ -38,6 +39,10 @@ export function applyQuestYokaiRewards(rewards: QuestYokaiReward[] | undefined):
       case 'setWorldFlag':
         // Phase 101 — editor reward: set an arbitrary world flag (unlock hooks / chains).
         if (r.flag) useFlagStore.getState().setFlag(r.flag);
+        break;
+      case 'coins':
+        // Phase 7d — grant coins to the wallet.
+        useWalletStore.getState().addCoins(r.amount ?? 0);
         break;
       case 'recruitBoost':
       case 'unlockDispatchTask':

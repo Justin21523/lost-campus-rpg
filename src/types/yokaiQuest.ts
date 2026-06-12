@@ -28,7 +28,8 @@ export type YokaiQuestConditionType =
   | 'triggerEvent'       // an event fired (flag event_<eventId>)
   | 'reachLocation'      // reach a marked location (flag reached_<areaId/markerId>)
   | 'useTravelGate'      // use a travel gate (flag gate_used_<gateId>)
-  | 'reachPlayerLevel';  // Phase 6a (POLI port) — player reaches level N (progressionStore.level)
+  | 'reachPlayerLevel'   // Phase 6a (POLI port) — player reaches level N (progressionStore.level)
+  | 'earnCoins';         // Phase 7d — player holds N coins (walletStore.coins)
 
 // Flat optional fields keep authoring simple; each type reads the ones it needs.
 export interface YokaiQuestCondition {
@@ -62,7 +63,8 @@ export type QuestYokaiRewardType =
   | 'unlockArea'
   | 'unlockSkill'
   | 'codexClue'
-  | 'setWorldFlag';   // Phase 101 — set a world flag on completion (unlock hooks / chains)
+  | 'setWorldFlag'    // Phase 101 — set a world flag on completion (unlock hooks / chains)
+  | 'coins';          // Phase 7d — grant coins to the wallet
 
 export interface QuestYokaiReward {
   type: QuestYokaiRewardType;
