@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { CAMPUS_MAP_POINTS } from '../data/seed/campus/buildCampusNav';
+
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 // Lightweight per-area named map points (📍 Map Points tab) — labelled location markers placed/dragged in Edit
 // Mode (DataBackedPlacement). A fork-local standalone store (POLI carried these inside editorWorldStore, which
@@ -17,6 +20,7 @@ interface EditorMapPointState {
   updatePoint: (id: string, patch: Partial<MapPoint>) => void;
   removePoint: (id: string) => void;
   importState: (data: { points?: MapPoint[] }) => void;
+  mergeMissingFromSeed: () => void; // Phase 9d — backfill campus map points (idempotent, by id)
   reset: () => void;
 }
 
@@ -30,7 +34,7 @@ function load(): MapPoint[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) { const p = JSON.parse(raw); if (Array.isArray(p.points)) return p.points; }
   } catch { /* ignore */ }
-  return [];
+  return clone(CAMPUS_MAP_POINTS); // Phase 9d — fresh install ships the campus map points
 }
 
 export const useEditorMapPointStore = create<EditorMapPointState>((set, get) => {
@@ -46,6 +50,11 @@ export const useEditorMapPointStore = create<EditorMapPointState>((set, get) => 
     updatePoint: (id, patch) => { set({ points: get().points.map((p) => (p.id === id ? { ...p, ...patch } : p)) }); save(); },
     removePoint: (id) => { set({ points: get().points.filter((p) => p.id !== id) }); save(); },
     importState: (data) => { set({ points: Array.isArray(data.points) ? data.points : get().points }); save(); },
+    mergeMissingFromSeed: () => {
+      const have = new Set(get().points.map((p) => p.id));
+      const add = CAMPUS_MAP_POINTS.filter((p) => !have.has(p.id));
+      if (add.length) { set({ points: [...get().points, ...clone(add)] }); save(); }
+    },
     reset: () => { set({ points: [] }); save(); },
   };
 });

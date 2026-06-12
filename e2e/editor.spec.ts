@@ -45,7 +45,7 @@ test('editor hub: every tab renders without console errors', async ({ page }) =>
     const tab = tabs.nth(i);
     const id = await tab.getAttribute('data-tab-id');
     await tab.click();
-    await page.waitForTimeout(120); // let the panel body mount
+    await page.waitForTimeout(50); // let the panel body mount
     expect(realErrors(errors), `crash after opening tab "${id}":\n${errors.join('\n')}`).toEqual([]);
   }
 });

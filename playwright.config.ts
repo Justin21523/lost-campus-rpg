@@ -7,7 +7,7 @@ const PORT = 4173;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 60_000,
+  timeout: 150_000, // generous — the editor-hub sweep visits ~28 tabs under software WebGL with the campus content loaded
   fullyParallel: false,
   reporter: [['list']],
   use: { baseURL: `http://localhost:${PORT}`, headless: true },

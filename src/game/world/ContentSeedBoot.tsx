@@ -5,6 +5,8 @@ import { useEditorPathStore } from '../../stores/editorPathStore';
 import { useEditorTrafficScenarioStore } from '../../stores/editorTrafficScenarioStore';
 import { useEditorLandmarkStore } from '../../stores/editorLandmarkStore';
 import { useEditorLayoutStore } from '../../stores/editorLayoutStore';
+import { useEditorMapPointStore } from '../../stores/editorMapPointStore';
+import { useEditorPortalStore } from '../../stores/editorPortalStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 import { CAMPUS_LANDMARKS, CAMPUS_LAYOUT_PRESETS, CAMPUS_LAYOUT_ACTIVE } from '../../data/seed/campus/buildCampusVisuals';
 
@@ -20,6 +22,9 @@ export const ContentSeedBoot = () => {
     // Phase 9c — landmarks (one-time `seeded` flag) + layout presets (per-area, idempotent).
     if (!useEditorLandmarkStore.getState().seeded) useEditorLandmarkStore.getState().markSeeded(CAMPUS_LANDMARKS);
     useEditorLayoutStore.getState().mergeMissingFromSeed(CAMPUS_LAYOUT_PRESETS, CAMPUS_LAYOUT_ACTIVE);
+    // Phase 9d — map points + portals.
+    useEditorMapPointStore.getState().mergeMissingFromSeed();
+    useEditorPortalStore.getState().mergeMissingFromSeed();
     // Register the (now-present) editor quests into the runtime quest store so the giver NPC can offer them.
     syncEditorQuests();
   }, []);
