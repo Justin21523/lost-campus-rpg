@@ -50,7 +50,10 @@ export type DialogueCondition =
   // Phase 6d (POLI port) — wire to systems this fork now has (tools 5a, transform 5b).
   | { type: 'toolUnlocked'; toolId: string }
   | { type: 'activeCharIs'; charId: string }
-  | { type: 'activeFormIs'; form: string };
+  | { type: 'activeFormIs'; form: string }
+  // Phase 10d — time/weather-reactive world (worldClockStore).
+  | { type: 'timeOfDay'; phase: string }    // matches when the current phase is dawn/day/evening/night
+  | { type: 'weather'; weather: string };   // matches the current weather (clear/cloudy/rain/…)
 
 export type DialogueEffect =
   | { type: 'addItem'; itemId: string; quantity?: number }

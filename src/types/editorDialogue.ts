@@ -34,6 +34,8 @@ export const DIALOGUE_CONDITION_TYPES: DialogueConditionType[] = [
   'hasYokai', 'friendshipLevel', 'playerLevel',
   // Phase 6d (POLI port)
   'toolUnlocked', 'activeCharIs', 'activeFormIs',
+  // Phase 10d
+  'timeOfDay', 'weather',
 ];
 
 export const EFFECT_FIELDS: Record<DialogueEffectType, MechField[]> = {
@@ -73,6 +75,9 @@ export const COND_FIELDS: Record<DialogueConditionType, MechField[]> = {
   toolUnlocked: [{ key: 'toolId', label: 'toolId', kind: 'string' }],
   activeCharIs: [{ key: 'charId', label: 'charId', kind: 'string' }],
   activeFormIs: [{ key: 'form', label: 'form (vehicle/robot)', kind: 'string' }],
+  // Phase 10d
+  timeOfDay: [{ key: 'phase', label: 'phase (dawn/day/evening/night)', kind: 'string' }],
+  weather: [{ key: 'weather', label: 'weather (clear/cloudy/rain/…)', kind: 'string' }],
 };
 
 // Build a typed object from string/number field inputs (coerces number fields).

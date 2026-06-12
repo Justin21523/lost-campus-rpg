@@ -9,6 +9,7 @@ import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { useTransformStore } from '../stores/transformStore';
 import { useToolStore } from '../stores/toolStore';
+import { useWorldClockStore } from '../stores/worldClockStore';
 import { DEBUG_EXPLORATION_ENABLED } from './debug/debugMode';
 
 export function evaluateCondition(cond: DialogueCondition): boolean {
@@ -45,5 +46,10 @@ export function evaluateCondition(cond: DialogueCondition): boolean {
       return useTransformStore.getState().charId === cond.charId;
     case 'activeFormIs':
       return useTransformStore.getState().form === cond.form;
+    // Phase 10d — time/weather-reactive world.
+    case 'timeOfDay':
+      return useWorldClockStore.getState().timeOfDay === cond.phase;
+    case 'weather':
+      return useWorldClockStore.getState().weather === cond.weather;
   }
 }

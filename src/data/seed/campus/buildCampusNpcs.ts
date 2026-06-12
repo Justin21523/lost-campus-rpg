@@ -23,6 +23,7 @@ CAMPUS_AREAS.forEach((area, i) => {
   const guideId = campusGuideNpcId(areaId);
   const guideIntro = campusDialogueId(guideId, 'intro');
   const guideDone = campusDialogueId(guideId, 'done');
+  const guideNight = campusDialogueId(guideId, 'night');
   trees[guideIntro] = {
     id: guideIntro, rootNodeId: 'n1',
     nodes: { n1: { id: 'n1', speaker: `${name} Guide`, text: hasYokai
@@ -34,6 +35,12 @@ CAMPUS_AREAS.forEach((area, i) => {
     condition: { type: 'questCompleted', targetId: campusQuestId(areaId) },
     nodes: { n1: { id: 'n1', speaker: `${name} Guide`, text: `Thanks for helping out around ${name}!`, nextNodeId: null } },
   };
+  // Phase 10d — a night-only greeting (time-reactive; takes priority when it's night).
+  trees[guideNight] = {
+    id: guideNight, rootNodeId: 'n1', label: 'At night',
+    condition: { type: 'timeOfDay', phase: 'night' },
+    nodes: { n1: { id: 'n1', speaker: `${name} Guide`, text: `Out late around ${name}? The spirits are restless after dark — stay safe.`, nextNodeId: null } },
+  };
   npcs.push({
     ...createDefaultEditorNpc(guideId, areaId, off(spawn, 3, 3)),
     displayName: `${name} Guide`, npcType: 'guide', role: 'Guide', color: '#38bdf8',
@@ -41,7 +48,7 @@ CAMPUS_AREAS.forEach((area, i) => {
     movement: 'patrol', moveSpeed: 1.6,
     patrolWaypoints: [off(spawn, 3, 3), off(spawn, 8, 3), off(spawn, 8, 8), off(spawn, 3, 8)],
     startsQuestIds: [campusQuestId(areaId)], completesQuestIds: [campusQuestId(areaId)],
-    dialogueTreeId: guideIntro, dialogueTreeIds: [guideDone, guideIntro],
+    dialogueTreeId: guideIntro, dialogueTreeIds: [guideNight, guideDone, guideIntro],
   });
 
   // ── Resident — wander (even) / schedule (odd); a single flavour tree. ──

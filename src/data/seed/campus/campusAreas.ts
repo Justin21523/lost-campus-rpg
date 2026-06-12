@@ -52,7 +52,7 @@ export const campusQuestId = (areaId: string): string => `cquest_${slug(areaId)}
 export const campusLandmarkId = (areaId: string): string => `clmk_${slug(areaId)}`;
 export const campusMapPointId = (areaId: string): string => `cmp_${slug(areaId)}`;
 export const campusPortalId = (fromId: string, toId: string): string => `cportal_${slug(fromId)}__${slug(toId)}`;
-export const campusDialogueId = (npcId: string, kind: 'intro' | 'done'): string => `dlg_${npcId}_${kind}`;
+export const campusDialogueId = (npcId: string, kind: 'intro' | 'done' | 'night'): string => `dlg_${npcId}_${kind}`;
 
 export const modelForIndex = (i: number): string => MODEL_POOL[i % MODEL_POOL.length];
 
