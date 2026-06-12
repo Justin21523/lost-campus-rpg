@@ -4,11 +4,12 @@ import type { EditorNpc } from '../types/editorNPC';
 import { createDefaultEditorNpc } from '../types/editorNPC';
 import { editorSpawn, useSceneEditStore } from './sceneEditStore';
 import { objKey } from '../game/edit/sceneEditMerge';
-import { SLICE_NPCS, SLICE_DIALOGUE_TREES } from '../data/seed/courtyardSlice';
+import { CAMPUS_NPCS, CAMPUS_DIALOGUE_TREES } from '../data/seed/campus/buildCampusNpcs';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-// Phase 8b — the default content (vertical slice) used on a fresh install (no localStorage yet).
-const seeded = (): PersistShape => ({ addedNpcs: clone(SLICE_NPCS), dialogueTrees: clone(SLICE_DIALOGUE_TREES) });
+// Phase 9a — default content (campus pack: 1-2 moving NPCs + multi-tree dialogue per outdoor area) used on a
+// fresh install (no localStorage yet).
+const seeded = (): PersistShape => ({ addedNpcs: clone(CAMPUS_NPCS), dialogueTrees: clone(CAMPUS_DIALOGUE_TREES) });
 
 // Phase 88 — Editor Mode NPCs + their dialogue trees. Persists to its OWN localStorage key
 // (separate from the game save) and is read live by getNpcProfile / getDialogueTree, so a
@@ -99,9 +100,9 @@ export const useEditorNpcStore = create<EditorNpcState>((set) => ({
 
   mergeMissingFromSeed: () => set((s) => {
     const have = new Set(s.addedNpcs.map((n) => n.id));
-    const addNpcs = SLICE_NPCS.filter((n) => !have.has(n.id));
+    const addNpcs = CAMPUS_NPCS.filter((n) => !have.has(n.id));
     const trees = { ...s.dialogueTrees };
-    for (const [id, t] of Object.entries(SLICE_DIALOGUE_TREES)) if (!trees[id]) trees[id] = clone(t);
+    for (const [id, t] of Object.entries(CAMPUS_DIALOGUE_TREES)) if (!trees[id]) trees[id] = clone(t);
     return addNpcs.length || Object.keys(trees).length !== Object.keys(s.dialogueTrees).length
       ? { addedNpcs: [...s.addedNpcs, ...clone(addNpcs)], dialogueTrees: trees }
       : s;
