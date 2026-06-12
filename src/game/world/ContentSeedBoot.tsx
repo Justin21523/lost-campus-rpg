@@ -7,6 +7,7 @@ import { useEditorLandmarkStore } from '../../stores/editorLandmarkStore';
 import { useEditorLayoutStore } from '../../stores/editorLayoutStore';
 import { useEditorMapPointStore } from '../../stores/editorMapPointStore';
 import { useEditorPortalStore } from '../../stores/editorPortalStore';
+import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 import { CAMPUS_LANDMARKS, CAMPUS_LAYOUT_PRESETS, CAMPUS_LAYOUT_ACTIVE } from '../../data/seed/campus/buildCampusVisuals';
 
@@ -25,6 +26,8 @@ export const ContentSeedBoot = () => {
     // Phase 9d — map points + portals.
     useEditorMapPointStore.getState().mergeMissingFromSeed();
     useEditorPortalStore.getState().mergeMissingFromSeed();
+    // Phase 10f — interactive props (collision objects + reaction rules).
+    useEditorCollisionStore.getState().mergeMissingFromSeed();
     // Register the (now-present) editor quests into the runtime quest store so the giver NPC can offer them.
     syncEditorQuests();
   }, []);
