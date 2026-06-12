@@ -5,7 +5,7 @@ import type { QuestCategory } from '../types/yokaiQuest';
 // fills it from the live world pools (NPCs / areas / items), and emits a validated EditorQuest that flows
 // through the normal quest runtime (tracker / NPC giver / rewards). Ported from the POLI kit fork (Phase 6e);
 // named questGenTemplates to coexist with this fork's own director questTemplates.
-export type QuestPool = 'npc' | 'area' | 'item';
+export type QuestPool = 'npc' | 'area' | 'item' | 'yokai' | 'boss';
 
 export interface QuestObjectiveRecipe {
   type: EditorObjectiveType; // talkToNPC | visitArea | reachLocation | collectItem
@@ -100,5 +100,45 @@ export const QUEST_GEN_TEMPLATES: QuestTemplate[] = [
       { type: 'collectItem', pool: 'item', countRange: [2, 4] },
     ],
     reward: { exp: 35, coins: 12 },
+  },
+  // ── Phase 7f — yokai-flavoured templates (friendship / boss categories) ──
+  {
+    id: 'tpl_befriend',
+    flavour: 'befriend',
+    category: 'friendship',
+    weight: 1,
+    titlePatterns: ['Befriend {yokai}', 'Make Friends with {yokai}', 'Win Over {yokai}'],
+    descPatterns: ['Track down {yokai} and earn its trust.', '{yokai} could become a great partner — go befriend it.'],
+    levelWeights: { 1: 2, 2: 3, 3: 2 },
+    objectives: [
+      { type: 'recruitYokai', pool: 'yokai', countRange: [1, 1] },
+    ],
+    reward: { exp: 45, coins: 15 },
+  },
+  {
+    id: 'tpl_survey',
+    flavour: 'survey',
+    category: 'friendship',
+    weight: 1,
+    titlePatterns: ['Field Survey', 'Spirit Census', 'Catalogue the Locals'],
+    descPatterns: ['Discover a few yokai out in the field.', 'Find and log some yokai for the codex.'],
+    levelWeights: { 1: 3, 2: 2, 3: 1 },
+    objectives: [
+      { type: 'discoverYokai', pool: 'yokai', countRange: [2, 3] },
+    ],
+    reward: { exp: 40, coins: 10 },
+  },
+  {
+    id: 'tpl_boss',
+    flavour: 'boss',
+    category: 'boss',
+    weight: 1,
+    titlePatterns: ['Confront {boss}', 'Stop {boss}', 'The {boss} Threat'],
+    descPatterns: ['A powerful spirit, {boss}, is stirring trouble — put a stop to it.', 'Face {boss} and restore the peace.'],
+    levelWeights: { 3: 2, 4: 3, 5: 2 },
+    objectives: [
+      { type: 'defeatBoss', pool: 'boss', countRange: [1, 1] },
+    ],
+    reward: { exp: 80, coins: 30, giveItem: true },
   },
 ];

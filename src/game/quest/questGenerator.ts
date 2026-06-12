@@ -20,8 +20,10 @@ export interface GenerateQuestResult {
   rejected: { reason: string }[];
 }
 
-interface Slots { npc: string; area: string; item: string }
-const fill = (p: string, s: Slots): string => p.replace(/\{npc\}/g, s.npc).replace(/\{area\}/g, s.area).replace(/\{item\}/g, s.item);
+interface Slots { npc: string; area: string; item: string; yokai: string; boss: string }
+const fill = (p: string, s: Slots): string => p
+  .replace(/\{npc\}/g, s.npc).replace(/\{area\}/g, s.area).replace(/\{item\}/g, s.item)
+  .replace(/\{yokai\}/g, s.yokai).replace(/\{boss\}/g, s.boss);
 
 function pickLevel(rng: Rng, weights: Partial<Record<number, number>>): number {
   const entries = Object.entries(weights) as [string, number][];
@@ -42,6 +44,18 @@ function buildObjectives(rng: Rng, recipes: QuestObjectiveRecipe[], pools: Quest
       for (const a of rng.shuffle(pools.areas).slice(0, Math.min(want, pools.areas.length))) {
         objs.push({ id: `${questId}_o${oi++}`, type: recipe.type, targetId: a.id, requiredCount: 1, description: `${recipe.type === 'visitArea' ? 'Visit' : 'Reach'} ${a.name}`, isOptional: recipe.optional });
       }
+    } else if (recipe.pool === 'boss') {
+      if (pools.bosses.length === 0) continue;
+      const b = rng.pick(pools.bosses);
+      objs.push({ id: `${questId}_o${oi++}`, type: 'defeatBoss', targetId: b.id, requiredCount: 1, description: `Defeat ${b.name}`, isOptional: recipe.optional });
+    } else if (recipe.pool === 'yokai') {
+      if (pools.yokai.length === 0) continue;
+      if (recipe.type === 'recruitYokai') {
+        const y = rng.pick(pools.yokai);
+        objs.push({ id: `${questId}_o${oi++}`, type: 'recruitYokai', targetId: y.id, requiredCount: 1, description: `Befriend ${y.name}`, isOptional: recipe.optional });
+      } else { // discoverYokai — count any yokai (no specific target → matches the converter's tag-less form)
+        objs.push({ id: `${questId}_o${oi++}`, type: 'discoverYokai', requiredCount: Math.max(1, want), description: `Discover ${Math.max(1, want)} yokai`, isOptional: recipe.optional });
+      }
     } else {
       for (const n of rng.shuffle(pools.npcs).slice(0, Math.min(want, pools.npcs.length))) {
         objs.push({ id: `${questId}_o${oi++}`, type: 'talkToNPC', targetId: n.id, requiredCount: 1, description: `Talk to ${n.displayName}`, isOptional: recipe.optional });
@@ -55,7 +69,12 @@ function buildQuest(rng: Rng, template: QuestTemplate, pools: QuestPools, id: st
   const giver = pools.npcs.length ? rng.pick(pools.npcs) : null;
   const area = pools.areas.length ? rng.pick(pools.areas) : null;
   const item0 = pools.items.length ? rng.pick(pools.items) : null;
-  const slots: Slots = { npc: giver?.displayName ?? 'a resident', area: area?.name ?? 'campus', item: item0?.name ?? 'supplies' };
+  const yokai0 = pools.yokai.length ? rng.pick(pools.yokai) : null;
+  const boss0 = pools.bosses.length ? rng.pick(pools.bosses) : null;
+  const slots: Slots = {
+    npc: giver?.displayName ?? 'a resident', area: area?.name ?? 'campus', item: item0?.name ?? 'supplies',
+    yokai: yokai0?.name ?? 'a yokai', boss: boss0?.name ?? 'the warden',
+  };
   const level = pickLevel(rng, template.levelWeights);
   const objectives = buildObjectives(rng, template.objectives, pools, id);
 
