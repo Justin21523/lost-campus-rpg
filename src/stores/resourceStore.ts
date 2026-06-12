@@ -1,13 +1,12 @@
 import { create } from 'zustand';
 import { getResourceDef } from './editorCollectibleStore';
-import { emitGameEvent } from '../game/collision/gameEventBus';
+import { useTransformStore } from './transformStore';
 
 // Runtime amounts for the collectible economy. Collecting a primitive calls add(resourceId, value). When a
 // resource reaches its threshold: if `auto`, its ability fires immediately and the amount resets; else the
 // resource is ARMED (amount capped at threshold) until spend() fires it. Session/runtime only — the tunable
-// config lives in editorCollectibleStore. Ported from the POLI kit fork: the ability EXECUTION
-// (transformStore.triggerAbility) isn't present in this fork yet, so `fire()` emits an `ability:<type>` game
-// event (observable; a project wires the real effect, e.g. with the character/ability system).
+// config lives in editorCollectibleStore. Ported from the POLI kit fork; Phase 5c un-stub: `fire()` now drives
+// the real ability via transformStore.triggerAbility (the player ability/transform engine ported in 5b).
 
 interface ResourceState {
   amounts: Record<string, number>; // resourceId → current amount
@@ -22,7 +21,13 @@ interface ResourceState {
 function fire(resourceId: string): void {
   const def = getResourceDef(resourceId);
   if (!def?.abilityType) return;
-  emitGameEvent({ kind: 'gameEvent', payload: `ability:${def.abilityType}` });
+  useTransformStore.getState().triggerAbility({
+    color: def.color || '#38bdf8',
+    type: def.abilityType,
+    radius: def.abilityRadius,
+    duration: def.abilityDuration,
+    strength: def.abilityStrength,
+  });
 }
 
 export const useResourceStore = create<ResourceState>((set, get) => ({

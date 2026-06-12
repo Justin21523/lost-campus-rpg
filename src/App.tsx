@@ -81,6 +81,7 @@ import { useRecruitmentStore } from './stores/recruitmentStore';
 import { useWorldDebug } from './game/debug/useWorldDebug';
 import { TransitionOverlay } from './ui/TransitionOverlay';
 import { MiniMapHUD } from './ui/MiniMapHUD';
+import { BoostMeterHud } from './ui/BoostMeterHud';
 import { LLMDebugPanel } from './ui/LLMDebugPanel';
 import { LLMDialogueDraftPanel } from './ui/LLMDialogueDraftPanel';
 import { LLMQuestDraftPanel } from './ui/LLMQuestDraftPanel';
@@ -440,6 +441,7 @@ const App: React.FC = () => {
               <QuestTracker />
               <WorldClockHUD />
               <MiniMapHUD />
+              <BoostMeterHud />
             </>
           )}
           <Dock />

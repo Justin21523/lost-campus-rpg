@@ -4,14 +4,15 @@ import { DoubleSide } from 'three';
 import { useUiStore } from '../../stores/uiStore';
 import { useEditorBoostPadStore } from '../../stores/editorBoostPadStore';
 import { DataBackedPlacement } from '../edit/DataBackedPlacement';
-import { emitGameEvent } from '../collision/gameEventBus';
+import { triggerDash } from '../combat/dashImpulse';
 import { NormalizedGlbModel } from './NormalizedGlbModel';
 import type { BoostPadConfig } from '../../types/boostPad';
 
 // BoostPads. Play Mode: a Rapier sensor the player walks onto → a per-pad cooldown guards re-fire, then the pad
 // fires its boost. Edit Mode: each pad is a DataBackedPlacement (drag to move). Ported from the POLI kit fork;
-// the player-push (dashImpulse / pathFollow) is replaced by an `emitGameEvent('boostPad:<mode>')` — this fork's
-// player controller differs, so a project wires the real push to the event.
+// Phase 5c un-stub: the player-push now drives the real dash impulse (game/combat/dashImpulse, ported in 5b),
+// which Player.tsx applies as a forward lunge. This fork has no player PathFollow, so every boostMode resolves
+// to a directional dash (customDirection uses the pad's vector; otherwise the pad's local +Z forward).
 const PAD_HALF = 1.4;   // sensor / disc half-extent (world units)
 const NO_RAYCAST = () => null;
 
@@ -47,8 +48,17 @@ const PlayPad = ({ pad }: { pad: BoostPadConfig }) => {
     const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
     if (now < lastFire.current + pad.cooldown) return; // per-pad cooldown — never fire every frame
     lastFire.current = now;
-    // Stubbed effect: surface the boost on the game-event bus (a project wires the real player push).
-    emitGameEvent({ kind: 'gameEvent', payload: `boostPad:${pad.enterPathFollow && pad.linkedPathId ? `path:${pad.linkedPathId}` : pad.boostMode}`, x: pos[0], y: pos[1], z: pos[2] });
+    // Resolve the push direction (XZ). customDirection uses the pad's own vector; otherwise the pad's local
+    // +Z rotated by its yaw is the "forward" boost direction.
+    let dx: number, dz: number;
+    if (pad.boostMode === 'customDirection' && pad.customDirection) {
+      dx = pad.customDirection[0]; dz = pad.customDirection[2];
+    } else {
+      const yaw = rot[1];
+      dx = Math.sin(yaw); dz = Math.cos(yaw);
+    }
+    const len = Math.hypot(dx, dz) || 1;
+    triggerDash(dx / len, dz / len, pad.boostSpeed || 20, Math.max(0.1, pad.duration || 0.4));
   };
 
   return (

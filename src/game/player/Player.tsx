@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CapsuleCollider, RapierRigidBody, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -11,6 +11,12 @@ import { useWorldPreviewStore } from '../../stores/worldPreviewStore';
 import { useUiStore } from '../../stores/uiStore';
 import { getOutdoorKind, isNaturalOutdoorArea } from '../world/outdoorAreaInfo';
 import { getOutdoorTerrainHeight } from '../world/terrainModel';
+import { playerMotion } from './playerMotion';
+import { dashImpulse } from '../combat/dashImpulse';
+import { useTransformStore } from '../../stores/transformStore';
+import { useBoostStore } from '../../stores/boostStore';
+import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
+import { CORE_TEAM } from '../../data/characters/coreTeam';
 
 const SPEED = 5;
 const RUN_MULT = 1.8;       // Shift sprint multiplier
@@ -24,6 +30,18 @@ const TERRAIN_PLAYER_Y_OFFSET = 1.05;
 function getWalkablePlayerY(areaId: string, x: number, z: number): number | null {
   if (!isNaturalOutdoorArea(areaId)) return null;
   return getOutdoorTerrainHeight(x, z, getOutdoorKind(areaId), areaId) + TERRAIN_PLAYER_Y_OFFSET;
+}
+
+// Merged (base ⊕ Edit-Mode override) data for the currently-active POLI character (Phase 5 engine).
+function activeMergedChar() {
+  const id = useTransformStore.getState().charId;
+  const base = CORE_TEAM.find((c) => c.id === id);
+  return base ? getMergedPoliCharacter(base) : undefined;
+}
+
+function isTypingTarget(): boolean {
+  const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select';
 }
 
 export const Player = () => {
@@ -53,8 +71,56 @@ export const Player = () => {
   // Whether the player is moving (drives idle vs walk animation)
   const [moving, setMoving] = useState(false);
 
+  // Phase 5c — POLI player-engine actions (ability / super-boost / super-moves / cycle char / transform).
+  // Bound to FREE Digit keys: this fork's letter keys (Q/R/C/T) already drive UI panels, so the ported engine
+  // uses 1–7 instead. Ability (1) + super-boost (2) are the working effects (speed buff + meter super with
+  // afterimage VFX); super-moves (3–5), cycle-character (6) and transform (7) are inert unless the active
+  // character authors them (the generic CORE_TEAM seed does not). Read via getState so Player never re-renders.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || isTypingTarget()) return;
+      if (useUiStore.getState().editMode) return;
+      if (useDialogueStore.getState().isActive) return;
+      if (useEncounterStore.getState().isInEncounter) return;
+      switch (e.code) {
+        case 'Digit1': { // special ability — per-character built-in ability + FX
+          const c = activeMergedChar();
+          if (c) useTransformStore.getState().triggerAbility({
+            color: c.abilityColor || c.color, type: c.abilityType,
+            radius: c.abilityRadius, duration: c.abilityDuration,
+            strength: c.abilityStrength, cooldownSec: c.abilityCooldownSec,
+          });
+          break;
+        }
+        case 'Digit2': // super-boost — fast move + afterimage (when the meter is full)
+          useBoostStore.getState().activateSuper();
+          break;
+        case 'Digit3': case 'Digit4': case 'Digit5': { // super-move slots 0–2 (inert unless authored)
+          const idx = parseInt(e.code.slice(5), 10) - 3;
+          const c = activeMergedChar();
+          const move = c?.supers?.[idx];
+          const pos = usePlayerStore.getState().position;
+          if (c && move && pos) useTransformStore.getState().triggerSuperMove({ ...move, color: c.color }, pos, rotationRef.current);
+          break;
+        }
+        case 'Digit6': // cycle the active POLI character
+          useTransformStore.getState().cycleCharacter();
+          break;
+        case 'Digit7': // transform vehicle⇄robot form
+          useTransformStore.getState().toggleForm();
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   useFrame((state, delta) => {
     if (!rigidBodyRef.current) return;
+
+    // Phase 5c — advance super-boost mode (drains the speed multiplier + ends it). Cheap; runs every frame so
+    // the boost still expires during dialogue / edit (the early-returns below otherwise skip the rest).
+    useBoostStore.getState().tick(0);
 
     // Apply pending teleport (zone travel or save-load spawn)
     if (spawnRequest) {
@@ -128,8 +194,9 @@ export const Player = () => {
     }
     jumpHeldRef.current = wantJump;
 
-    // 4. Apply horizontal velocity (preserve / set vertical for gravity + jump)
-    const speed = keys.current.run ? SPEED * RUN_MULT : SPEED;
+    // 4. Apply horizontal velocity (preserve / set vertical for gravity + jump). Phase 5c folds in the POLI
+    // ability speed buff (Digit1) + super-boost multiplier (Digit2) — both default to 1 when idle.
+    const speed = (keys.current.run ? SPEED * RUN_MULT : SPEED) * playerMotion.speedMult * playerMotion.superMult;
     if (moveDirection.length() > 0) {
       moveDirection.normalize();
       rigidBodyRef.current.setLinvel(
@@ -147,6 +214,21 @@ export const Player = () => {
     } else {
       rigidBodyRef.current.setLinvel({ x: 0, y: vy, z: 0 }, true);
       setMoving(false);
+    }
+
+    // 4b. Dash-strike lunge (Phase 5c) — a BoostPad (or a 'dash' super) drives the body forward for a brief
+    // window, overriding normal WASD speed. Terrain snap below preserves x/z velocity, so the dash carries.
+    if (dashImpulse.active) {
+      if (performance.now() / 1000 < dashImpulse.until) {
+        const lv = rigidBodyRef.current.linvel();
+        rigidBodyRef.current.setLinvel({ x: dashImpulse.dirX * dashImpulse.speed, y: lv.y, z: dashImpulse.dirZ * dashImpulse.speed }, true);
+        const targetAngle = Math.atan2(dashImpulse.dirX, dashImpulse.dirZ) + MODEL_FACING_OFFSET;
+        rotationRef.current = targetAngle;
+        setRotation(targetAngle);
+        setMoving(true);
+      } else {
+        dashImpulse.active = false;
+      }
     }
 
     // 5. Terrain snap (outdoor) — only while grounded; suspended during the jump arc.
@@ -175,6 +257,11 @@ export const Player = () => {
     } else {
       setPlayerPosition({ x: pos2.x, y: pos2.y, z: pos2.z });
     }
+
+    // Phase 5c — publish motion for the ported VFX (AfterimageLayer reads playerMotion.heading for its ghost
+    // trail). No re-render; no allocation.
+    playerMotion.heading = rotationRef.current;
+    playerMotion.moving = moveDirection.length() > 0 || dashImpulse.active;
   });
 
   return (

@@ -38,6 +38,7 @@ import { RoadEditLayer } from './RoadEditLayer';
 import { TrafficIncidentLayer } from './TrafficIncidentLayer';
 import { LandmarkLayer } from './LandmarkLayer';
 import { CollectibleLayer } from './CollectibleLayer';
+import { PickupLayer } from './PickupLayer';
 import { BoostPadLayer } from './BoostPadLayer';
 import { SurfaceZoneLayer } from './SurfaceZoneLayer';
 import { SurfaceFxLayer } from './SurfaceFxLayer';
@@ -270,6 +271,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Ported collectibles: scattered primitive pickups feeding the resource→ability economy. */}
       <CollectibleLayer areaId={def.areaId} />
+
+      {/* Phase 5c: boost-meter ground pickups (fill the meter → R super-boost). */}
+      <PickupLayer areaId={def.areaId} />
 
       {/* Ported boost pads + surface zones (+ surface VFX). */}
       <BoostPadLayer areaId={def.areaId} />
