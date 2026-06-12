@@ -44,6 +44,7 @@ import { SurfaceFxLayer } from './SurfaceFxLayer';
 import { CollisionTestLayer } from './CollisionTestLayer';
 import { PortalLayer } from './PortalLayer';
 import { MapPointLayer } from './MapPointLayer';
+import { LayoutLayer } from './LayoutLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -280,6 +281,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       {/* Ported portals (area travel) + standalone map-point markers. */}
       <PortalLayer areaId={def.areaId} />
       <MapPointLayer areaId={def.areaId} />
+
+      {/* Ported layout presets: swappable arrangements of placed GLB models. */}
+      <LayoutLayer areaId={def.areaId} />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (

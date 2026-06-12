@@ -26,6 +26,7 @@ import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
 import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
 import { useEditorPortalStore } from '../../stores/editorPortalStore';
 import { useEditorMapPointStore } from '../../stores/editorMapPointStore';
+import { useEditorLayoutStore } from '../../stores/editorLayoutStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -394,6 +395,21 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorMapPointStore.getState().importState(data as never); },
     clear: () => useEditorMapPointStore.getState().reset(),
     summary: () => `${useEditorMapPointStore.getState().points.length} map points`,
+  },
+  {
+    id: 'editorLayout',
+    label: 'Layout',
+    serialize: () => {
+      const s = useEditorLayoutStore.getState();
+      return { presets: s.presets, activePresetId: s.activePresetId };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorLayoutStore.getState().importState(data as never); },
+    clear: () => useEditorLayoutStore.getState().reset(),
+    summary: () => {
+      const s = useEditorLayoutStore.getState();
+      const n = Object.values(s.presets).reduce((a, list) => a + list.length, 0);
+      return `${n} presets across ${Object.keys(s.presets).length} areas`;
+    },
   },
 ];
 
