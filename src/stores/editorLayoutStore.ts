@@ -39,6 +39,7 @@ interface EditorLayoutState {
   removePiece: (areaId: string, pieceId: string) => void;
   saveCurrentAsPreset: (areaId: string, name: string) => string;
   importState: (data: { presets?: Record<string, LayoutPreset[]>; activePresetId?: Record<string, string> }) => void;
+  mergeMissingFromSeed: (seedPresets: Record<string, LayoutPreset[]>, seedActive: Record<string, string>) => void;
   reset: () => void;
 }
 
@@ -149,6 +150,21 @@ export const useEditorLayoutStore = create<EditorLayoutState>((set, get) => {
       save();
     },
     reset: () => { set({ presets: {}, activePresetId: {} }); save(); },
+
+    // Phase 9c — seed default layout presets for areas that have none yet (idempotent; never clobbers edits).
+    mergeMissingFromSeed: (seedPresets, seedActive) => {
+      const presets = { ...get().presets };
+      const activePresetId = { ...get().activePresetId };
+      let changed = false;
+      for (const [areaId, list] of Object.entries(seedPresets)) {
+        if (!presets[areaId] || presets[areaId].length === 0) {
+          presets[areaId] = JSON.parse(JSON.stringify(list));
+          if (seedActive[areaId]) activePresetId[areaId] = seedActive[areaId];
+          changed = true;
+        }
+      }
+      if (changed) { set({ presets, activePresetId }); save(); }
+    },
   };
 });
 

@@ -55,3 +55,11 @@ export const campusPortalId = (fromId: string, toId: string): string => `cportal
 export const campusDialogueId = (npcId: string, kind: 'intro' | 'done'): string => `dlg_${npcId}_${kind}`;
 
 export const modelForIndex = (i: number): string => MODEL_POOL[i % MODEL_POOL.length];
+
+// Non-yokai models (decor / props / buildings / scenes) for layout set-pieces — resolved from the live
+// registry so the ids are always valid; falls back to the yokai pool if none are discovered.
+export const DECOR_POOL: string[] = (() => {
+  const ids = Object.entries(MODEL_ASSETS).filter(([, a]) => a.category !== 'yokai').map(([id]) => id);
+  return ids.length ? ids : MODEL_POOL;
+})();
+export const decorForIndex = (i: number): string => DECOR_POOL[i % DECOR_POOL.length];
