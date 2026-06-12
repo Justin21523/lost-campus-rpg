@@ -112,6 +112,7 @@ import { DefenseZoneController } from './game/activity/DefenseZoneController';
 import { ActivityDirectorController } from './game/activity/llm/ActivityDirectorController';
 import { ActivityAutoTriggerController } from './game/activity/ActivityAutoTriggerController';
 import { QuestDirectorController } from './game/quest/QuestDirectorController';
+import { ContentSeedBoot } from './game/world/ContentSeedBoot';
 import { LLMHealthMonitor } from './game/llm/LLMHealthMonitor';
 
 // Phase 89 — dev tools (incl. in-game Edit Mode) are ON by default, in dev and in
@@ -427,6 +428,7 @@ const App: React.FC = () => {
       <ActivityDirectorController />
       <ActivityAutoTriggerController />
       <QuestDirectorController />
+      <ContentSeedBoot />
       <LLMHealthMonitor />
       <LLMEventNarrator />
       <LLMDispatchNarrator />
