@@ -15,6 +15,7 @@ import { IdMultiPicker } from './idPickers';
 import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
 import { DialogueTreeEditor } from './DialogueTreeEditor';
 import { DialoguePreviewPanel } from './DialoguePreviewPanel';
+import { NpcMovementEditor } from './NpcMovementEditor';
 
 // A 3-axis numeric row (position / rotation). Hoisted to module scope so it is a stable component.
 const Vec3Row = ({ label, value, step, onChange }: { label: string; value: [number, number, number]; step?: number; onChange: (v: [number, number, number]) => void }) => (
@@ -130,6 +131,9 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
             <Vec3Row label="rotation (rad)" value={npc.rotation ?? [0, 0, 0]} step={0.1} onChange={(v) => set({ rotation: v })} />
             <Field label="scale"><input type="number" step={0.1} min={0.1} value={npc.scale ?? 1} onChange={(e) => set({ scale: parseFloat(e.target.value) || 0.1 })} className={inp} /></Field>
           </div>
+
+          {/* Movement (Phase 6b — patrol/schedule/wander/paths/guard) */}
+          <NpcMovementEditor npc={npc} />
 
           {/* Quest bindings */}
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Quest bindings</div>

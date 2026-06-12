@@ -24,6 +24,7 @@ import { InteriorPropLayer } from '../environment/InteriorPropLayer';
 import { GATE_RADIUS, edgeGate, isDoorTarget } from './gateLayout';
 import { EncounterTrigger } from '../interaction/EncounterTrigger';
 import { EditableNPCRenderer } from '../editor/EditableNPCRenderer';
+import { NpcPathGizmoLayer } from './NpcPathGizmoLayer';
 import { EditableYokaiSpawnRenderer } from '../editor/EditableYokaiSpawnRenderer';
 import { EditableTriggerRenderer } from '../editor/EditableTriggerRenderer';
 import { BattleEncounterMarkerRenderer } from '../editor/BattleEncounterMarkerRenderer';
@@ -234,6 +235,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Phase 88: NPCs created in Editor Mode (placed/configured + dialogue). */}
       <EditableNPCRenderer areaId={def.areaId} />
+
+      {/* Phase 6b: Edit-Mode gizmos for NPC movement (drag path/patrol waypoints; wander/guard rings). */}
+      <NpcPathGizmoLayer areaId={def.areaId} />
 
       {/* Phase 91: Editor triggers (gates / exploration / events / activities / battles…). */}
       <EditableTriggerRenderer areaId={def.areaId} />

@@ -1,4 +1,6 @@
 import type { Vec3 } from '../game/edit/sceneEditMerge';
+import type { TimeOfDay } from './randomEvent';
+import type { AnimRule } from './character';
 
 // Phase 101 — NPC archetype. Drives the default role label, the stub color, and the palette.
 export type NpcType =
@@ -94,7 +96,31 @@ export interface EditorNpc {
   interactionLabel: string;      // proximity prompt, e.g. 'Talk to Mina'
   color: string;
   tags: string[];
+  // ── Phase 6b (POLI port) — movement (editable in the NPC tab; default 'static') ──
+  movement?: NpcMovement;        // how the NPC moves in Play Mode
+  patrolWaypoints?: Vec3[];      // closed loop for 'patrol' (last → first; no dead-end)
+  schedulePositions?: Partial<Record<TimeOfDay, Vec3>>; // per-time-of-day target for 'schedule'
+  paths?: NpcPath[];             // 'paths' mode: weighted set; a random one is walked each trip
+  guardLeash?: number;           // 'guard' mode: chase the player within this range, else return home
+  moveSpeed?: number;            // world units / sec (default 1.6)
+  wanderRadius?: number;         // roam radius for 'wander' (default 12)
+  animations?: AnimRule[];       // reserved — custom animation rules (parity with the player AnimRule system)
 }
+
+// One waypoint on a path — optional per-segment speed (units/s, toward this point) + wait (s) on arrival.
+export interface PathPoint { pos: Vec3; speed?: number; wait?: number }
+export type PathMode = 'loop' | 'pingpong' | 'once';
+export const PATH_MODES: PathMode[] = ['loop', 'pingpong', 'once'];
+export interface NpcPath {
+  id: string;
+  name: string;
+  weight: number;     // relative probability of being chosen for a trip
+  mode: PathMode;     // loop = cycle, pingpong = 來回, once = walk then re-roll a new path
+  points: PathPoint[];
+}
+
+export type NpcMovement = 'static' | 'patrol' | 'schedule' | 'wander' | 'paths' | 'guard';
+export const NPC_MOVEMENT: NpcMovement[] = ['static', 'patrol', 'schedule', 'wander', 'paths', 'guard'];
 
 let npcCodeSeq = 0;
 export function makeNpcCode(npcType: NpcType = 'student'): string {
