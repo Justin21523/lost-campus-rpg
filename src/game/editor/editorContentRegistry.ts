@@ -27,6 +27,9 @@ import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
 import { useEditorPortalStore } from '../../stores/editorPortalStore';
 import { useEditorMapPointStore } from '../../stores/editorMapPointStore';
 import { useEditorLayoutStore } from '../../stores/editorLayoutStore';
+import { useEditorPoliCharacterStore } from '../../stores/editorPoliCharacterStore';
+import { useEditorToolStore } from '../../stores/editorToolStore';
+import { useEditorBoostStore, getBoostConfig } from '../../stores/editorBoostStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -410,6 +413,33 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
       const n = Object.values(s.presets).reduce((a, list) => a + list.length, 0);
       return `${n} presets across ${Object.keys(s.presets).length} areas`;
     },
+  },
+  {
+    id: 'editorPoliCharacter',
+    label: 'Characters',
+    serialize: () => ({ overrides: useEditorPoliCharacterStore.getState().overrides }),
+    deserialize: (data) => { if (isObj(data)) useEditorPoliCharacterStore.getState().importState(data as never); },
+    clear: () => useEditorPoliCharacterStore.getState().reset(),
+    summary: () => `${Object.keys(useEditorPoliCharacterStore.getState().overrides).length} character overrides`,
+  },
+  {
+    id: 'editorTool',
+    label: 'Tools',
+    serialize: () => {
+      const s = useEditorToolStore.getState();
+      return { tools: s.tools, upgrades: s.upgrades };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorToolStore.getState().importState(data as never); },
+    clear: () => useEditorToolStore.getState().reset(),
+    summary: () => `${useEditorToolStore.getState().tools.length} tools`,
+  },
+  {
+    id: 'editorBoost',
+    label: 'Boost Config',
+    serialize: () => getBoostConfig(),
+    deserialize: (data) => { if (isObj(data)) useEditorBoostStore.getState().importState(data as never); },
+    clear: () => useEditorBoostStore.getState().reset(),
+    summary: () => `boost meter max ${useEditorBoostStore.getState().meterMax}`,
   },
 ];
 
