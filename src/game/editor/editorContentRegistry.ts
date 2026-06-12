@@ -20,6 +20,8 @@ import { useEditorPathFollowerStore } from '../../stores/editorPathFollowerStore
 import { useEditorTrafficScenarioStore } from '../../stores/editorTrafficScenarioStore';
 import { useEditorLandmarkStore } from '../../stores/editorLandmarkStore';
 import { useEditorCollectibleStore } from '../../stores/editorCollectibleStore';
+import { useEditorBoostPadStore } from '../../stores/editorBoostPadStore';
+import { useEditorSurfaceStore } from '../../stores/editorSurfaceStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -324,6 +326,28 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     summary: () => {
       const s = useEditorCollectibleStore.getState();
       return `${s.types.length} types · ${s.resources.length} resources`;
+    },
+  },
+  {
+    id: 'editorBoostPad',
+    label: 'Boost Pads',
+    serialize: () => ({ pads: useEditorBoostPadStore.getState().pads }),
+    deserialize: (data) => { if (isObj(data)) useEditorBoostPadStore.getState().importState(data as never); },
+    clear: () => useEditorBoostPadStore.getState().reset(),
+    summary: () => `${useEditorBoostPadStore.getState().pads.length} boost pads`,
+  },
+  {
+    id: 'editorSurface',
+    label: 'Surfaces',
+    serialize: () => {
+      const s = useEditorSurfaceStore.getState();
+      return { surfaces: s.surfaces, zones: s.zones };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorSurfaceStore.getState().importState(data as never); },
+    clear: () => useEditorSurfaceStore.getState().reset(),
+    summary: () => {
+      const s = useEditorSurfaceStore.getState();
+      return `${s.surfaces.length} surfaces · ${s.zones.length} zones`;
     },
   },
 ];

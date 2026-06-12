@@ -38,6 +38,9 @@ import { RoadEditLayer } from './RoadEditLayer';
 import { TrafficIncidentLayer } from './TrafficIncidentLayer';
 import { LandmarkLayer } from './LandmarkLayer';
 import { CollectibleLayer } from './CollectibleLayer';
+import { BoostPadLayer } from './BoostPadLayer';
+import { SurfaceZoneLayer } from './SurfaceZoneLayer';
+import { SurfaceFxLayer } from './SurfaceFxLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -262,6 +265,11 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
 
       {/* Ported collectibles: scattered primitive pickups feeding the resource→ability economy. */}
       <CollectibleLayer areaId={def.areaId} />
+
+      {/* Ported boost pads + surface zones (+ surface VFX). */}
+      <BoostPadLayer areaId={def.areaId} />
+      <SurfaceZoneLayer areaId={def.areaId} />
+      <SurfaceFxLayer />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (
