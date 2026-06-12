@@ -14,6 +14,7 @@ import { TriggerEditorPanel } from './editor/TriggerEditorPanel';
 import { BattleEncounterEditorPanel } from './editor/BattleEncounterEditorPanel';
 import { ActivityEditorPanel } from './editor/ActivityEditorPanel';
 import { QuestHubPanel } from './editor/QuestHubPanel';
+import { QuestGeneratorTab } from './editor/QuestGeneratorTab';
 import { EnvironmentEditorPanel } from './editor/EnvironmentEditorPanel';
 import { PathsEditorTab } from './editor/PathsEditorTab';
 import { IncidentEditorTab } from './editor/IncidentEditorTab';
@@ -35,7 +36,7 @@ import { BoostEditorTab } from './editor/BoostEditorTab';
 // (yokai/NPC/quest/activity/battle). For now the Debug/Sim tab is fully functional
 // (reuses existing debug actions) and the data-editor tabs are stubs for Phases B–C.
 
-type HubTab = 'sim' | 'director' | 'yokai' | 'yokaiSpawn' | 'trigger' | 'encounter' | 'project' | 'npc' | 'quest' | 'activity' | 'environment' | 'paths' | 'incidents' | 'traffic' | 'scenarios' | 'landmarks' | 'collectibles' | 'boostpads' | 'surfaces' | 'reactions' | 'portals' | 'mappoints' | 'layout' | 'characters' | 'tools' | 'boost';
+type HubTab = 'sim' | 'director' | 'yokai' | 'yokaiSpawn' | 'trigger' | 'encounter' | 'project' | 'npc' | 'quest' | 'activity' | 'environment' | 'paths' | 'incidents' | 'traffic' | 'scenarios' | 'landmarks' | 'collectibles' | 'boostpads' | 'surfaces' | 'reactions' | 'portals' | 'mappoints' | 'layout' | 'characters' | 'tools' | 'boost' | 'questgen';
 
 const TABS: { id: HubTab; label: string; ready: boolean }[] = [
   { id: 'sim', label: '🧪 Debug / Sim', ready: true },
@@ -47,6 +48,7 @@ const TABS: { id: HubTab; label: string; ready: boolean }[] = [
   { id: 'project', label: '📦 Project', ready: true },
   { id: 'npc', label: '🧑 NPC / Dialogue', ready: true },
   { id: 'quest', label: '📜 Quest / Item', ready: true },
+  { id: 'questgen', label: '🎲 Quest Gen', ready: true },
   { id: 'activity', label: '🎮 Mini-games', ready: true },
   { id: 'environment', label: '🌤 Environment', ready: true },
   { id: 'paths', label: '🛤 Paths', ready: true },
@@ -176,7 +178,7 @@ export const EditorHubPanel = () => {
       </div>
       <div className="relative min-w-0 flex-1 overflow-auto p-4 pr-10">
         <button onClick={close} aria-label="Close" className="absolute right-3 top-3 z-10 rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestHubPanel /> : tab === 'environment' ? <EnvironmentEditorPanel /> : tab === 'paths' ? <PathsEditorTab /> : tab === 'incidents' ? <IncidentEditorTab /> : tab === 'traffic' ? <TrafficEditorTab /> : tab === 'scenarios' ? <TrafficScenarioEditor /> : tab === 'landmarks' ? <LandmarkEditorTab /> : tab === 'collectibles' ? <CollectibleEditorTab /> : tab === 'boostpads' ? <BoostPadEditorTab /> : tab === 'surfaces' ? <SurfaceEditorTab /> : tab === 'reactions' ? <ReactionsEditorTab /> : tab === 'portals' ? <PortalEditorTab /> : tab === 'mappoints' ? <MapPointEditorTab /> : tab === 'layout' ? <LayoutEditorTab /> : tab === 'characters' ? <PoliCharacterEditorTab /> : tab === 'tools' ? <ToolEditorTab /> : tab === 'boost' ? <BoostEditorTab /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
+        {tab === 'sim' ? <SimTab /> : tab === 'director' ? <DirectorTab /> : tab === 'yokai' ? <YokaiEditorTab /> : tab === 'project' ? <ProjectTab /> : tab === 'npc' ? <NPCEditorPanel /> : tab === 'yokaiSpawn' ? <YokaiPlacementEditor /> : tab === 'trigger' ? <TriggerEditorPanel /> : tab === 'encounter' ? <BattleEncounterEditorPanel /> : tab === 'activity' ? <ActivityEditorPanel /> : tab === 'quest' ? <QuestHubPanel /> : tab === 'questgen' ? <QuestGeneratorTab /> : tab === 'environment' ? <EnvironmentEditorPanel /> : tab === 'paths' ? <PathsEditorTab /> : tab === 'incidents' ? <IncidentEditorTab /> : tab === 'traffic' ? <TrafficEditorTab /> : tab === 'scenarios' ? <TrafficScenarioEditor /> : tab === 'landmarks' ? <LandmarkEditorTab /> : tab === 'collectibles' ? <CollectibleEditorTab /> : tab === 'boostpads' ? <BoostPadEditorTab /> : tab === 'surfaces' ? <SurfaceEditorTab /> : tab === 'reactions' ? <ReactionsEditorTab /> : tab === 'portals' ? <PortalEditorTab /> : tab === 'mappoints' ? <MapPointEditorTab /> : tab === 'layout' ? <LayoutEditorTab /> : tab === 'characters' ? <PoliCharacterEditorTab /> : tab === 'tools' ? <ToolEditorTab /> : tab === 'boost' ? <BoostEditorTab /> : <StubTab label={TABS.find((t) => t.id === tab)?.label.replace(/^\W+\s*/, '') ?? ''} />}
       </div>
     </div>
   );

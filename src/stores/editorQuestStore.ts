@@ -24,6 +24,7 @@ function loadState(): PersistShape {
 interface EditorQuestState extends PersistShape {
   selectedQuestId: string | null;
   addQuest: () => string;
+  upsertQuest: (quest: EditorQuest) => void; // Phase 6e — insert or replace a full quest (generator output)
   updateQuest: (id: string, patch: Partial<EditorQuest>) => void;
   removeQuest: (id: string) => void;
   duplicateQuest: (id: string) => string | null;
@@ -56,6 +57,11 @@ export const useEditorQuestStore = create<EditorQuestState>((set) => ({
     set((s) => ({ quests: [...s.quests, createDefaultEditorQuest(id)], selectedQuestId: id }));
     return id;
   },
+  upsertQuest: (quest) => set((s) => ({
+    quests: s.quests.some((q) => q.id === quest.id)
+      ? s.quests.map((q) => (q.id === quest.id ? quest : q))
+      : [...s.quests, quest],
+  })),
   updateQuest: (id, patch) => set((s) => ({ quests: patchQuest(s.quests, id, (q) => ({ ...q, ...patch })) })),
   removeQuest: (id) => set((s) => ({ quests: s.quests.filter((q) => q.id !== id), selectedQuestId: s.selectedQuestId === id ? null : s.selectedQuestId })),
   duplicateQuest: (id) => {
