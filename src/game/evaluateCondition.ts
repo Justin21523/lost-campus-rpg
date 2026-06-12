@@ -7,6 +7,7 @@ import { useFlagStore } from '../stores/flagStore';
 import { useFriendshipStore } from '../stores/friendshipStore';
 import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { useProgressionStore } from '../stores/progressionStore';
+import { useTransformStore } from '../stores/transformStore';
 import { DEBUG_EXPLORATION_ENABLED } from './debug/debugMode';
 
 export function evaluateCondition(cond: DialogueCondition): boolean {
@@ -36,5 +37,12 @@ export function evaluateCondition(cond: DialogueCondition): boolean {
       return useFriendshipStore.getState().getLevel(cond.yokaiId) >= cond.level;
     case 'playerLevel':
       return useProgressionStore.getState().level >= cond.level;
+    // Phase 6d (POLI port) — tools (flag-backed) + transform state.
+    case 'toolUnlocked':
+      return useFlagStore.getState().hasFlag(`tool_unlocked_${cond.toolId}`);
+    case 'activeCharIs':
+      return useTransformStore.getState().charId === cond.charId;
+    case 'activeFormIs':
+      return useTransformStore.getState().form === cond.form;
   }
 }

@@ -46,7 +46,11 @@ export type DialogueCondition =
   // Phase 101 — new condition kinds.
   | { type: 'hasYokai'; yokaiId: string }
   | { type: 'friendshipLevel'; yokaiId: string; level: number }
-  | { type: 'playerLevel'; level: number };
+  | { type: 'playerLevel'; level: number }
+  // Phase 6d (POLI port) — wire to systems this fork now has (tools 5a, transform 5b).
+  | { type: 'toolUnlocked'; toolId: string }
+  | { type: 'activeCharIs'; charId: string }
+  | { type: 'activeFormIs'; form: string };
 
 export type DialogueEffect =
   | { type: 'addItem'; itemId: string; quantity?: number }
@@ -62,7 +66,12 @@ export type DialogueEffect =
   | { type: 'openShop'; shopId?: string }
   | { type: 'startActivity'; activityId: string }
   | { type: 'startBattle'; enemyId: string }
-  | { type: 'closeDialogue' };
+  | { type: 'closeDialogue' }
+  // Phase 6d (POLI port) — wire to systems this fork now has (incidents 2/3d, tools 5a, transform 5b).
+  | { type: 'startIncident'; incidentId: string }   // start a traffic-incident scenario by id
+  | { type: 'unlockTool'; toolId: string }          // flag-backed: tool_unlocked_<toolId>
+  | { type: 'setForm'; form: string }               // vehicle ⇄ robot
+  | { type: 'setActiveCharacter'; charId: string };
 
 export interface DialogueChoice {
   id: string;

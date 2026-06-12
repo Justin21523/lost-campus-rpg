@@ -22,12 +22,16 @@ export const DIALOGUE_EFFECT_TYPES: DialogueEffectType[] = [
   'startQuest', 'completeQuest', 'updateObjective', 'completeObjective',
   'addItem', 'giveItem', 'discoverYokai', 'increaseFriendship', 'setWorldFlag',
   'openShop', 'startActivity', 'startBattle', 'closeDialogue',
+  // Phase 6d (POLI port)
+  'startIncident', 'unlockTool', 'setForm', 'setActiveCharacter',
 ];
 
 export const DIALOGUE_CONDITION_TYPES: DialogueConditionType[] = [
   'hasItem', 'questInProgress', 'questCompleted', 'objectiveCompleted',
   'doorUnlocked', 'codexDiscovered', 'worldFlagSet',
   'hasYokai', 'friendshipLevel', 'playerLevel',
+  // Phase 6d (POLI port)
+  'toolUnlocked', 'activeCharIs', 'activeFormIs',
 ];
 
 export const EFFECT_FIELDS: Record<DialogueEffectType, MechField[]> = {
@@ -44,6 +48,11 @@ export const EFFECT_FIELDS: Record<DialogueEffectType, MechField[]> = {
   startActivity: [{ key: 'activityId', label: 'activityId', kind: 'string' }],
   startBattle: [{ key: 'enemyId', label: 'enemyId', kind: 'string' }],
   closeDialogue: [],
+  // Phase 6d (POLI port)
+  startIncident: [{ key: 'incidentId', label: 'scenarioId', kind: 'string' }],
+  unlockTool: [{ key: 'toolId', label: 'toolId', kind: 'string' }],
+  setForm: [{ key: 'form', label: 'form (vehicle/robot)', kind: 'string' }],
+  setActiveCharacter: [{ key: 'charId', label: 'charId', kind: 'string' }],
 };
 
 export const COND_FIELDS: Record<DialogueConditionType, MechField[]> = {
@@ -57,6 +66,10 @@ export const COND_FIELDS: Record<DialogueConditionType, MechField[]> = {
   hasYokai: [{ key: 'yokaiId', label: 'yokaiId', kind: 'string' }],
   friendshipLevel: [{ key: 'yokaiId', label: 'yokaiId', kind: 'string' }, { key: 'level', label: 'level', kind: 'number' }],
   playerLevel: [{ key: 'level', label: 'level', kind: 'number' }],
+  // Phase 6d (POLI port)
+  toolUnlocked: [{ key: 'toolId', label: 'toolId', kind: 'string' }],
+  activeCharIs: [{ key: 'charId', label: 'charId', kind: 'string' }],
+  activeFormIs: [{ key: 'form', label: 'form (vehicle/robot)', kind: 'string' }],
 };
 
 // Build a typed object from string/number field inputs (coerces number fields).

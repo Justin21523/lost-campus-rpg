@@ -9,6 +9,8 @@ import { useDialogueStore } from '../stores/dialogueStore';
 import { startEncounterBattle } from './battle/startEncounterBattle';
 import { notifyYokaiQuestProgress } from './quest/yokaiQuestTracker';
 import { autoSave } from './save/autoSave';
+import { startScenario } from './incident/trafficIncidentRunner';
+import { useTransformStore } from '../stores/transformStore';
 
 export function executeEffect(effect: DialogueEffect): void {
   switch (effect.type) {
@@ -48,6 +50,21 @@ export function executeEffect(effect: DialogueEffect): void {
       break;
     case 'closeDialogue':
       useDialogueStore.getState().endDialogue();
+      break;
+    // Phase 6d (POLI port) — wire to systems this fork now has.
+    case 'startIncident':
+      startScenario(effect.incidentId); // traffic-incident scenario by id
+      break;
+    case 'unlockTool':
+      useFlagStore.getState().setFlag(`tool_unlocked_${effect.toolId}`); // flag-backed (no runtime tool store)
+      break;
+    case 'setForm': {
+      const ts = useTransformStore.getState();
+      if (ts.form !== effect.form) ts.toggleForm();
+      break;
+    }
+    case 'setActiveCharacter':
+      useTransformStore.getState().setCharacter(effect.charId);
       break;
   }
   // Quest objectives may depend on any of the above (friendship, items, flags…).
