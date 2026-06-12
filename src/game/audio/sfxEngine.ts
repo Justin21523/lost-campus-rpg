@@ -5,7 +5,9 @@ import { useAudioStore } from '../../stores/audioStore';
 // key moments. Gated by the session audio toggle, so it is silent unless the player enables
 // audio (default off). Never throws — audio is purely cosmetic.
 
-export type SfxName = 'hit' | 'heal' | 'levelup' | 'recruit' | 'evolve' | 'milestone' | 'victory' | 'uiConfirm';
+export type SfxName = 'hit' | 'heal' | 'levelup' | 'recruit' | 'evolve' | 'milestone' | 'victory' | 'uiConfirm'
+  // Phase 10c — player-engine + world feedback.
+  | 'collect' | 'portal' | 'ability' | 'super' | 'swap';
 
 let ctx: AudioContext | null = null;
 const SFX_GAIN = 0.18;
@@ -46,6 +48,12 @@ const RECIPES: Record<SfxName, (c: AudioContext, t: number) => void> = {
   milestone: (c, t) => { note(c, t, 659, 0.1, 'triangle'); note(c, t + 0.1, 988, 0.2, 'triangle'); },
   victory: (c, t) => { note(c, t, 523, 0.14, 'square'); note(c, t + 0.14, 659, 0.14, 'square'); note(c, t + 0.28, 784, 0.14, 'square'); note(c, t + 0.42, 1047, 0.3, 'square'); },
   uiConfirm: (c, t) => note(c, t, 880, 0.05, 'sine', 1320, 0.12),
+  // Phase 10c
+  collect: (c, t) => note(c, t, 1175, 0.06, 'sine', 1568, 0.12),
+  portal: (c, t) => { note(c, t, 392, 0.18, 'sine', 880, 0.12); note(c, t + 0.08, 587, 0.2, 'sine', undefined, 0.1); },
+  ability: (c, t) => note(c, t, 660, 0.1, 'triangle', 1100, 0.14),
+  super: (c, t) => { note(c, t, 440, 0.12, 'sawtooth', 1320, 0.14); note(c, t + 0.12, 880, 0.22, 'square', undefined, 0.12); },
+  swap: (c, t) => note(c, t, 520, 0.08, 'sine', 780, 0.12),
 };
 
 export function playSfx(name: SfxName): void {

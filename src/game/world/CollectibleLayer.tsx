@@ -7,6 +7,7 @@ import { useResourceStore } from '../../stores/resourceStore';
 import type { CollectibleShape, CollectibleType } from '../../types/collectible';
 import { computeCollectiblePositions, computeCollectibleAirPositions } from './collectibleScatter';
 import { CullGate } from '../render/CullGate';
+import { playSfx } from '../audio/sfxEngine';
 
 // Primitive (three.js built-in geometry) collectibles. Each collectible TYPE is scattered in the area (count ×
 // density) and, on proximity, adds its value to a RESOURCE (resourceStore). Reaching a resource's threshold
@@ -55,6 +56,7 @@ const Collectible = ({ pos, type }: { pos: [number, number, number]; type: Colle
       taken.current = true;
       g.visible = false;
       useResourceStore.getState().add(type.resourceId, type.value);
+      playSfx('collect'); // Phase 10c
     }
   });
   return (

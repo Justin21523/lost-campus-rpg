@@ -18,6 +18,7 @@ import { useBoostStore } from '../../stores/boostStore';
 import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
 import { usePlayerYokaiStore } from '../../stores/playerYokaiStore';
+import { playSfx } from '../audio/sfxEngine';
 
 const SPEED = 5;
 const RUN_MULT = 1.8;       // Shift sprint multiplier
@@ -88,26 +89,27 @@ export const Player = () => {
       switch (e.code) {
         case 'Digit1': { // special ability — per-character built-in ability + FX
           const c = activeMergedChar();
-          if (c) useTransformStore.getState().triggerAbility({
+          if (c) { useTransformStore.getState().triggerAbility({
             color: c.abilityColor || c.color, type: c.abilityType,
             radius: c.abilityRadius, duration: c.abilityDuration,
             strength: c.abilityStrength, cooldownSec: c.abilityCooldownSec,
-          });
+          }); playSfx('ability'); }
           break;
         }
         case 'Digit2': // super-boost — fast move + afterimage (when the meter is full)
-          useBoostStore.getState().activateSuper();
+          if (useBoostStore.getState().activateSuper()) playSfx('super');
           break;
         case 'Digit3': case 'Digit4': case 'Digit5': { // super-move slots 0–2 (inert unless authored)
           const idx = parseInt(e.code.slice(5), 10) - 3;
           const c = activeMergedChar();
           const move = c?.supers?.[idx];
           const pos = usePlayerStore.getState().position;
-          if (c && move && pos) useTransformStore.getState().triggerSuperMove({ ...move, color: c.color }, pos, rotationRef.current);
+          if (c && move && pos) { useTransformStore.getState().triggerSuperMove({ ...move, color: c.color }, pos, rotationRef.current); playSfx('super'); }
           break;
         }
         case 'Digit6': // Phase 8a — re-themed onto yokai: swap the player's yokai model (POLI char-cycle is inert here)
           usePlayerYokaiStore.getState().cyclePlayerYokai();
+          playSfx('swap');
           break;
         case 'Digit7': // transform vehicle⇄robot form (inert in this fork — no dual-form models)
           useTransformStore.getState().toggleForm();

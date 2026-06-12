@@ -7,6 +7,7 @@ import { useProgressionStore } from './progressionStore';
 import { useFlagStore } from './flagStore';
 import { grantExpToActiveParty } from '../game/yokai/grantPartyExp';
 import { applyQuestYokaiRewards } from '../game/quest/questRewards';
+import { playSfx } from '../game/audio/sfxEngine';
 
 // Phase 6a (POLI port) — rich `richPrerequisites` are DialogueConditions, but evaluateCondition imports
 // questStore (cycle). So the game layer INJECTS the evaluator at boot (bootQuestRuntime); until then the
@@ -99,6 +100,7 @@ export const useQuestStore = create<QuestState>((set, get) => ({
     grantExpToActiveParty('quest');
     // Phase 39: apply yokai-flavoured rewards (exp/friendship/codex/area/weakness/flags).
     applyQuestYokaiRewards(quest.yokaiRewards);
+    playSfx('milestone'); // Phase 10c
 
     // Phase 6a (POLI port) — branch: auto-start the next quest in the chain if it's ready.
     const nextId = quest.nextQuestId;

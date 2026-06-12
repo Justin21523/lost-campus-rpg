@@ -4,6 +4,7 @@ import { playerMotion } from '../game/player/playerMotion';
 import { useTransformStore, DEBUG_UNLIMITED_ABILITY } from './transformStore';
 import { getMergedPoliCharacter } from './editorPoliCharacterStore';
 import { CORE_TEAM } from '../data/characters/coreTeam';
+import { playSfx } from '../game/audio/sfxEngine';
 
 // Runtime boost state: the collectible meter + super-boost mode. Pickups (PickupLayer, 5c) call collect(); when
 // the meter is full the player presses R to activateSuper() → fast move + flight + afterimage, draining over the
@@ -53,6 +54,7 @@ export const useBoostStore = create<BoostState>((set, get) => ({
   collect: (value) => {
     const max = getBoostConfig().meterMax;
     set({ meter: Math.min(max, get().meter + value), collected: get().collected + 1 });
+    playSfx('collect');
   },
   addMeter: (n) => { const max = getBoostConfig().meterMax; set({ meter: Math.max(0, Math.min(max, get().meter + n)) }); },
 

@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { useEditorPortalStore, getPortal, getPortals } from '../../stores/editorPortalStore';
 import type { PortalDef } from '../../types/portal';
+import { playSfx } from '../audio/sfxEngine';
 import { useUiStore } from '../../stores/uiStore';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useInventoryStore } from '../../stores/inventoryStore';
@@ -64,6 +65,7 @@ function resolveDest(p: PortalDef): { areaId: string; spawn: Vec3 } {
 
 function travel(p: PortalDef): void {
   const dest = resolveDest(p);
+  playSfx('portal'); // Phase 10c
   if (dest.areaId !== usePlayerStore.getState().currentAreaId) usePlayerStore.getState().travelToArea(dest.areaId, dest.spawn);
   else usePlayerStore.getState().requestSpawn(dest.spawn);
 }
