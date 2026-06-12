@@ -14,6 +14,7 @@ import { useEncounterStore } from '../../stores/encounterStore';
 import { useWorldStore } from '../../stores/worldStore';
 import { useActivityStore } from '../../stores/activityStore';
 import { useDoorStore } from '../../stores/doorStore';
+import { useProgressionStore } from '../../stores/progressionStore';
 import { getActivityDefinition } from '../../data/activities';
 
 // Phase 39 — evaluate a yokai-driven quest objective against live store state.
@@ -198,6 +199,12 @@ export function evaluateYokaiObjective(cond: YokaiQuestCondition): YokaiObjectiv
       return done(useFlagStore.getState().hasFlag(`gate_used_${cond.gateId}`) ? 1 : 0, 1);
     }
 
+    // ── Phase 6a (POLI port): generic player-level objective ──
+    case 'reachPlayerLevel': {
+      const need = cond.level ?? cond.count ?? 1;
+      return done(useProgressionStore.getState().level, need);
+    }
+
     default:
       return done(0, 1);
   }
@@ -229,6 +236,7 @@ export function describeYokaiCondition(cond: YokaiQuestCondition): string {
     case 'triggerEvent': return `Trigger event ${cond.eventId ?? ''}`.trim();
     case 'reachLocation': return `Reach ${cond.areaId ?? cond.tag ?? 'the location'}`;
     case 'useTravelGate': return `Use the gate ${cond.gateId ?? ''}`.trim();
+    case 'reachPlayerLevel': return `Reach player level ${cond.level ?? cond.count ?? 1}`;
     default: return 'Yokai objective';
   }
 }

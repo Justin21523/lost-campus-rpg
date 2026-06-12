@@ -6,6 +6,7 @@ import { useWorldPreviewStore } from '../../stores/worldPreviewStore';
 import { useQuestStore } from '../../stores/questStore';
 import { isLlmActive } from '../../stores/llmSettingsStore';
 import { refillQuestBoard } from './questDirectorEngine';
+import { bootQuestRuntime, tickQuestRuntime } from './questRuntime';
 
 // Phase 95 — non-visual driver that keeps the Quest Board stocked. On a relaxed
 // cadence it refills offered quests up to targetAvailable (LLM first, template
@@ -22,11 +23,13 @@ function canRefillNow(): boolean {
 
 export function QuestDirectorController() {
   useEffect(() => {
+    bootQuestRuntime(); // Phase 6a — inject the rich-prerequisite condition gate once.
     let timer = 0;
     const schedule = () => {
       const intervalMs = Math.max(15, useQuestDirectorStore.getState().checkIntervalSec) * 1000;
       timer = window.setTimeout(() => {
         useQuestStore.getState().pruneExpiredGenerated(); // Phase 98 — drop stale offers
+        tickQuestRuntime(); // Phase 6a — time-limit fail / autoStartFlag / repeatable reset (unconditional)
         if (canRefillNow()) { void refillQuestBoard(); }
         schedule();
       }, intervalMs);

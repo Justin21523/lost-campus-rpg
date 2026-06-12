@@ -27,7 +27,8 @@ export type YokaiQuestConditionType =
   | 'unlockDoor'         // a door is unlocked (doorId)
   | 'triggerEvent'       // an event fired (flag event_<eventId>)
   | 'reachLocation'      // reach a marked location (flag reached_<areaId/markerId>)
-  | 'useTravelGate';     // use a travel gate (flag gate_used_<gateId>)
+  | 'useTravelGate'      // use a travel gate (flag gate_used_<gateId>)
+  | 'reachPlayerLevel';  // Phase 6a (POLI port) — player reaches level N (progressionStore.level)
 
 // Flat optional fields keep authoring simple; each type reads the ones it needs.
 export interface YokaiQuestCondition {

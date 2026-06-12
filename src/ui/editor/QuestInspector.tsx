@@ -15,6 +15,8 @@ import { IdSelect, IdMultiPicker } from './idPickers';
 import { QuestObjectiveEditor } from './QuestObjectiveEditor';
 import { QuestRewardEditor } from './QuestRewardEditor';
 import { QuestFlowPreview } from './QuestFlowPreview';
+import { MechListEditor } from './dialogueEditorShared';
+import type { DialogueCondition } from '../../types/dialogue';
 
 // Phase 101 — full inspector for one editor quest: identity + bindings + objectives + rewards +
 // validation + "Sync to game" (register into questStore) + a Test offer + a flow preview.
@@ -107,6 +109,20 @@ export const QuestInspector = ({ eq }: { eq: EditorQuest }) => {
         <Field label="relatedAreaIds"><IdMultiPicker ids={eq.relatedAreaIds} onChange={(v) => set({ relatedAreaIds: v })} options={areaOptions} addLabel="+ related area…" /></Field>
         <Field label="setsWorldFlags (,)"><input value={csv(eq.setsWorldFlags)} onChange={(e) => set({ setsWorldFlags: parseCsv(e.target.value) })} className={inp} placeholder="flag ids" /></Field>
         <Field label="tags (,)"><input value={csv(eq.tags)} onChange={(e) => set({ tags: parseCsv(e.target.value) })} className={inp} /></Field>
+      </div>
+
+      {/* Advanced authoring (POLI port) — rich gate + branching + time limit + repeat cooldown. */}
+      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Advanced</div>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="nextQuestId (auto-start on complete)"><IdSelect value={eq.nextQuestId} onChange={(v) => set({ nextQuestId: v })} options={questOptions} placeholder="(none)" /></Field>
+        <Field label="autoStartFlag (start when flag set)"><input value={eq.autoStartFlag ?? ''} onChange={(e) => set({ autoStartFlag: e.target.value || undefined })} className={inp} placeholder="flag id" /></Field>
+        <Field label="timeLimitSec (0 = none)"><input type="number" min={0} value={eq.timeLimitSec ?? 0} onChange={(e) => set({ timeLimitSec: parseInt(e.target.value, 10) || undefined })} className={inp} /></Field>
+        <Field label="failFlag (set on time-out)"><input value={eq.failFlag ?? ''} onChange={(e) => set({ failFlag: e.target.value || undefined })} className={inp} placeholder="flag id" /></Field>
+        <Field label="repeatCooldownSec (repeatable)"><input type="number" min={0} value={eq.repeatCooldownSec ?? 0} onChange={(e) => set({ repeatCooldownSec: parseInt(e.target.value, 10) || undefined })} className={inp} /></Field>
+      </div>
+      <div>
+        <span className="text-[10px] text-slate-500">prerequisites (rich condition gate)</span>
+        <MechListEditor label="prereq" kind="condition" items={eq.prerequisites} onChange={(items) => set({ prerequisites: items as DialogueCondition[] | undefined })} />
       </div>
 
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Flow preview</div>

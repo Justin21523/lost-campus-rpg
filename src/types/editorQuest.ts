@@ -1,10 +1,13 @@
 import type { QuestCategory } from './yokaiQuest';
+import type { DialogueCondition } from './dialogue';
 
 // Phase 101 — an Editor-authored quest. Persisted to its own store; converted at runtime into
 // the existing Quest shape (editorQuestToQuest) and registered into questStore, so all the
 // existing tracking / UI / save / turn-in machinery applies. Never writes source files.
 
 // Objective kinds the editor exposes (mapped to YokaiQuestCondition by the converter).
+// Phase 6a (POLI port) — added generic `reachLevel` + `custom`. (POLI's `earnCoins` is omitted:
+// this fork has no wallet/currency store to evaluate it against.)
 export type EditorObjectiveType =
   | 'talkToNPC'
   | 'collectItem'
@@ -20,12 +23,14 @@ export type EditorObjectiveType =
   | 'triggerEvent'
   | 'reachLocation'
   | 'increaseFriendship'
-  | 'useTravelGate';
+  | 'useTravelGate'
+  | 'reachLevel'
+  | 'custom';
 
 export const EDITOR_OBJECTIVE_TYPES: EditorObjectiveType[] = [
   'talkToNPC', 'collectItem', 'visitArea', 'inspectObject', 'discoverYokai', 'recruitYokai',
   'defeatYokai', 'defeatBoss', 'completeActivity', 'completeDispatchTask', 'unlockDoor',
-  'triggerEvent', 'reachLocation', 'increaseFriendship', 'useTravelGate',
+  'triggerEvent', 'reachLocation', 'increaseFriendship', 'useTravelGate', 'reachLevel', 'custom',
 ];
 
 // What the editor objective points at (semantics depend on `type`): an NPC id, item id, area id,
@@ -96,6 +101,13 @@ export interface EditorQuest {
   daily?: boolean;
   tags: string[];
   isEnabled?: boolean;
+  // Phase 6a (POLI port) — richer authoring (all optional, backward-compatible):
+  prerequisites?: DialogueCondition[]; // rich gate (flag/level/item/quest/tool/transform…) beyond prerequisiteQuestIds
+  nextQuestId?: string;                // branch: auto-start this quest when this one completes
+  autoStartFlag?: string;              // auto-start this quest when this world flag is set
+  timeLimitSec?: number;               // fail if not completed within this many seconds (0/undefined = no limit)
+  failFlag?: string;                   // world flag set when the quest fails (recoverable: re-offerable / chains)
+  repeatCooldownSec?: number;          // for repeatable quests: min seconds between completions before it can restart
 }
 
 let qSeq = 0;

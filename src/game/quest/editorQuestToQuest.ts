@@ -29,6 +29,10 @@ export function objectiveToCondition(o: EditorObjective): YokaiQuestCondition {
     case 'reachLocation': return { type: 'reachLocation', areaId: t ?? o.relatedAreaId };
     case 'increaseFriendship': return { type: 'reachFriendshipLevel', yokaiId: t, level: o.requiredCount ?? 1 };
     case 'useTravelGate': return { type: 'useTravelGate', gateId: t ?? o.relatedTriggerId };
+    // Phase 6a (POLI port): reachLevel → player-level objective; custom → a manually-fired event flag
+    // (event_<id>; complete it from a trigger/dialogue `triggerEvent` effect or any flag set).
+    case 'reachLevel': return { type: 'reachPlayerLevel', level: o.requiredCount ?? 1 };
+    case 'custom': return { type: 'triggerEvent', eventId: t ?? o.relatedTriggerId ?? o.id };
     default: return { type: 'discoverYokai', count: 1 };
   }
 }
@@ -84,6 +88,14 @@ export function editorQuestToQuest(eq: EditorQuest): Quest {
     expReward: expReward || undefined,
     giverNpcId: eq.startingNPCId,
     prerequisiteQuestIds: eq.prerequisiteQuestIds.length ? eq.prerequisiteQuestIds : undefined,
+    // Phase 6a (POLI port) — richer authoring carried into the runtime quest.
+    richPrerequisites: eq.prerequisites?.length ? eq.prerequisites : undefined,
+    nextQuestId: eq.nextQuestId || undefined,
+    autoStartFlag: eq.autoStartFlag || undefined,
+    timeLimitSec: eq.timeLimitSec || undefined,
+    failFlag: eq.failFlag || undefined,
+    repeatable: eq.repeatable || undefined,
+    repeatCooldownSec: eq.repeatCooldownSec || undefined,
   };
 }
 
@@ -98,6 +110,10 @@ export function syncEditorQuests(): number {
     if (existing) {
       fresh.status = existing.status;
       fresh.readyToTurnIn = existing.readyToTurnIn;
+      // Phase 6a — keep the runtime timestamps so re-syncing after an edit doesn't reset a quest's
+      // time-limit / repeat-cooldown clocks.
+      fresh.startedAt = existing.startedAt;
+      fresh.lastCompletedAt = existing.lastCompletedAt;
       fresh.objectives = fresh.objectives.map((o) => ({
         ...o,
         isCompleted: existing.objectives.find((e) => e.id === o.id)?.isCompleted ?? false,

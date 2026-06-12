@@ -35,4 +35,14 @@ export interface Quest {
   expiresAt?: number;
   // Phase 100 — objectives done but awaiting turn-in to the giver NPC (generated quests).
   readyToTurnIn?: boolean;
+  // Phase 6a (POLI port) — richer authoring carried from editor quests.
+  richPrerequisites?: import('./dialogue').DialogueCondition[]; // condition gate (evaluated via the injected gate)
+  nextQuestId?: string;          // auto-start this quest when this one completes
+  autoStartFlag?: string;        // auto-start this quest when this world flag is set
+  timeLimitSec?: number;         // fail if still InProgress this long after starting
+  failFlag?: string;             // world flag set when the quest fails
+  repeatable?: boolean;          // can be redone (after repeatCooldownSec)
+  repeatCooldownSec?: number;    // min seconds between completions before it can restart
+  startedAt?: number;            // runtime — epoch ms when it went InProgress (for timeLimit)
+  lastCompletedAt?: number;      // runtime — epoch ms of last completion (for repeatCooldownSec)
 }

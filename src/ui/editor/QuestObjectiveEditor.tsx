@@ -25,6 +25,7 @@ const TARGET_KIND: Record<EditorObjectiveType, 'npc' | 'item' | 'area' | 'trigge
   discoverYokai: 'yokai', recruitYokai: 'yokai', defeatYokai: 'yokai', defeatBoss: 'yokai',
   completeActivity: 'none', completeDispatchTask: 'none', unlockDoor: 'door', triggerEvent: 'trigger',
   reachLocation: 'area', increaseFriendship: 'yokai', useTravelGate: 'trigger',
+  reachLevel: 'none', custom: 'trigger',
 };
 
 // Phase 101 — edit one quest objective: type, target (context datalist), count, optional, marker.
@@ -63,7 +64,7 @@ export const QuestObjectiveEditor = ({ questId, obj, index, count }: { questId: 
             {EDITOR_OBJECTIVE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </Field>
-        <Field label={obj.type === 'increaseFriendship' ? 'level (count)' : 'count'}>
+        <Field label={obj.type === 'increaseFriendship' || obj.type === 'reachLevel' ? 'level (count)' : 'count'}>
           <input type="number" min={1} value={obj.requiredCount ?? 1} onChange={(e) => set({ requiredCount: parseInt(e.target.value, 10) || 1 })} className={inp} />
         </Field>
         <Field label={`target (${kind})`}>

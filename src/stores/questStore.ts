@@ -1,16 +1,27 @@
 import { create } from 'zustand';
 import { Quest } from '../types/quest';
+import type { DialogueCondition } from '../types/dialogue';
 import { SEED_QUESTS } from '../data/quests';
 import { useInventoryStore } from './inventoryStore';
 import { useProgressionStore } from './progressionStore';
+import { useFlagStore } from './flagStore';
 import { grantExpToActiveParty } from '../game/yokai/grantPartyExp';
 import { applyQuestYokaiRewards } from '../game/quest/questRewards';
+
+// Phase 6a (POLI port) — rich `richPrerequisites` are DialogueConditions, but evaluateCondition imports
+// questStore (cycle). So the game layer INJECTS the evaluator at boot (bootQuestRuntime); until then the
+// gate is open (no rich prereqs block). Keeps the store free of the dialogue-engine dependency.
+let conditionGate: ((conds: DialogueCondition[]) => boolean) | null = null;
+export function setQuestConditionGate(fn: (conds: DialogueCondition[]) => boolean): void { conditionGate = fn; }
 
 interface QuestState {
   quests: Record<string, Quest>;
   startQuest: (questId: string) => void;
   updateObjective: (questId: string, objectiveId: string, isCompleted: boolean) => void;
   completeQuest: (questId: string) => void;
+  // Phase 6a (POLI port) — time-limit fail + repeatable reset (driven by the game-layer runtime tick).
+  failQuest: (questId: string) => void;
+  resetRepeatable: (questId: string) => void;
   setQuestStatuses: (statuses: Partial<Record<string, Quest['status']>>) => void;
   setObjectiveStates: (data: Record<string, Record<string, boolean>>) => void;
   resetQuests: () => void;
@@ -48,7 +59,8 @@ export const useQuestStore = create<QuestState>((set, get) => ({
     return {
       quests: {
         ...state.quests,
-        [questId]: { ...quest, status: 'InProgress' }
+        // Phase 6a — stamp startedAt so the time-limit clock has an origin.
+        [questId]: { ...quest, status: 'InProgress', startedAt: Date.now() }
       }
     };
   }),
@@ -88,11 +100,44 @@ export const useQuestStore = create<QuestState>((set, get) => ({
     // Phase 39: apply yokai-flavoured rewards (exp/friendship/codex/area/weakness/flags).
     applyQuestYokaiRewards(quest.yokaiRewards);
 
+    // Phase 6a (POLI port) — branch: auto-start the next quest in the chain if it's ready.
+    const nextId = quest.nextQuestId;
+    const next = nextId ? state.quests[nextId] : undefined;
+    const startNext = !!next && next.status === 'NotStarted' && get().arePrereqsMet(next);
+
     return {
       quests: {
         ...state.quests,
-        [questId]: { ...quest, status: 'Completed' }
+        [questId]: { ...quest, status: 'Completed', lastCompletedAt: Date.now() },
+        ...(startNext ? { [nextId!]: { ...next!, status: 'InProgress' as const, startedAt: Date.now() } } : {}),
       }
+    };
+  }),
+
+  // Phase 6a (POLI port) — fail a timed quest (recoverable: just Failed + a world flag; quest chains /
+  // re-offers can key off failFlag). Never permadeath.
+  failQuest: (questId) => set((state) => {
+    const quest = state.quests[questId];
+    if (!quest || quest.status !== 'InProgress') return state;
+    if (quest.failFlag) useFlagStore.getState().setFlag(quest.failFlag, true);
+    return { quests: { ...state.quests, [questId]: { ...quest, status: 'Failed' } } };
+  }),
+
+  // Phase 6a (POLI port) — return a repeatable quest to NotStarted (after its cooldown) so it can be redone.
+  resetRepeatable: (questId) => set((state) => {
+    const quest = state.quests[questId];
+    if (!quest) return state;
+    return {
+      quests: {
+        ...state.quests,
+        [questId]: {
+          ...quest,
+          status: 'NotStarted',
+          readyToTurnIn: false,
+          startedAt: undefined,
+          objectives: quest.objectives.map((o) => ({ ...o, isCompleted: false })),
+        },
+      },
     };
   }),
 
@@ -145,11 +190,16 @@ export const useQuestStore = create<QuestState>((set, get) => ({
   },
 
   // Phase 96 — all prerequisite quests Completed (no prereqs → met).
+  // Phase 6a (POLI port) — also honor `richPrerequisites` via the injected condition gate.
   arePrereqsMet: (quest) => {
     const ids = quest.prerequisiteQuestIds;
-    if (!ids || ids.length === 0) return true;
-    const quests = get().quests;
-    return ids.every((id) => quests[id]?.status === 'Completed');
+    if (ids && ids.length > 0) {
+      const quests = get().quests;
+      if (!ids.every((id) => quests[id]?.status === 'Completed')) return false;
+    }
+    const rich = quest.richPrerequisites;
+    if (rich && rich.length > 0 && conditionGate && !conditionGate(rich)) return false;
+    return true;
   },
 
   // Phase 95/96/98 — generated quests offered on the Quest Board: NotStarted + prereqs met + not expired.
