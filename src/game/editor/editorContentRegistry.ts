@@ -24,6 +24,8 @@ import { useEditorBoostPadStore } from '../../stores/editorBoostPadStore';
 import { useEditorSurfaceStore } from '../../stores/editorSurfaceStore';
 import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
 import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
+import { useEditorPortalStore } from '../../stores/editorPortalStore';
+import { useEditorMapPointStore } from '../../stores/editorMapPointStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -376,6 +378,22 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
     deserialize: (data) => { if (isObj(data)) useEditorAnimationStore.getState().importState(data as never); },
     clear: () => useEditorAnimationStore.getState().reset(),
     summary: () => `${useEditorAnimationStore.getState().definitions.length} animations`,
+  },
+  {
+    id: 'editorPortal',
+    label: 'Portals',
+    serialize: () => ({ portals: useEditorPortalStore.getState().portals }),
+    deserialize: (data) => { if (isObj(data)) useEditorPortalStore.getState().importState(data as never); },
+    clear: () => useEditorPortalStore.getState().reset(),
+    summary: () => `${useEditorPortalStore.getState().portals.length} portals`,
+  },
+  {
+    id: 'editorMapPoint',
+    label: 'Map Points',
+    serialize: () => ({ points: useEditorMapPointStore.getState().points }),
+    deserialize: (data) => { if (isObj(data)) useEditorMapPointStore.getState().importState(data as never); },
+    clear: () => useEditorMapPointStore.getState().reset(),
+    summary: () => `${useEditorMapPointStore.getState().points.length} map points`,
   },
 ];
 
