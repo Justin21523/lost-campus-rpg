@@ -22,6 +22,8 @@ import { useEditorLandmarkStore } from '../../stores/editorLandmarkStore';
 import { useEditorCollectibleStore } from '../../stores/editorCollectibleStore';
 import { useEditorBoostPadStore } from '../../stores/editorBoostPadStore';
 import { useEditorSurfaceStore } from '../../stores/editorSurfaceStore';
+import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
+import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 
 // Phase 85 — Editor Mode core architecture. A single registry describing every editable
@@ -349,6 +351,31 @@ export const EDITOR_CONTENT_DOMAINS: EditorContentDomain[] = [
       const s = useEditorSurfaceStore.getState();
       return `${s.surfaces.length} surfaces · ${s.zones.length} zones`;
     },
+  },
+  {
+    id: 'editorCollision',
+    label: 'Collision Reactions',
+    serialize: () => {
+      const s = useEditorCollisionStore.getState();
+      return { objects: s.objects, rules: s.rules };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorCollisionStore.getState().importState(data as never); },
+    clear: () => useEditorCollisionStore.getState().reset(),
+    summary: () => {
+      const s = useEditorCollisionStore.getState();
+      return `${s.objects.length} objects · ${s.rules.length} rules`;
+    },
+  },
+  {
+    id: 'editorAnimation',
+    label: 'Animations',
+    serialize: () => {
+      const s = useEditorAnimationStore.getState();
+      return { definitions: s.definitions, profiles: s.profiles };
+    },
+    deserialize: (data) => { if (isObj(data)) useEditorAnimationStore.getState().importState(data as never); },
+    clear: () => useEditorAnimationStore.getState().reset(),
+    summary: () => `${useEditorAnimationStore.getState().definitions.length} animations`,
   },
 ];
 

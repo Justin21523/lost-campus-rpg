@@ -41,6 +41,7 @@ import { CollectibleLayer } from './CollectibleLayer';
 import { BoostPadLayer } from './BoostPadLayer';
 import { SurfaceZoneLayer } from './SurfaceZoneLayer';
 import { SurfaceFxLayer } from './SurfaceFxLayer';
+import { CollisionTestLayer } from './CollisionTestLayer';
 import { BossEncounterTrigger } from '../interaction/BossEncounterTrigger';
 import { ZoneGate } from './ZoneGate';
 import { YokaiPlaceholder } from '../yokai/YokaiPlaceholder';
@@ -270,6 +271,9 @@ export const AreaRenderer = ({ def, areaName }: AreaRendererProps) => {
       <BoostPadLayer areaId={def.areaId} />
       <SurfaceZoneLayer areaId={def.areaId} />
       <SurfaceFxLayer />
+
+      {/* Ported collision objects: classified collidables → reaction-engine rules (Edit Mode gizmo). */}
+      <CollisionTestLayer areaId={def.areaId} />
 
       {/* Phase 96: physical quest boards (press E to open the Quest Board). */}
       {getQuestBoardsForArea(def.areaId).map((b) => (

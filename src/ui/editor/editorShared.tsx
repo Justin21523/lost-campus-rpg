@@ -1,6 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- shared editor form helpers (mixed exports) */
 import { useMemo, type ReactNode } from 'react';
 import { useEditorPathStore } from '../../stores/editorPathStore';
+import { useEditorAnimationStore } from '../../stores/editorAnimationStore';
+import { SEED_AREAS } from '../../data/areas';
+import { SEED_NPCS } from '../../data/npcs';
 import type { IdOption } from './idPickers';
 
 // Shared form bits for the ported editor sub-panels (keeps each editor small). Pure helpers + the live id/option
@@ -28,5 +31,16 @@ export function usePathOptions(): IdOption[] {
   return useMemo(() => paths.map((p) => ({ id: p.id, label: p.name || p.id })), [paths]);
 }
 export function useAnimationOptions(): IdOption[] {
+  const defs = useEditorAnimationStore((s) => s.definitions);
+  return useMemo(() => defs.map((d) => ({ id: d.id, label: d.displayName || d.id })), [defs]);
+}
+export function useAreaOptions(): IdOption[] {
+  return useMemo(() => SEED_AREAS.map((a) => ({ id: a.id, label: a.name })), []);
+}
+export function useNpcOptions(): IdOption[] {
+  return useMemo(() => SEED_NPCS.map((n) => ({ id: n.id, label: n.name })), []);
+}
+// Dialogue-tree picker — stubbed [] for this fork (dialogue trees come from its own NPC/dialogue system).
+export function useDialogueOptions(): IdOption[] {
   return [];
 }

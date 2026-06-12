@@ -32,6 +32,7 @@ import { useUiStore } from './stores/uiStore';
 import { useSceneEditStore } from './stores/sceneEditStore';
 import { useWorldSelectStore } from './stores/worldSelectStore';
 import { TrafficScenarioDirector } from './game/incident/TrafficScenarioDirector';
+import { ReactionEngineBoot } from './game/collision/ReactionEngineBoot';
 import { useTerrainHistoryStore } from './stores/terrainHistoryStore';
 import { usePbrPatchEditStore } from './stores/pbrPatchEditStore';
 import { useEditorEnvironmentStore } from './stores/editorEnvironmentStore';
@@ -412,6 +413,7 @@ const App: React.FC = () => {
       {/* Global Logic Handlers */}
       <InteractionHandler />
       <TrafficScenarioDirector />
+      <ReactionEngineBoot />
       <AutoGenerationDriver />
       <RandomEventSystem />
       <CampaignController />
