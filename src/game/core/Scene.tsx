@@ -19,6 +19,10 @@ import { EnemyRushRenderer } from '../activity/EnemyRushRenderer';
 import { CollectionRushRenderer } from '../activity/CollectionRushRenderer';
 import { HideSeekRenderer } from '../activity/HideSeekRenderer';
 import { DefenseZoneRenderer } from '../activity/DefenseZoneRenderer';
+import { TransformSmoke } from '../player/TransformSmoke';
+import { AbilityFx } from '../player/AbilityFx';
+import { SuperAbilityFx } from '../player/SuperAbilityFx';
+import { AfterimageLayer } from '../player/AfterimageLayer';
 
 export const Scene: React.FC = () => {
   const editMode = useUiStore((state) => state.editMode);
@@ -66,6 +70,13 @@ export const Scene: React.FC = () => {
       <HideSeekRenderer />
       {/* Phase 81: defense core + waves */}
       <DefenseZoneRenderer />
+
+      {/* Phase 5b: POLI player transform / ability / super-move VFX layers (ported from the kit fork; inert
+          until Phase 5c wires the Q / R / 1·2·3 / C / T keys into Player.tsx). */}
+      <TransformSmoke />
+      <AbilityFx />
+      <SuperAbilityFx />
+      <AfterimageLayer />
 
       {/* Camera System */}
       <FollowCamera />
