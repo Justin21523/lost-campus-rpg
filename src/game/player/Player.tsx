@@ -17,10 +17,12 @@ import { useTransformStore } from '../../stores/transformStore';
 import { useBoostStore } from '../../stores/boostStore';
 import { getMergedPoliCharacter } from '../../stores/editorPoliCharacterStore';
 import { CORE_TEAM } from '../../data/characters/coreTeam';
+import { usePlayerYokaiStore } from '../../stores/playerYokaiStore';
 
 const SPEED = 5;
 const RUN_MULT = 1.8;       // Shift sprint multiplier
 const JUMP_SPEED = 6;       // upward velocity on jump
+const FLY_SPEED = 5;        // Phase 8a — vertical hover speed while flying (Space up / Shift down)
 const MAX_JUMPS = 2;        // double jump: 1 from ground + 1 mid-air
 const GROUND_RAY = 1.15;    // capsule bottom is ~1.0 below center; small margin
 const TURN_SPEED = 12;      // how fast the model turns to face its travel direction
@@ -51,6 +53,7 @@ export const Player = () => {
   // Phase C — jump state: airborne suspends outdoor terrain-snap so the arc isn't
   // pulled back to the ground; jumpHeld edge-triggers so holding Space doesn't repeat.
   const airborneRef = useRef(false);
+  const flyingRef = useRef(false); // Phase 8a — tracks flight gravity-scale transitions
   const jumpHeldRef = useRef(false);
   const jumpsUsedRef = useRef(0); // jumps since last touching the ground (for double jump)
   // Smoothly turn the model to face its current travel direction.
@@ -103,10 +106,10 @@ export const Player = () => {
           if (c && move && pos) useTransformStore.getState().triggerSuperMove({ ...move, color: c.color }, pos, rotationRef.current);
           break;
         }
-        case 'Digit6': // cycle the active POLI character
-          useTransformStore.getState().cycleCharacter();
+        case 'Digit6': // Phase 8a — re-themed onto yokai: swap the player's yokai model (POLI char-cycle is inert here)
+          usePlayerYokaiStore.getState().cyclePlayerYokai();
           break;
-        case 'Digit7': // transform vehicle⇄robot form
+        case 'Digit7': // transform vehicle⇄robot form (inert in this fork — no dual-form models)
           useTransformStore.getState().toggleForm();
           break;
       }
@@ -183,16 +186,28 @@ export const Player = () => {
     // Touching the ground refills the jump budget (enables the next double jump).
     if (grounded) jumpsUsedRef.current = 0;
 
-    // 3. Jump (edge-triggered) — allow up to MAX_JUMPS before landing (double jump).
+    // Phase 8a — flight (set by super-boost when `superFlies`): gravity off + direct vertical hover control;
+    // terrain snap is suspended (step 5 below) so the player can rise off the ground. Re-themed POLI flight.
+    const flying = useTransformStore.getState().flying;
+    if (flying !== flyingRef.current) {
+      flyingRef.current = flying;
+      rigidBodyRef.current.setGravityScale(flying ? 0 : 1, true);
+    }
+
+    // 3. Jump (edge-triggered) — allow up to MAX_JUMPS before landing (double jump). Skipped while flying.
     const currentVelocity = rigidBodyRef.current.linvel();
     let vy = currentVelocity.y;
     const wantJump = keys.current.jump;
-    if (wantJump && !jumpHeldRef.current && jumpsUsedRef.current < MAX_JUMPS) {
+    if (!flying && wantJump && !jumpHeldRef.current && jumpsUsedRef.current < MAX_JUMPS) {
       vy = JUMP_SPEED;
       airborneRef.current = true;
       jumpsUsedRef.current += 1;
     }
     jumpHeldRef.current = wantJump;
+    if (flying) {
+      airborneRef.current = true; // suspend terrain snap so hovering holds
+      vy = (keys.current.jump ? FLY_SPEED : 0) + (keys.current.run ? -FLY_SPEED : 0); // Space rise / Shift sink
+    }
 
     // 4. Apply horizontal velocity (preserve / set vertical for gravity + jump). Phase 5c folds in the POLI
     // ability speed buff (Digit1) + super-boost multiplier (Digit2) — both default to 1 when idle.
@@ -231,9 +246,9 @@ export const Player = () => {
       }
     }
 
-    // 5. Terrain snap (outdoor) — only while grounded; suspended during the jump arc.
+    // 5. Terrain snap (outdoor) — only while grounded; suspended during the jump arc AND while flying (8a).
     const pos2 = rigidBodyRef.current.translation();
-    const walkableY2 = isPreviewActive
+    const walkableY2 = (isPreviewActive || flying)
       ? null
       : getWalkablePlayerY(currentAreaId, pos2.x, pos2.z);
     if (walkableY2 !== null && !airborneRef.current) {

@@ -12,7 +12,7 @@ const YOKAI_KEYS: [string, string][] = [
 ];
 // Phase 6g — the ported player-engine actions (bound to free Digit keys; letter keys are taken by panels).
 const ACTION_KEYS: [string, string][] = [
-  ['1', 'Ability'], ['2', 'Super-boost'], ['3·4·5', 'Super moves'], ['6', 'Swap character'], ['7', 'Transform'],
+  ['1', 'Ability'], ['2', 'Super-boost / fly'], ['3·4·5', 'Super moves'], ['6', 'Swap yokai'],
 ];
 const DEV_KEYS: [string, string][] = [
   ['`', 'AI Tools hub'], ['F2', 'World Pack Gen'], ['F8', 'Spawns'], ['F9', 'Model Studio'],
