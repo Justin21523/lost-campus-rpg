@@ -84,6 +84,8 @@ export interface EditorNpc {
   role: string;
   description?: string;          // Phase 101 — editor note / flavor
   dialogueTreeId: string | null;
+  dialogueTreeIds?: string[];    // Phase 6c (POLI port) — condition-gated priority list (first eligible wins);
+                                 // dialogueTreeId mirrors dialogueTreeIds[0] for back-compat
   relatedQuestIds: string[];
   startsQuestIds?: string[];     // Phase 101 — quests this NPC offers on interaction
   completesQuestIds?: string[];  // Phase 101 — quests this NPC accepts turn-in for

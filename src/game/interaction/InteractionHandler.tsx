@@ -13,6 +13,7 @@ import { useProgressionStore } from '../../stores/progressionStore';
 import { useDailyQuestStore } from '../../stores/dailyQuestStore';
 import { autoSave } from '../save/autoSave';
 import { getNpcProfile } from '../../data/npcs';
+import { pickNpcDialogueTreeId } from '../dialogue/pickNpcDialogueTree';
 import { SEED_AREAS } from '../../data/areas';
 import { SEED_DOORS } from '../../data/doors';
 import { DEBUG_EXPLORATION_ENABLED } from '../debug/debugMode';
@@ -101,7 +102,7 @@ export const InteractionHandler = () => {
           // Phase 97: under LLM takeover, generate the conversation live (flavor only;
           // mechanical dialogues are preserved inside startLlmNpcDialogue).
           if (isLlmActive()) {
-            void startLlmNpcDialogue(currentTargetId, npc?.dialogueTreeId ?? null);
+            void startLlmNpcDialogue(currentTargetId, pickNpcDialogueTreeId(currentTargetId, npc?.dialogueTreeId));
             useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
             if (npc?.associatedYokaiId) {
               if (!useCodexStore.getState().isUnlocked(npc.associatedYokaiId)) {
@@ -112,12 +113,14 @@ export const InteractionHandler = () => {
             }
             return;
           }
-          if (npc && npc.dialogueTreeId) {
+          // Phase 6c — an editor NPC may own several condition-gated trees; pick the first eligible.
+          const treeId = pickNpcDialogueTreeId(currentTargetId, npc?.dialogueTreeId);
+          if (npc && treeId) {
             const placement = areaDef?.npcs?.find((p) => p.npcId === currentTargetId);
             const matchedRule = placement?.entryNodeRules?.find(
               (rule) => !rule.condition || evaluateCondition(rule.condition)
             );
-            startDialogue(npc.dialogueTreeId, matchedRule?.nodeId);
+            startDialogue(treeId, matchedRule?.nodeId);
             useDailyQuestStore.getState().recordTaskProgress('talkToNpc');
 
             if (npc.associatedYokaiId) {

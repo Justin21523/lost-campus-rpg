@@ -28,6 +28,10 @@ export interface DialogueTree {
   nodes: Record<string, DialogueNode>;
   // Phase 101 — opt-in: allow cycles back to a visited node without a validation error.
   allowLoop?: boolean;
+  // Phase 6c (POLI port) — tree-level gate: when an NPC owns several trees, on interact the FIRST tree (in
+  // the NPC's dialogueTreeIds order) whose condition passes is played (no condition = always eligible).
+  condition?: DialogueCondition;
+  label?: string; // editor label (e.g. "After rescue") — UI only
 }
 
 // Discriminated union — each condition type carries its own required fields

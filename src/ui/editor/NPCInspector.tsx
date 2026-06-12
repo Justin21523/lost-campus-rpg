@@ -16,6 +16,7 @@ import { YOKAI_DEFINITIONS } from '../../data/yokaiDefinitions';
 import { DialogueTreeEditor } from './DialogueTreeEditor';
 import { DialoguePreviewPanel } from './DialoguePreviewPanel';
 import { NpcMovementEditor } from './NpcMovementEditor';
+import { NpcDialogueTreesEditor } from './NpcDialogueTreesEditor';
 
 // A 3-axis numeric row (position / rotation). Hoisted to module scope so it is a stable component.
 const Vec3Row = ({ label, value, step, onChange }: { label: string; value: [number, number, number]; step?: number; onChange: (v: [number, number, number]) => void }) => (
@@ -156,8 +157,9 @@ export const NPCInspector = ({ npc }: { npc: EditorNpc }) => {
 
       {tab === 'dialogue' && (
         <div className="space-y-2">
+          <NpcDialogueTreesEditor npc={npc} />
           <div className="flex items-center gap-2">
-            <Field label="dialogueTreeId">
+            <Field label="dialogueTreeId (primary; mirrors tree #1)">
               <select value={npc.dialogueTreeId ?? ''} onChange={(e) => set({ dialogueTreeId: e.target.value || null })} className={inp}>
                 <option value="">(none)</option>
                 {treeIds.map((t) => <option key={t.id} value={t.id}>{t.source === 'editor' ? '✎ ' : ''}{t.id}</option>)}
