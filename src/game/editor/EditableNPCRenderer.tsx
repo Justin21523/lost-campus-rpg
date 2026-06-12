@@ -13,6 +13,7 @@ import { objKey } from '../edit/sceneEditMerge';
 import type { Vec3 } from '../edit/sceneEditMerge';
 import { NpcPlaceholder } from '../world/WorldPrimitives';
 import { YokaiGlbModel } from '../yokai/YokaiGlbModel';
+import { CullGate } from '../render/CullGate';
 import type { EditorNpc, NpcPath } from '../../types/editorNPC';
 
 // Phase 88 — renders every Editor-created NPC for an area. Each is wrapped in EditablePlacement
@@ -224,9 +225,12 @@ export const EditableNPCRenderer = ({ areaId }: { areaId: string }) => {
               )
           }
           render={(m) => (
-            n.movement && n.movement !== 'static'
-              ? <MovingNpc npc={n} start={m.position} scale={m.scale} />
-              : <NpcPlaceholder npcId={n.id} position={m.position} color={n.color} label={n.interactionLabel} />
+            // Phase 8c — distance-cull the play-mode NPC (edit mode renders editVisual, never reached here).
+            <CullGate id={`enpc_${n.id}`} position={m.position}>
+              {n.movement && n.movement !== 'static'
+                ? <MovingNpc npc={n} start={m.position} scale={m.scale} />
+                : <NpcPlaceholder npcId={n.id} position={m.position} color={n.color} label={n.interactionLabel} />}
+            </CullGate>
           )}
         />
       ))}

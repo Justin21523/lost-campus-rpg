@@ -6,6 +6,7 @@ import { useEditorCollectibleStore } from '../../stores/editorCollectibleStore';
 import { useResourceStore } from '../../stores/resourceStore';
 import type { CollectibleShape, CollectibleType } from '../../types/collectible';
 import { computeCollectiblePositions, computeCollectibleAirPositions } from './collectibleScatter';
+import { CullGate } from '../render/CullGate';
 
 // Primitive (three.js built-in geometry) collectibles. Each collectible TYPE is scattered in the area (count ×
 // density) and, on proximity, adds its value to a RESOURCE (resourceStore). Reaching a resource's threshold
@@ -73,10 +74,11 @@ const TypeScatter = ({ areaId, type, density }: { areaId: string; type: Collecti
   const ground = useMemo(() => computeCollectiblePositions(areaId, type.id, count), [areaId, type.id, count]);
   const air = useMemo(() => computeCollectibleAirPositions(areaId, type.id, airCount, minH, maxH), [areaId, type.id, airCount, minH, maxH]);
   if (count <= 0 && airCount <= 0) return null;
+  // Phase 8c — distance-cull each collectible (unmounts the far ones' spin/proximity useFrame).
   return (
     <>
-      {ground.map((p, i) => <Collectible key={`${type.id}-${i}`} pos={p} type={type} />)}
-      {air.map((p, i) => <Collectible key={`${type.id}-air-${i}`} pos={p} type={type} />)}
+      {ground.map((p, i) => <CullGate key={`${type.id}-${i}`} id={`coll_${areaId}_${type.id}_${i}`} position={p}><Collectible pos={p} type={type} /></CullGate>)}
+      {air.map((p, i) => <CullGate key={`${type.id}-air-${i}`} id={`coll_${areaId}_${type.id}_air_${i}`} position={p}><Collectible pos={p} type={type} /></CullGate>)}
     </>
   );
 };

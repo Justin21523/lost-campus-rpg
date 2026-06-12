@@ -5,6 +5,7 @@ import { usePlayerStore } from '../../stores/playerStore';
 import { useBoostStore, isAttracting } from '../../stores/boostStore';
 import { useEditorBoostStore } from '../../stores/editorBoostStore';
 import { NormalizedGlbModel } from './NormalizedGlbModel';
+import { CullGate } from '../render/CullGate';
 import { computePickupPositions } from './pickupScatter';
 
 // Ground pickups that fill the boost meter. Scattered deterministically within the area bounds; collected on
@@ -53,5 +54,10 @@ export const PickupLayer = ({ areaId }: { areaId: string }) => {
   const positions = useMemo(() => computePickupPositions(areaId, count, spread), [areaId, count, spread]);
 
   if (count <= 0) return null;
-  return <>{positions.map((p, i) => <Pickup key={`${areaId}-${i}`} pos={p} value={value} model={model} />)}</>;
+  // Phase 8c — distance-cull each pickup (only the near ones cost anything; collection happens when near).
+  return <>{positions.map((p, i) => (
+    <CullGate key={`${areaId}-${i}`} id={`pickup_${areaId}_${i}`} position={p}>
+      <Pickup pos={p} value={value} model={model} />
+    </CullGate>
+  ))}</>;
 };
