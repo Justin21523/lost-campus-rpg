@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { EditorQuest, EditorObjective, EditorReward, EditorObjectiveType, EditorRewardType } from '../types/editorQuest';
 import { createDefaultEditorQuest, makeObjective, makeReward } from '../types/editorQuest';
-import { SLICE_QUESTS } from '../data/seed/courtyardSlice';
+import { CAMPUS_QUESTS } from '../data/seed/campus/buildCampusQuests';
 
 // Phase 101 — Editor-authored quests. Persists to its own localStorage key; converted +
 // registered into questStore by syncEditorQuests (editorQuestToQuest). Mirrors the persist +
@@ -11,7 +11,8 @@ const STORAGE_KEY = 'lost-yokai-editor-quest-v1';
 
 interface PersistShape { quests: EditorQuest[]; }
 
-const cloneQuests = (): EditorQuest[] => JSON.parse(JSON.stringify(SLICE_QUESTS)) as EditorQuest[];
+// Phase 9b — default content: the campus quest pack (one yokai-native quest per outdoor area, chained).
+const cloneQuests = (): EditorQuest[] => JSON.parse(JSON.stringify(CAMPUS_QUESTS)) as EditorQuest[];
 
 function loadState(): PersistShape {
   try {
