@@ -69,6 +69,7 @@ export type DialogueEffect =
   | { type: 'closeDialogue' }
   // Phase 6d (POLI port) — wire to systems this fork now has (incidents 2/3d, tools 5a, transform 5b).
   | { type: 'startIncident'; incidentId: string }   // start a traffic-incident scenario by id
+  | { type: 'spawnRandomIncident' }                 // director picks a weighted eligible scenario
   | { type: 'unlockTool'; toolId: string }          // flag-backed: tool_unlocked_<toolId>
   | { type: 'setForm'; form: string }               // vehicle ⇄ robot
   | { type: 'setActiveCharacter'; charId: string };

@@ -24,6 +24,8 @@ export const DIALOGUE_EFFECT_TYPES: DialogueEffectType[] = [
   'openShop', 'startActivity', 'startBattle', 'closeDialogue',
   // Phase 6d (POLI port)
   'startIncident', 'unlockTool', 'setForm', 'setActiveCharacter',
+  // Phase 6f (POLI port)
+  'spawnRandomIncident',
 ];
 
 export const DIALOGUE_CONDITION_TYPES: DialogueConditionType[] = [
@@ -50,6 +52,7 @@ export const EFFECT_FIELDS: Record<DialogueEffectType, MechField[]> = {
   closeDialogue: [],
   // Phase 6d (POLI port)
   startIncident: [{ key: 'incidentId', label: 'scenarioId', kind: 'string' }],
+  spawnRandomIncident: [],
   unlockTool: [{ key: 'toolId', label: 'toolId', kind: 'string' }],
   setForm: [{ key: 'form', label: 'form (vehicle/robot)', kind: 'string' }],
   setActiveCharacter: [{ key: 'charId', label: 'charId', kind: 'string' }],

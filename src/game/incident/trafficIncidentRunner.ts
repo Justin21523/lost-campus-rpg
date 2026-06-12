@@ -130,26 +130,35 @@ export function tick(): void {
     if (cause) resolveInstance(inst, def, cause);
   }
 
-  // Auto-spawn loop.
+  // Auto-spawn loop (director). Gated by enable + interval + the global concurrency cap.
   if (!cfg.enabled) { spawnTimer = 0; return; }
   spawnTimer += 1;
   if (spawnTimer < cfg.intervalSec) return;
   spawnTimer = 0;
   if (store.instances.length >= cfg.maxConcurrent) return;
+  spawnRandomScenario();
+}
 
+// Phase 6f — pick a weighted, eligible scenario (enabled + under its instance cap + off cooldown) and start it
+// at a spacing-checked location in the player's area. Returns true if one spawned. Used by the director's
+// auto-loop AND on demand by the `spawnRandomIncident` dialogue effect. Recoverable: scenarios always resolve.
+export function spawnRandomScenario(): boolean {
+  const scenarios = getScenarios();
+  const t = nowSec();
   const eligible = scenarios.filter((d) => d.enabled
     && countActive(d.id) < d.maxConcurrentInstances
     && t - (lastResolved.get(d.id) ?? -Infinity) >= d.cooldown);
-  if (eligible.length === 0) return;
+  if (eligible.length === 0) return false;
   const total = eligible.reduce((s, d) => s + Math.max(0, d.weight), 0);
-  if (total <= 0) return;
+  if (total <= 0) return false;
   let r = Math.random() * total;
   let chosen = eligible[0];
   for (const d of eligible) { r -= Math.max(0, d.weight); if (r <= 0) { chosen = d; break; } }
-  // Spacing: pick a location away from the player + existing scenes (a few tries, else skip this tick).
+  // Spacing: pick a location away from the player + existing scenes (a few tries, else skip).
   const areaId = usePlayerStore.getState().currentAreaId;
   for (let attempt = 0; attempt < 4; attempt++) {
     const loc = pickLocation(areaId);
-    if (locationOk(loc.pos)) { startScenario(chosen.id, loc); return; }
+    if (locationOk(loc.pos)) { startScenario(chosen.id, loc); return true; }
   }
+  return false;
 }

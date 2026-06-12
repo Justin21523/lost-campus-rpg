@@ -9,7 +9,7 @@ import { useDialogueStore } from '../stores/dialogueStore';
 import { startEncounterBattle } from './battle/startEncounterBattle';
 import { notifyYokaiQuestProgress } from './quest/yokaiQuestTracker';
 import { autoSave } from './save/autoSave';
-import { startScenario } from './incident/trafficIncidentRunner';
+import { startScenario, spawnRandomScenario } from './incident/trafficIncidentRunner';
 import { useTransformStore } from '../stores/transformStore';
 
 export function executeEffect(effect: DialogueEffect): void {
@@ -54,6 +54,9 @@ export function executeEffect(effect: DialogueEffect): void {
     // Phase 6d (POLI port) — wire to systems this fork now has.
     case 'startIncident':
       startScenario(effect.incidentId); // traffic-incident scenario by id
+      break;
+    case 'spawnRandomIncident':
+      spawnRandomScenario(); // director picks a weighted eligible scenario near the player
       break;
     case 'unlockTool':
       useFlagStore.getState().setFlag(`tool_unlocked_${effect.toolId}`); // flag-backed (no runtime tool store)
