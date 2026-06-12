@@ -11,6 +11,7 @@ import { notifyYokaiQuestProgress } from './quest/yokaiQuestTracker';
 import { autoSave } from './save/autoSave';
 import { startScenario, spawnRandomScenario } from './incident/trafficIncidentRunner';
 import { useTransformStore } from '../stores/transformStore';
+import { useToolStore } from '../stores/toolStore';
 
 export function executeEffect(effect: DialogueEffect): void {
   switch (effect.type) {
@@ -59,7 +60,7 @@ export function executeEffect(effect: DialogueEffect): void {
       spawnRandomScenario(); // director picks a weighted eligible scenario near the player
       break;
     case 'unlockTool':
-      useFlagStore.getState().setFlag(`tool_unlocked_${effect.toolId}`); // flag-backed (no runtime tool store)
+      useToolStore.getState().unlockTool(effect.toolId); // Phase 7e — real runtime unlock (was flag-backed)
       break;
     case 'setForm': {
       const ts = useTransformStore.getState();

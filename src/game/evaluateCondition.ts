@@ -8,6 +8,7 @@ import { useFriendshipStore } from '../stores/friendshipStore';
 import { useYokaiRosterStore } from '../stores/yokaiRosterStore';
 import { useProgressionStore } from '../stores/progressionStore';
 import { useTransformStore } from '../stores/transformStore';
+import { useToolStore } from '../stores/toolStore';
 import { DEBUG_EXPLORATION_ENABLED } from './debug/debugMode';
 
 export function evaluateCondition(cond: DialogueCondition): boolean {
@@ -37,9 +38,9 @@ export function evaluateCondition(cond: DialogueCondition): boolean {
       return useFriendshipStore.getState().getLevel(cond.yokaiId) >= cond.level;
     case 'playerLevel':
       return useProgressionStore.getState().level >= cond.level;
-    // Phase 6d (POLI port) — tools (flag-backed) + transform state.
+    // Phase 6d (POLI port) — tools + transform state. Phase 7e: tools via the real toolStore runtime.
     case 'toolUnlocked':
-      return useFlagStore.getState().hasFlag(`tool_unlocked_${cond.toolId}`);
+      return useToolStore.getState().isUnlocked(cond.toolId);
     case 'activeCharIs':
       return useTransformStore.getState().charId === cond.charId;
     case 'activeFormIs':

@@ -20,6 +20,7 @@ import { useGeneratedContentStore } from './generatedContentStore';
 import { useActivityStore } from './activityStore';
 import { useCampaignStore } from './campaignStore';
 import { useWalletStore } from './walletStore';
+import { useToolStore } from './toolStore';
 import { notifyYokaiQuestProgress } from '../game/quest/yokaiQuestTracker';
 import { SaveData } from '../types/save';
 import { validateSaveData, SAVE_VERSION } from '../game/save/saveManager';
@@ -152,6 +153,7 @@ export const useSaveStore = create<SaveState>((set, get) => ({
       ...useActivityStore.getState().getSaveData(),
       campaign: useCampaignStore.getState().getSaveData(),
       wallet: { coins: useWalletStore.getState().coins },
+      tools: { unlocked: useToolStore.getState().unlockedTools },
       lastSavedAt: new Date().toISOString(),
     };
 
@@ -237,8 +239,9 @@ export const useSaveStore = create<SaveState>((set, get) => ({
         useFlagStore.getState().setFlags(data.worldFlags);
       }
 
-      // Phase 7d — coin wallet.
+      // Phase 7d/7e — coin wallet + unlocked tools.
       if (data.wallet) useWalletStore.getState().importState(data.wallet);
+      if (data.tools) useToolStore.getState().importState(data.tools);
 
       useRandomEventStore.getState().loadSaveData({
         eventLog: data.randomEventLog,
@@ -298,6 +301,7 @@ export const useSaveStore = create<SaveState>((set, get) => ({
     useDailyQuestStore.getState().reset();
     useFlagStore.getState().reset();
     useWalletStore.getState().reset();
+    useToolStore.getState().reset();
     useRandomEventStore.getState().reset();
     useWorldClockStore.getState().reset();
     useYokaiRosterStore.getState().reset();
