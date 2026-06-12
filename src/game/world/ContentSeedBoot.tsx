@@ -8,6 +8,7 @@ import { useEditorLayoutStore } from '../../stores/editorLayoutStore';
 import { useEditorMapPointStore } from '../../stores/editorMapPointStore';
 import { useEditorPortalStore } from '../../stores/editorPortalStore';
 import { useEditorCollisionStore } from '../../stores/editorCollisionStore';
+import { useEditorBoostPadStore } from '../../stores/editorBoostPadStore';
 import { syncEditorQuests } from '../quest/editorQuestToQuest';
 import { CAMPUS_LANDMARKS, CAMPUS_LAYOUT_PRESETS, CAMPUS_LAYOUT_ACTIVE } from '../../data/seed/campus/buildCampusVisuals';
 
@@ -28,6 +29,8 @@ export const ContentSeedBoot = () => {
     useEditorPortalStore.getState().mergeMissingFromSeed();
     // Phase 10f — interactive props (collision objects + reaction rules).
     useEditorCollisionStore.getState().mergeMissingFromSeed();
+    // Phase 10g — boost-pad dash trail.
+    useEditorBoostPadStore.getState().mergeMissingFromSeed();
     // Register the (now-present) editor quests into the runtime quest store so the giver NPC can offer them.
     syncEditorQuests();
   }, []);
