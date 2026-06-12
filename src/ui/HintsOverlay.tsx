@@ -10,6 +10,10 @@ const CORE_KEYS: [string, string][] = [
 const YOKAI_KEYS: [string, string][] = [
   ['G', 'Yokai roster'], ['V', 'Team / wheel'], ['F', 'Dispatch'], ['X', 'Boss strategy'], ['H', 'Friends'],
 ];
+// Phase 6g — the ported player-engine actions (bound to free Digit keys; letter keys are taken by panels).
+const ACTION_KEYS: [string, string][] = [
+  ['1', 'Ability'], ['2', 'Super-boost'], ['3·4·5', 'Super moves'], ['6', 'Swap character'], ['7', 'Transform'],
+];
 const DEV_KEYS: [string, string][] = [
   ['`', 'AI Tools hub'], ['F2', 'World Pack Gen'], ['F8', 'Spawns'], ['F9', 'Model Studio'],
   ['⇧F9', 'System Health'], ['F10', 'Dev Data'], ['T', 'Time'], ['U', 'Weather'], ['Y', 'Yokai Manager'],
@@ -42,6 +46,8 @@ export const HintsOverlay = () => {
           <div>
             <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-cyan-300">Core</div>
             <div className="space-y-1.5">{CORE_KEYS.map(([k, l]) => <KeyRow key={k} k={k} label={l} />)}</div>
+            <div className="mb-2 mt-4 text-[10px] font-bold uppercase tracking-wider text-emerald-300">Action</div>
+            <div className="space-y-1.5">{ACTION_KEYS.map(([k, l]) => <KeyRow key={k} k={k} label={l} />)}</div>
           </div>
           <div>
             <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-violet-300">Yokai</div>
