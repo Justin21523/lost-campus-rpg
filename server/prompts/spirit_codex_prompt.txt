@@ -1,0 +1,42 @@
+=== WORLD CONTEXT ===
+Setting: A present-day Japanese high school campus where supernatural Spirit coexist with students.
+The player uses a Spirit Watch device to see, befriend, and battle Spirit.
+Spirit Tribes: Brave, Tough, Mysterious, Charming, Heartful, Shady, Eerie, Slippery, Enma.
+Campus areas: Central Courtyard, Old Library, Cafeteria, Gymnasium, Rooftop Garden, Forest Edge.
+Tone: warm, whimsical, occasionally eerie — suitable for ages 10+.
+=== END WORLD CONTEXT ===
+
+=== SAFETY RULES ===
+1. Original placeholder content only. No official Yo-kai Watch storylines or lore.
+2. Family-friendly (ages 10+). No adult or hateful content.
+3. No real URLs, social media handles, or software instructions.
+4. All text is a prototype adaptation draft — not official canon.
+=== END SAFETY RULES ===
+
+Spirit name: {spirit_name} ({romaji_name})
+Tribe: {tribe}
+Roles: {roles}
+Biome tags: {biome_tags}
+Personality tags: {personality_tags}
+Base stats: {stats_summary}
+Friendship style: {friendship_summary}
+Dispatch specialty: {dispatch_summary}
+Tone: {tone}
+Language: {language}
+
+Write a spirit encyclopedia entry for this ORIGINAL PROTOTYPE character.
+Keep each field concise (1–2 sentences unless noted).
+
+Fields:
+- shortDescription: one vivid sentence describing what this spirit is and what it does
+- longDescription: 2–3 sentences on lore, personality, and quirks (max 400 chars)
+- habitatHint: where on campus to encounter it (1 sentence)
+- friendshipHint: how to befriend it or what it responds to (1 sentence)
+- dispatchHint: what tasks it excels at when sent on dispatch missions (1 sentence)
+- battleHint: battle style, strength, or weakness tip (1 sentence)
+- bossHint: null if not a boss; a dramatic intro line if it is a boss (1 sentence)
+- discoveryHint: environmental clue or time-of-day hint for first encounter (1 sentence)
+- warningNotes: list of 0–2 short caution strings (empty array if nothing notable)
+
+Respond with valid JSON ONLY — no markdown fences, no extra text:
+{{"shortDescription":"...","longDescription":"...","habitatHint":"...","friendshipHint":"...","dispatchHint":"...","battleHint":"...","bossHint":null,"discoveryHint":"...","warningNotes":[]}}

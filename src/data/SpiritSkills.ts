@@ -1,0 +1,21 @@
+import type { SpiritSkillDefinition } from '../types/spiritSkill';
+
+// Phase 31 — seed skills covering every SpiritSkillType for system testing.
+export const SPIRIT_SKILL_DEFINITIONS: SpiritSkillDefinition[] = [
+  { id: 'skill_strike', name: 'Spirit Strike', description: 'A basic spirit-charged hit on one enemy.', skillType: 'attack', targetType: 'singleEnemy', power: 30, cooldown: 0, cost: 0, tags: ['physical', 'basic'], requiredLevel: 1, sourceType: 'innate', verificationStatus: 'Likely', adaptationNotes: 'Generic starter attack.' },
+  { id: 'skill_flame_paws', name: 'Flame Paws', description: 'A flurry of fiery strikes.', skillType: 'attack', targetType: 'singleEnemy', power: 55, cooldown: 2, cost: 8, tags: ['fire', 'signature'], requiredLevel: 6, sourceType: 'levelUp', verificationStatus: 'Confirmed', adaptationNotes: 'Inspired by the cat archetype signature move.' },
+  { id: 'skill_mend', name: 'Gentle Mend', description: 'Restores HP to one ally.', skillType: 'heal', targetType: 'singleAlly', power: 40, cooldown: 1, cost: 6, tags: ['heal'], requiredLevel: 3, sourceType: 'levelUp', verificationStatus: 'Likely', adaptationNotes: 'Basic single-target heal.' },
+  { id: 'skill_revive_spark', name: 'Revive Spark', description: 'Revives a fallen ally at partial HP.', skillType: 'revive', targetType: 'singleAlly', power: 50, cooldown: 6, cost: 20, tags: ['revive', 'rare'], requiredLevel: 12, sourceType: 'friendship', verificationStatus: 'Speculative', adaptationNotes: 'Prototype revive mechanic.' },
+  { id: 'skill_aegis', name: 'Aegis Guard', description: 'Shields all allies from the next hit.', skillType: 'shield', targetType: 'allAllies', power: 35, cooldown: 3, cost: 10, tags: ['defense'], requiredLevel: 5, sourceType: 'levelUp', verificationStatus: 'Likely', adaptationNotes: 'Team shield.' },
+  { id: 'skill_rally', name: 'Rally Cry', description: 'Raises attack of all allies.', skillType: 'buff', targetType: 'allAllies', power: 0, cooldown: 3, cost: 8, tags: ['buff', 'attackUp'], requiredLevel: 4, sourceType: 'levelUp', verificationStatus: 'Likely', adaptationNotes: 'Buffer support skill.' },
+  { id: 'skill_dim_curse', name: 'Dim Curse', description: 'Lowers defense of all enemies.', skillType: 'debuff', targetType: 'allEnemies', power: 0, cooldown: 3, cost: 9, tags: ['debuff', 'defenseDown'], requiredLevel: 4, sourceType: 'levelUp', verificationStatus: 'Likely', adaptationNotes: 'Debuffer skill.' },
+  { id: 'skill_overcharge', name: 'Overcharge', description: 'Charges spirit for a stronger next turn.', skillType: 'charge', targetType: 'self', power: 0, cooldown: 2, cost: 0, tags: ['charge'], requiredLevel: 2, sourceType: 'innate', verificationStatus: 'Speculative', adaptationNotes: 'Resource build-up.' },
+  { id: 'skill_pathfind', name: 'Pathfinder', description: 'Reveals nearby exploration points.', skillType: 'exploration', targetType: 'none', power: 0, cooldown: 0, cost: 0, tags: ['exploration', 'map'], requiredLevel: 1, sourceType: 'innate', verificationStatus: 'Speculative', adaptationNotes: 'Field utility for explorers.' },
+  { id: 'skill_errand_run', name: 'Errand Run', description: 'Speeds up dispatch task completion.', skillType: 'quest', targetType: 'none', power: 0, cooldown: 0, cost: 0, tags: ['quest', 'dispatch'], requiredLevel: 1, sourceType: 'innate', verificationStatus: 'Speculative', adaptationNotes: 'Dispatch specialist utility.' },
+  { id: 'skill_giant_slayer', name: 'Giant Slayer', description: 'Massive damage to boss-type enemies.', skillType: 'boss', targetType: 'singleEnemy', power: 90, cooldown: 5, cost: 18, tags: ['boss', 'finisher'], requiredLevel: 14, sourceType: 'evolution', verificationStatus: 'Speculative', adaptationNotes: 'Boss-killer signature.' },
+  { id: 'skill_inner_focus', name: 'Inner Focus', description: 'Passive: slightly raises all stats in battle.', skillType: 'passive', targetType: 'self', power: 0, cooldown: 0, cost: 0, tags: ['passive'], requiredLevel: 1, sourceType: 'innate', verificationStatus: 'Likely', adaptationNotes: 'Always-on minor buff.' },
+];
+
+export function getSpiritSkill(id: string): SpiritSkillDefinition | undefined {
+  return SPIRIT_SKILL_DEFINITIONS.find((s) => s.id === id);
+}
